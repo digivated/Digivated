@@ -156,7 +156,9 @@ export function makeAdminHandler(deps = {}) {
         const query = (url.searchParams.get('q') || '').trim();
         const followUp = url.searchParams.get('followUp') === '1';
         if (query.length > 120 || (followUp && kind !== 'submission')) throw new AdminError(400, 'Check the search filters.');
-        return send(200, await listRecords(redis, kind, offset, status, stage, query, followUp));
+        const scope = url.searchParams.get('scope') || '';
+        if (scope && (kind !== 'submission' || !['active', 'archives'].includes(scope))) throw new AdminError(400, 'Invalid submission view.');
+        return send(200, await listRecords(redis, kind, offset, status, stage, query, followUp, scope));
       }
       if (action === 'detail' || (action === 'preview' && kind === 'submission')) {
         const id = url.searchParams.get('id');

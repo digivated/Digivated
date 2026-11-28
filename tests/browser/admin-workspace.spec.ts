@@ -15,6 +15,15 @@ for(const width of [375,768,1440])test(`owner workspace, review, library and sig
   const record={id:'workspace-'+i,name:i===0?'Orbit workspace':'Project '+i,creator:'Independent builder',email:`private${i}@example.com`,notes:'PRIVATE-REVIEW-NOTE',category:'Apps',description:'A useful independent workspace for small creative teams.',url:'https://example.com',image,consent:true,date:new Date(Date.now()-i*43200000).toISOString(),status:i===28?'featured':[3,13].includes(i)?'approved':'pending',revision:0};
   await redis(['SET','digivated:submission:'+record.id,JSON.stringify(record)]);await saveRecord(redis,'submission',record);
  }
+ const archiveDate='2026-11-01T12:00:00.000Z';
+ for(const record of [
+  {id:'workspace-archived',name:'Archived workspace',status:'archived'},
+  {id:'workspace-held',name:'Badge hold workspace',status:'pending',launch:{kind:'free',scheduledAt:'2026-11-02T14:00:00.000Z'},badgeHold:{previousStatus:'featured',publishedAt:archiveDate}},
+ ]){
+  const listing={creator:'Archive fixture',category:'Apps',description:'An older independent workspace saved for later review.',url:'https://example.com',image,consent:true,date:archiveDate,revision:1,ownerFollowUp:{open:true},...record};
+  await redis(['SET','digivated:submission:'+record.id,JSON.stringify(listing)]);
+  await redis(['ZADD','digivated:submissions',Date.parse(archiveDate),record.id]);
+ }
  const env={NODE_ENV:'test',DIGIVATED_ADMIN_ORIGIN:base,DIGIVATED_ADMIN_PASSWORD_HASH:await passwordHash(password),DIGIVATED_ADMIN_SESSION_SECRET:'a'.repeat(64)};
  let user={id:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',email:'account@example.com',created_at:'2026-11-01T12:00:00Z',email_confirmed_at:'2026-11-01T12:00:00Z',app_metadata:{providers:['email']},banned_until:null};
  const accountClient={auth:{admin:{listUsers:async()=>({data:{users:[user]}}),getUserById:async()=>({data:{user}}),updateUserById:async(id,values)=>{user={...user,banned_until:values.ban_duration==='none'?null:'2099-01-01T00:00:00Z'};return {data:{user}}}}}};
@@ -66,6 +75,38 @@ for(const width of [375,768,1440])test(`owner workspace, review, library and sig
  await expect(page.locator('#owner-editor-status')).toHaveText('Private follow-up saved.');
  await page.getByRole('button',{name:'Close',exact:true}).click();
  await expect(page.locator('.owner-row')).toHaveCount(0);
+ await page.locator('[data-kind=submission]').click();
+ await page.getByRole('searchbox',{name:'Search all submissions'}).fill('workspace-held');
+ await expect(page.getByText('No items found.',{exact:true})).toBeVisible();
+ await expect(page.locator('#owner-filter option[value=archived]')).toHaveCount(0);
+ await page.locator('[data-owner-panel=overview]').click();
+ await expect(page.locator('[data-overview-number=archives]')).toHaveText('2');
+ await expect(page.locator('[data-overview-number=followUp]')).toHaveText('0');
+ await page.locator('[data-open-kind=archive]').click();
+ await expect(page.getByRole('heading',{name:'Old Archives',exact:true})).toBeVisible();
+ await expect(page.locator('.owner-row h2')).toHaveText(['Badge hold workspace','Archived workspace']);
+ await expect(page.getByLabel('Filter status')).toBeHidden();
+ await page.getByRole('searchbox',{name:'Search all old archives'}).fill('Archived workspace');
+ await expect(page.locator('.owner-row h2')).toHaveText('Archived workspace');
+ await page.getByRole('button',{name:'Open project',exact:true}).click();
+ await page.getByRole('button',{name:'Restore & publish',exact:true}).click();
+ await expect(page.locator('#owner-editor-status')).toContainText('now public');
+ await page.getByRole('button',{name:'Archive',exact:true}).click();
+ await expect(page.locator('#owner-editor-status')).toContainText('not public');
+ await page.getByRole('button',{name:'Close',exact:true}).click();
+ await expect(page.locator('.owner-row h2')).toHaveText('Archived workspace');
+ await page.getByRole('searchbox',{name:'Search all old archives'}).fill('Badge hold workspace');
+ await expect(page.locator('.owner-row h2')).toHaveText('Badge hold workspace');
+ await page.getByRole('button',{name:'Open project',exact:true}).click();
+ page.once('dialog',d=>d.accept());
+ await page.getByRole('button',{name:'Restore original listing',exact:true}).click();
+ await expect(page.locator('#owner-editor-status')).toHaveText('Restored to the public site.');
+ const restored=JSON.parse(await redis(['GET','digivated:submission:workspace-held']) as string);
+ expect(restored).toMatchObject({status:'featured',publishedAt:archiveDate});
+ expect(restored.badgeHold).toBeUndefined();
+ await page.getByRole('button',{name:'Close',exact:true}).click();
+ await expect(page.locator('.owner-row')).toHaveCount(0);
+ await expect(page.locator('[data-nav-count=archives]')).toHaveText('1');
  await page.locator('[data-kind=resource]').click();await page.getByRole('button',{name:'New article',exact:true}).click();
  await page.getByLabel('Article URL slug',{exact:false}).fill('workspace-article');await page.getByLabel('Article title',{exact:true}).fill('Workspace article');await page.getByLabel('Short description',{exact:true}).fill('An article draft from the owner workspace.');await page.getByLabel('Article content',{exact:false}).fill('## A useful heading\n\nA useful article for independent builders.');
  await page.getByRole('button',{name:'Save changes',exact:true}).click();await expect(page.locator('#owner-editor-status')).toContainText('not public');await page.getByRole('button',{name:'Publish',exact:true}).click();await expect(page.locator('#owner-editor-status')).toContainText('now public');await page.getByRole('button',{name:'Close',exact:true}).click();

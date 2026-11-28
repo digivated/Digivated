@@ -22,6 +22,7 @@ import UiIcon from '../components/UiIcon.astro';
         <button type="button" data-owner-panel="overview" aria-pressed="true"><UiIcon name="grid" size={17}/><span>Home</span></button>
         <p class="owner-nav-group">Review</p>
         <button type="button" data-kind="submission" aria-pressed="false"><UiIcon name="layers" size={17}/><span>Submissions</span><b class="owner-nav-count" data-nav-count="pending" hidden></b></button>
+        <button type="button" data-kind="archive" aria-pressed="false"><UiIcon name="clock" size={17}/><span>Old Archives</span><b class="owner-nav-count" data-nav-count="archives" hidden></b></button>
         <button type="button" data-kind="comments" aria-pressed="false"><UiIcon name="comment" size={17}/><span>Comments</span><b class="owner-nav-count" data-nav-count="comments" hidden></b></button>
         <button type="button" data-kind="threads" aria-pressed="false"><UiIcon name="message" size={17}/><span>Threads</span></button>
         <p class="owner-nav-group">Publish</p>
@@ -61,12 +62,12 @@ import UiIcon from '../components/UiIcon.astro';
           <button type="button" data-open-kind="submission" data-open-status="pending" class="owner-metric"><span>In progress</span><strong data-overview-number="pending">0</strong></button>
           <button type="button" data-open-kind="submission" data-open-stage="badge" class="owner-metric"><span>Badge missing</span><strong data-overview-number="badge">0</strong></button>
           <button type="button" data-open-kind="submission" data-open-stage="scheduled" class="owner-metric"><span>Date locked</span><strong data-overview-number="scheduled">0</strong></button>
-          <button type="button" data-open-kind="submission" class="owner-metric"><span>All submissions</span><strong data-overview-number="total">0</strong></button>
+          <button type="button" data-open-kind="submission" class="owner-metric"><span>Submissions</span><strong data-overview-number="total">0</strong></button>
         </div>
 
         <div class="owner-overview-panels">
           <section class="owner-dashboard-panel"><header><div><h3>New submissions</h3><p>Last 7 days (UTC)</p></div><strong id="owner-activity-total">0</strong></header><ol id="owner-activity-chart" class="owner-activity-chart" aria-label="Daily submissions over the last seven days"></ol></section>
-          <section class="owner-dashboard-panel"><header><div><h3>By status</h3><p>Every submission</p></div></header><div id="owner-pipeline" class="owner-pipeline"></div></section>
+          <section class="owner-dashboard-panel"><header><div><h3>By status</h3><p>Current submissions</p></div></header><div id="owner-pipeline" class="owner-pipeline"></div></section>
         </div>
 
         <h3 class="owner-subhead">Launch path</h3>
@@ -80,6 +81,7 @@ import UiIcon from '../components/UiIcon.astro';
 
         <h3 class="owner-subhead">Everything else</h3>
         <div class="owner-sections">
+          <button type="button" class="owner-section-card" data-open-kind="archive"><span><UiIcon name="clock" size={16}/>Old Archives</span><strong data-overview-number="archives">0</strong></button>
           <button type="button" class="owner-section-card" data-open-kind="resource"><span><UiIcon name="book" size={16}/>Articles</span><strong data-overview-number="articles">0</strong></button>
           <button type="button" class="owner-section-card" data-open-kind="carousel"><span><UiIcon name="sparkle" size={16}/>Full carousels</span><strong data-overview-number="carousels">0</strong></button>
           <button type="button" class="owner-section-card" data-open-kind="product"><span><UiIcon name="save" size={16}/>Products</span><strong data-overview-number="products">0</strong></button>
@@ -93,7 +95,7 @@ import UiIcon from '../components/UiIcon.astro';
         <header class="owner-section-heading"><div><p class="eyebrow">Manage</p><h2 id="owner-content-title">Submissions</h2><p id="owner-content-description">Free launches go live on their date once the badge is verified. Open a project to feature, archive, or fix a stuck one.</p></div></header>
         <div class="owner-toolbar">
           <label class="owner-search-field"><span id="owner-search-label">Search loaded items</span><input id="owner-search" type="search" maxlength="120" placeholder="Name, title, or creator"/></label>
-          <label>Filter status<select id="owner-filter"><option value="">All statuses</option></select></label>
+          <label id="owner-status-filter">Filter status<select id="owner-filter"><option value="">All statuses</option></select></label>
           <label id="owner-stage-control" hidden>Launch stage<select id="owner-stage"><option value="">All launch stages</option></select></label>
           <label id="owner-follow-up-filter" hidden>Owner follow-up<select id="owner-follow-up"><option value="">All projects</option><option value="1">Needs follow-up</option></select></label>
           <div class="owner-toolbar-actions"><button id="owner-refresh" class="button" type="button">Refresh</button><button class="button" id="owner-duplicates" type="button" hidden>Check duplicate projects</button><button class="button owner-danger" id="owner-stuck" type="button" hidden>Clear stuck submissions</button><button id="owner-create" class="button primary" type="button" hidden>New article</button></div>

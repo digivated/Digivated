@@ -207,9 +207,16 @@ local function launchStage(r)
 end
 `;
 
-export const LIST_FILTERED = `${LAUNCH_STAGE_LUA}${ADMIN_LIST_ROW}
+export const OLD_ARCHIVE_LUA = `
+local function oldArchive(record)
+  return record.status == 'archived' or (record.status == 'pending' and type(record.badgeHold) == 'table')
+end
+`;
+
+export const LIST_FILTERED = `${LAUNCH_STAGE_LUA}${OLD_ARCHIVE_LUA}${ADMIN_LIST_ROW}
 local function matches(record)
-  local status, stage, query, followUp = ARGV[3], ARGV[4], ARGV[5], ARGV[6]
+  local status, stage, query, followUp, scope = ARGV[3], ARGV[4], ARGV[5], ARGV[6], ARGV[7]
+  if (scope == 'active' and oldArchive(record)) or (scope == 'archives' and not oldArchive(record)) then return false end
   local live = record.status == 'approved' or record.status == 'featured'
   if status ~= '' and status ~= record.status and not (status == 'live' and live) then return false end
   if stage and stage ~= '' and launchStage(record) ~= stage then return false end
@@ -240,13 +247,13 @@ for _, id in ipairs(ids) do
 end
 if #rows == 0 then return '{"rows":[],"scanned":'..scanned..'}' end
 return cjson.encode({rows=rows, scanned=scanned})`;
-export async function listRecords(redis, kind, offset = 0, status = '', stage = '', query = '', followUp = false) {
+export async function listRecords(redis, kind, offset = 0, status = '', stage = '', query = '', followUp = false, scope = '') {
   const prefix = kind === 'submission' ? 'digivated:submission:' : `digivated:${kind}:`;
-  if (status || stage || query || followUp) {
+  if (status || stage || query || followUp || scope) {
     const total=Number(await redis(['ZCARD',indexKey(kind)]));
     const items=[];let cursor=offset;
     while(cursor<total&&items.length<25){
-      const data=JSON.parse(await redis(['EVAL',LIST_FILTERED,1,indexKey(kind),cursor,prefix,status,stage,query,followUp ? "1" : "0"]));
+      const data=JSON.parse(await redis(['EVAL',LIST_FILTERED,1,indexKey(kind),cursor,prefix,status,stage,query,followUp ? "1" : "0",scope]));
       if(!data.scanned)break;
       cursor+=data.scanned;items.push(...data.rows.map(JSON.parse));
     }
