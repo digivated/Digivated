@@ -3,7 +3,7 @@ const base='http://127.0.0.1:4321';
 async function setup(page){
  await page.route('**/api/**',r=>r.fulfill({json:{items:[],next:null,ready:false}}));
  await page.goto(base+'/');await page.waitForTimeout(250);
- const counter=page.locator('[data-site-visits]');await counter.scrollIntoViewIfNeeded();await expect(counter).toBeInViewport();await counter.evaluate(e=>e.textContent='1,234');await page.waitForTimeout(30);return counter;
+ await page.locator('.dg-hero-panel').evaluate(panel=>{const node=document.createElement('span');node.dataset.resourceViews='generic-motion';panel.append(node);});const counter=page.locator('[data-resource-views=generic-motion]');await counter.scrollIntoViewIfNeeded();await expect(counter).toBeInViewport();await counter.evaluate(e=>e.textContent='1,234');await page.waitForTimeout(30);return counter;
 }
 test('a changed live total settles and highlights once, without replacing its content',async({page})=>{
  const counter=await setup(page);

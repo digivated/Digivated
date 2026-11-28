@@ -1,6 +1,6 @@
 // A single observer covers native DOM and React-rendered counters without
 // changing their content, ownership, request cadence, or accessible labels.
-const selector='[data-project-views],[data-resource-views],[data-site-visits],[data-site-online]';
+const selector='[data-project-views],[data-resource-views],[data-site-visits]:not([data-home-metric]),[data-site-online]:not([data-home-metric])';
 const previous=new WeakMap(), running=new WeakMap(), active=new Set();
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 let observer;

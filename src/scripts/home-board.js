@@ -397,7 +397,7 @@ function render({ animateSearch = false, only = null } = {}) {
   if (only) return;
   const upvotes = state.projects.reduce((sum, p) => sum + (Number(p.votes?.all) || 0), 0);
   document.querySelectorAll('[data-stat-upvotes]').forEach(node => { node.textContent = number.format(upvotes); });
-  document.querySelectorAll('[data-stat-products]').forEach(node => { node.textContent = number.format(state.projects.length); });
+  document.querySelectorAll('[data-stat-products]').forEach(node => { const value = number.format(state.projects.length); if (node.dispatchEvent(new CustomEvent('digivated:metric', {detail:value, cancelable:true}))) node.textContent = value; });
 }
 
 async function loadCatalogue() {
