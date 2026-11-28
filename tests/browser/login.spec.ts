@@ -34,9 +34,11 @@ test('verified account keeps notifications, menu, welcome, and sign-out usable a
   }, { token, user, expires });
   await page.route('**/api/project-account?action=config', route => route.fulfill({ json: { ready: true, url: 'https://fixture.supabase.co', key: 'sb_publishable_fixture' } }));
   await page.route('**/api/project-account?action=me', route => route.fulfill({ json: { email } }));
-  await page.route('**/api/creator-profile', route => route.fulfill({
-    json: { id: user.id, profile: { name: 'Test maker', public: true } },
-  }));
+  let profileResponseReady: Promise<void> | undefined;
+  await page.route('**/api/creator-profile', async route => {
+    await profileResponseReady;
+    return route.fulfill({ json: { id: user.id, profile: { name: 'Test maker', public: true } } });
+  });
 
   let submissionsAvailable = false;
   await page.route('**/api/project-account', route => submissionsAvailable ? route.fulfill({ json: { email, submissions: [] } }) : route.fulfill({ status: 503, json: { error: 'Submissions unavailable.' } }));
@@ -137,8 +139,27 @@ test('verified account keeps notifications, menu, welcome, and sign-out usable a
   await expect(points.locator('[data-fp-progress-copy]')).toContainText('4 points this week');
   await expect(points.getByRole('link', { name: /feedback/i })).toHaveAttribute('href', '/discover?sort=needs');
   submissionsAvailable = true;
-  await page.reload();
+  await page.getByRole('button', { name: 'Retry loading projects' }).click();
   await expect(page.getByText('No launches yet')).toBeVisible();
+  await page.setViewportSize({ width: 320, height: 900 });
+  let releaseProfile!: () => void;
+  profileResponseReady = new Promise(resolve => { releaseProfile = resolve; });
+  try {
+    await page.reload();
+    const tabs = page.getByRole('tablist', { name: 'Dashboard sections' });
+    await tabs.getByRole('tab', { name: 'Profile' }).click();
+    await expect(page.getByText('Loading your profile…')).toBeVisible();
+    await expect(page.getByLabel('Display name')).toBeHidden();
+    await expect(tabs.getByRole('tab', { name: 'Settings' })).toBeInViewport();
+    const before = await tabs.boundingBox();
+    await tabs.getByRole('tab', { name: 'Settings' }).click();
+    await expect(page.getByRole('button', { name: 'Get weekly emails' })).toBeVisible();
+    const after = await tabs.boundingBox();
+    expect(after?.y).toBe(before?.y);
+  } finally {
+    releaseProfile();
+    profileResponseReady = undefined;
+  }
   await page.setViewportSize({ width: 390, height: 900 });
   const account = page.getByRole('tablist', { name: 'Dashboard sections' });
   await expect(account.getByRole('tab')).toHaveText(['Overview', 'Analytics', 'Profile', 'Settings']);

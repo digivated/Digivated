@@ -6,10 +6,10 @@ import MakerNavigation from '../components/MakerNavigation.astro';
 import FeedbackPoints from '../components/FeedbackPoints.astro';
 import SettingsMasthead from '../components/SettingsMasthead.astro';
 ---
-<Platform title="Your Projects" description="Your Digivated dashboard: track launches, read feedback, and manage your profile.">
-  <header class="page-intro fl-dash-intro"><div><h1 id="dash-title">Maker dashboard</h1><p class="lede" id="dash-lede">Track your launches.</p></div></header>
+<Platform title="Dashboard" description="Your Digivated dashboard: track launches, read feedback, and manage your profile.">
+  <header class="page-intro fl-dash-intro"><div><h1 id="dash-title">Maker dashboard</h1><p class="lede" id="dash-lede">Manage your projects, profile, and settings.</p></div></header>
   <section class="project-account-card fl-dash" aria-label="Project account">
-    <p id="account-state" class="fl-status" role="status" aria-live="polite">Connecting to account sign-in…</p>
+    <p id="account-state" class="fl-status" role="status" aria-live="polite">Checking your sign-in…</p>
     <form id="account-password-reset" class="login-panel fl-card fl-form fl-panel-pad" hidden>
       <label for="account-new-password">New password</label>
       <input id="account-new-password" name="password" type="password" autocomplete="new-password" minlength="10" required aria-describedby="account-password-help"/>
@@ -29,7 +29,7 @@ import SettingsMasthead from '../components/SettingsMasthead.astro';
           <div><dt>Scheduled</dt><dd data-count="scheduled"></dd></div>
           <div><dt>Live</dt><dd data-count="live"></dd></div>
         </dl>
-        <p class="dash-note" id="account-plan-note"><span class="dash-note-tag" data-plan-tag>Free</span><span data-plan-copy>Free launches go live on a Monday at 9 AM Eastern once the Digivated badge is on your site.</span></p>
+        <p class="dash-note" id="account-plan-note"><span class="dash-note-tag" data-plan-tag>Plan</span><span data-plan-copy>Checking your plan…</span></p>
         <div id="account-submissions" aria-live="polite"><p class="fl-status dash-loading">Loading your projects…</p></div>
         <a class="dash-link-card" href="/badges"><span class="dash-link-icon"><UiIcon name="chart" size={18}/></span><span><strong>Embed badges</strong><small>Show your launch on your own site.</small></span></a>
         <details class="account-points">
@@ -51,7 +51,7 @@ import SettingsMasthead from '../components/SettingsMasthead.astro';
           <p>Shown on your launches and your public profile. Your account email stays private.</p>
         </header>
         <section class="creator-profile-editor fl-card fl-panel-pad" aria-labelledby="creator-profile-title">
-          <form id="creator-profile-form" class="fl-form creator-profile-grid">
+          <form id="creator-profile-form" class="fl-form creator-profile-grid" hidden>
             <div class="creator-logo-editor">
               <span class="creator-avatar" id="creator-logo-preview" aria-hidden="true">D</span>
               <div class="maker-photo-details">
@@ -69,8 +69,9 @@ import SettingsMasthead from '../components/SettingsMasthead.astro';
               <button class="button primary" type="submit">Save profile</button>
               <a id="creator-profile-link" class="fl-btn" hidden>View public profile</a>
             </div>
-            <p id="creator-profile-status" class="fl-status creator-field-wide" role="status" aria-live="polite"></p>
           </form>
+          <p id="creator-profile-status" class="fl-status" role="status">Loading your profile…</p>
+          <button id="creator-profile-retry" class="fl-btn" type="button" hidden>Retry loading profile</button>
         </section>
       </section>
       <section id="account-panel-settings" role="tabpanel" aria-labelledby="account-tab-settings" class="fl-tabpanel" hidden>

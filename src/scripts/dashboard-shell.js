@@ -1,15 +1,12 @@
 // Keeps the dashboard chrome in step with the open dashboard tab:
-// sidebar section links, the breadcrumb, and the greeting. It never changes account data.
+// sidebar section links and the breadcrumb. It never changes account data.
 const labels = { projects: 'Overview', analytics: 'Analytics', profile: 'Profile', settings: 'Settings' };
-const root = document.documentElement;
 const crumbs = document.querySelector('.site-breadcrumbs');
-const title = document.getElementById('dash-title');
 const lede = document.getElementById('dash-lede');
 const signedIn = document.getElementById('account-signed-in');
 
 function setTab(name) {
   if (!labels[name]) return;
-  root.dataset.dashTab = name;
   for (const link of document.querySelectorAll('[data-account-link]')) {
     if (link.dataset.accountLink === name) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
@@ -47,14 +44,7 @@ document.addEventListener('click', event => {
 });
 
 document.addEventListener('dg:account-ready', () => {
-  root.dataset.dashSignedIn = 'true';
   if (lede) lede.hidden = true; // The signed-in line under the heading takes its place.
   const open = document.querySelector('[data-account-tab][aria-selected="true"]');
   if (open) setTab(open.dataset.accountTab);
-});
-
-document.addEventListener('dg:account-profile', event => {
-  if (!title) return;
-  const first = String(event.detail?.name || '').trim().split(/\s+/)[0];
-  title.textContent = first ? `Hey ${first}, what are you launching?` : 'Welcome back. What are you launching?';
 });
