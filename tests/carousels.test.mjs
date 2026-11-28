@@ -194,9 +194,9 @@ test('carousel routes stay on the shared function and do not add an API file', a
   assert.match(offer, /data-checkout-plan="member"/);
   assert.doesNotMatch(offer, /gumroad/i);
   assert.match(offer, /Digivated Pro/);
-  assert.match(offer, /\$5 USD/);
+  assert.match(offer, /\$\{PLANS\.member\.priceUSD\} USD once/);
   assert.doesNotMatch(offer, /\$2/);
   assert.doesNotMatch(offer, /full member News summaries|Full News access/i);
-  assert.match(offer, /News is free for everyone/);
+  assert.match(offer, /News<\/a> is free for everyone/);
   assert.equal(offer.includes('\u2014'), false);
 });
