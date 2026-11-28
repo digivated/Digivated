@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
-import { applyStripeEvent, createCheckoutSession, expectedAmountCents, stripeConfig, stripeOffers, stripePlanFor, verifyStripeSignature } from '../server/stripe-billing.mjs';
+import { applyStripeEvent, createCheckoutSession, expectedAmountCents, stripeConfig, stripeOffers, stripePlanFor, verifyStripeSignature, accountSalesKey, intentKey } from '../server/stripe-billing.mjs';
 import { resolvePlan, accountPlanKey } from '../server/plans.mjs';
 import { makeStripeCheckoutHandler, makeStripeWebhookHandler } from '../server/stripe-handlers.mjs';
 
@@ -83,6 +83,29 @@ test('a paid Checkout grants the plan to the account that started it, once', asy
   assert.equal(JSON.parse(await redis(['GET', accountPlanKey(account.id)])).plan, 'member');
   assert.equal(await stripePlanFor(redis, 'someone-else'), 'free');
 });
+
+for (const failedKey of [intentKey('pi_123'), accountSalesKey(account.id), accountPlanKey(account.id)]) {
+  test(`a Stripe retry repairs a failed write to ${failedKey}`, async () => {
+    const { redis } = memoryRedis();
+    let fail = true;
+    const flakyRedis = async command => {
+      if (fail && ['SET', 'SADD'].includes(command[0]) && command[1] === failedKey) {
+        fail = false;
+        throw new Error('Storage unavailable');
+      }
+      return redis(command);
+    };
+    await assert.rejects(applyStripeEvent(completed(), flakyRedis), /Storage unavailable/);
+    await applyStripeEvent(completed(), flakyRedis);
+    assert.equal(await stripePlanFor(redis, account.id), 'member');
+    assert.equal(JSON.parse(await redis(['GET', accountPlanKey(account.id)])).plan, 'member');
+    assert.equal(await redis(['GET', intentKey('pi_123')]), session().id);
+    assert.deepEqual(await redis(['SMEMBERS', accountSalesKey(account.id)]), [session().id]);
+    await applyStripeEvent(charge('charge.refunded', { payment_intent: 'pi_123', refunded: true }), redis);
+    await applyStripeEvent(completed(), flakyRedis);
+    assert.equal(await stripePlanFor(redis, account.id), 'free');
+  });
+}
 
 test('Starter and Pro together resolve to the higher plan', async () => {
   const { redis } = memoryRedis();

@@ -169,8 +169,7 @@ async function setStatus(redis, intentId, status) {
   return refreshPlanCache(redis, sale.accountId);
 }
 
-// Applies one verified Stripe event. Every step is idempotent, so Stripe can
-// safely retry any event and deliver them out of order.
+// Applies one verified Stripe event. Retries repair the indexes without resetting the sale status.
 export async function applyStripeEvent(event, redis) {
   const object = event?.data?.object;
   switch (event?.type) {
@@ -180,11 +179,13 @@ export async function applyStripeEvent(event, redis) {
       if (!sale) return { handled: false };
       const record = { plan: sale.plan, accountId: sale.accountId, intentId: sale.intentId, amount: sale.amount, status: 'active', at: new Date().toISOString() };
       const created = await redis(['SET', saleKey(sale.sessionId), JSON.stringify(record), 'NX']);
-      if (created === 'OK') {
-        await redis(['SADD', accountSalesKey(sale.accountId), sale.sessionId]);
-        if (sale.intentId) await redis(['SET', intentKey(sale.intentId), sale.sessionId]);
+      const saved = created === 'OK' ? record : parse(await redis(['GET', saleKey(sale.sessionId)]));
+      if (!saved || saved.accountId !== sale.accountId || saved.plan !== sale.plan || saved.intentId !== sale.intentId) {
+        throw new Error('Checkout sale record does not match the verified session.');
       }
-      await refreshPlanCache(redis, sale.accountId);
+      if (saved.intentId) await redis(['SET', intentKey(saved.intentId), sale.sessionId]);
+      await redis(['SADD', accountSalesKey(saved.accountId), sale.sessionId]);
+      await refreshPlanCache(redis, saved.accountId);
       return { handled: true, granted: true };
     }
     case 'charge.refunded': {
