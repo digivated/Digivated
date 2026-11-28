@@ -97,6 +97,27 @@ export async function holdLegacyProjectForBadge(redis, { id, revision, readSite 
   return { status: 'held', previous, record };
 }
 
+export async function restoreLegacyBadgeHold(redis, { id, revision }) {
+  if (!validId(id) || !Number.isSafeInteger(revision) || revision < 0) throw new AdminError(400, 'Invalid project or revision.');
+  const key = `digivated:submission:${id}`;
+  const previous = JSON.parse(await redis(['GET', key]));
+  const hold = previous?.badgeHold;
+  if (previous?.status !== 'pending' || !hold || !['approved', 'featured'].includes(hold.previousStatus) ||
+      !Number.isFinite(Date.parse(hold.publishedAt))) throw new AdminError(409, 'This project is not paused for a legacy badge.');
+  if ((previous.revision || 0) !== revision) throw new AdminError(409, 'This project changed since the restore audit.');
+  const restored = { ...previous, status: hold.previousStatus, publishedAt: hold.publishedAt, revision: revision + 1 };
+  delete restored.badgeHold;
+  // Keep genuine badge evidence if the maker verified while the listing was paused.
+  if (!restored.launch?.badgeVerifiedAt) delete restored.launch;
+  const projection = projectPublic(restored);
+  if (!projection) throw new AdminError(409, 'This listing is no longer eligible to publish.');
+  const saved = await redis(['EVAL', SAVE_EDIT, 4, key, 'digivated:submissions',
+    `digivated:public:submission:${id}`, 'digivated:public:submissions', revision, JSON.stringify(restored), JSON.stringify(projection), Date.parse(restored.date), 'submission']);
+  if (saved === -2) throw new AdminError(409, 'This maker is already at the limit for their plan.');
+  if (saved !== 1) throw new AdminError(409, 'This project changed during restoration.');
+  return { status: 'restored', pageUrl: projection.pageUrl };
+}
+
 export async function checkOwnerProjectBadge(redis, id, readSite = readProjectSite) {
   if (!validId(id)) throw new AdminError(400, 'Choose a project.');
   const record = JSON.parse(await redis(['GET', `digivated:submission:${id}`]));

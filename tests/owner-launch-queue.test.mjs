@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { validateEdit } from '../server/admin-store.mjs';
 import { makeAdminHandler } from '../server/admin-handler.mjs';
 import { adminConfig, createSession, ADMIN_COOKIE } from '../server/admin-auth.mjs';
-import { badgeSnippet, checkPendingBadges, holdLegacyProjectForBadge, makeLaunchQueueHandler, QUEUE, verifyProjectBadge } from '../server/launch-queue.mjs';
+import { badgeSnippet, checkPendingBadges, holdLegacyProjectForBadge, makeLaunchQueueHandler, QUEUE, restoreLegacyBadgeHold, verifyProjectBadge } from '../server/launch-queue.mjs';
 import { makeLaunchesHandler } from '../server/launches.mjs';
 import { testRedis } from './helpers/redis.mjs';
 
@@ -99,6 +99,16 @@ test('legacy badge holds protect exceptions and restore the original listing onl
     assert.equal(held.status,'held');
     assert.equal(await redis(['GET',publicKey]),null);
     assert.equal(await redis(['GET','digivated:card:likes:project:'+older.id]),'5');
+    await assert.rejects(restoreLegacyBadgeHold(redis,{id:older.id,revision:0}),/changed/);
+    const undo = await restoreLegacyBadgeHold(redis,{id:older.id,revision:1});
+    assert.equal(undo.status,'restored');
+    const undone=JSON.parse(await redis(['GET',key]));
+    assert.equal(undone.status,'featured');
+    assert.equal(undone.publishedAt,older.publishedAt);
+    assert.equal(undone.badgeHold,undefined);
+    assert.equal(undone.launch,undefined);
+    assert.equal(await redis(['GET','digivated:card:likes:project:'+older.id]),'5');
+    await holdLegacyProjectForBadge(redis,{...options,revision:2,readSite:async()=>({html:'<p>No badge</p>'})});
     const owner = { id:'verified-owner', email:older.email, mailboxVerified:true };
     const readSite = async(_url,config)=>{assert.equal(config.maxBytes,2_000_000);return {html:badgeSnippet(older.id)};};
     await assert.rejects(verifyProjectBadge(redis,{...owner,mailboxVerified:false},older.id,readSite),/not awaiting/);
