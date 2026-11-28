@@ -1,16 +1,39 @@
 ---
 import Platform from '../layouts/Platform.astro';
+import UiIcon from '../components/UiIcon.astro';
+import '../styles/about.css';
 ---
 <Platform title="About Digivated and Free Indie Product Launches" description="Learn how Digivated helps people discover independent products, how to launch free on Mondays, and how the launch board is ranked.">
-  <header class="page-intro"><h1>About Digivated</h1><p class="lede">Discover indie products and share what you build.</p></header>
-  <div class="about-copy">
-    <p>Digivated is a launch board and product directory for independent makers. Browse new products, visit their websites, and leave feedback for the people building them.</p>
-    <h2>How do free launches work?</h2>
-    <p>Submit your product and add its <a href="/badges">Digivated badge</a> to your website. Once the badge is verified, the launch is scheduled for Monday at 9 AM Eastern. You can see the scheduled date in your <a href="/dashboard">dashboard</a>. Paid plans offer instant publishing. <a href="/shop">See launch plans</a>.</p>
-    <h2>How is the launch board ranked?</h2>
-    <p>Most recent shows launches in weekly groups, with the previous week’s podium pinned. Top voted uses all-time votes. This week’s launches have a fair-start window before they enter that ranking. <a href="/discover">Browse the full directory</a> to search by product, maker, or category, or <a href="/projects">see all projects by category</a>.</p>
-    <h2>What does Digivated News cover?</h2>
-    <p><a href="/news">Digivated News</a> covers technology, markets, security, and indie building. Stories link to their sources and show when the source published them.</p>
-    <div class="actions"><a class="button primary" href="/discover">Explore projects</a><a class="button" href="/new-launch">Submit a project</a></div>
-  </div>
+  <article class="about-page" aria-labelledby="about-title">
+    <header class="about-intro">
+      <h1 id="about-title">About Digivated</h1>
+      <p>A launch board and directory for products made by independent builders.</p>
+    </header>
+
+    <dl class="about-facts" aria-label="Launch board at a glance">
+      <div><dt>Free launch day</dt><dd>Mondays</dd></div>
+      <div><dt>Time</dt><dd>9 AM Eastern</dd></div>
+      <div><dt>Free plan</dt><dd>1 product</dd></div>
+    </dl>
+
+    <div class="about-sections">
+      <section aria-labelledby="about-why">
+        <h2 id="about-why"><span class="about-icon"><UiIcon name="sparkle" size={16}/></span>Why Digivated exists</h2>
+        <p>Getting a first set of eyes on something you’ve built can be hard. Digivated gives independent makers a place to share their work and hear from the people who try it. <a href="/discover">Browse the directory</a> to find a product worth trying.</p>
+      </section>
+
+      <section aria-labelledby="about-how">
+        <h2 id="about-how"><span class="about-icon"><UiIcon name="layers" size={16}/></span>How launches work</h2>
+        <p><a href="/new-launch">Submit your product</a> and add its <a href="/badges">Digivated badge</a> to your site. Once the badge is verified, you’ll see the scheduled Monday in your <a href="/dashboard">dashboard</a>. <a href="/shop">Paid plans</a> offer instant publishing.</p>
+        <p>The <a href="/">launch board</a> groups products by week. Top voted ranks by all-time votes once the weekly fair-start window ends.</p>
+      </section>
+
+      <section aria-labelledby="about-contact">
+        <h2 id="about-contact"><span class="about-icon"><UiIcon name="message" size={16}/></span>Who’s behind it</h2>
+        <p>Digivated is independently run. For help with a launch or feedback about the site, <a href="https://x.com/digivatedx">reach Digivated on X</a>.</p>
+      </section>
+    </div>
+
+    <p class="about-more">Also on Digivated: <a href="/news">source-linked news</a> on technology, markets, security, and indie building.</p>
+  </article>
 </Platform>
