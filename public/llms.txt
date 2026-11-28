@@ -11,11 +11,10 @@ Digivated (https://digivated.com) publishes this site. Launch pages are written 
 - [Directory](https://digivated.com/discover): search and filter all launched products
 - [All projects](https://digivated.com/projects): every published product as a plain list by category, with maker and description
 - [New Launch](https://digivated.com/new-launch): submit a product; free launches go live on Mondays at 9 AM Eastern
-- [Shop](https://digivated.com/shop): plans for instant publishing and featured placement
+- [Plans](https://digivated.com/shop): Free includes one project and requires a verified badge for a Monday launch. Starter is a one-time $3 payment for up to three projects. Pro is a one-time $5 payment for unlimited projects. Both paid plans publish instantly and do not require a badge.
 - [News](https://digivated.com/news): AI, tech, markets, security and indie building news, each item linked to its source
 - [Threads](https://digivated.com/threads): community discussions for makers
 - [Tools](https://digivated.com/tools): a curated, upvoted list of tools and sites for designers, makers and founders
-- [Guides](https://digivated.com/resources/guides): step-by-step guides for makers
 
 ## About
 

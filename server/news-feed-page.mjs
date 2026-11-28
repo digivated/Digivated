@@ -53,6 +53,14 @@ export function renderNewsIndex(template, { items = [], featured = null, categor
       const content = key === 'og:url' ? canonical : key.endsWith('title') ? title : description;
       return `<meta ${property ? 'property' : 'name'}="${key}" content="${escapeHtml(content)}">`;
     });
+    html = html.replace(/(<script type="application\/ld\+json">)([\s\S]*?)(<\/script>)/, (match, open, json, close) => {
+      let data;
+      try { data = JSON.parse(json); } catch { return match; }
+      const page = Array.isArray(data?.['@graph']) && data['@graph'].find(node => node?.['@type'] === 'CollectionPage');
+      if (!page) return match;
+      Object.assign(page, { '@id': `${canonical}#webpage`, name: title, url: canonical, description });
+      return open + JSON.stringify(data).replace(/</g, '\\u003c') + close;
+    });
     html = html.replace(/data-news-category="([^"]+)" aria-pressed="(?:true|false)"/g, (match, value) => `data-news-category="${value}" aria-pressed="${value === category ? 'true' : 'false'}"`);
     html = html.replace(/(<h2\b[^>]*data-news-latest-title[^>]*>)[^<]*/, `$1${label}`);
   }
