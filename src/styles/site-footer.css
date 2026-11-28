@@ -1,5 +1,4 @@
-/* Shared site footer: digest sign-up, three short link groups, credits and a
-   full wordmark. Container queries keep it right inside the sidebar layout. */
+/* Footer layout adapts to the available space inside the site shell. */
 @layer clean-first {
   #digivated-root .dg-site-footer {
     --footer-surface: #17181c;
@@ -11,7 +10,7 @@
     width: auto !important;
     max-width: none !important;
     margin: 32px clamp(8px, 2vw, 16px) 12px !important;
-    padding: clamp(24px, 4vw, 48px) clamp(18px, 4.5vw, 56px) 0 !important;
+    padding: clamp(22px, 3.5vw, 40px) clamp(18px, 4.5vw, 56px) clamp(18px, 2.5vw, 28px) !important;
     border: 0 !important;
     border-radius: 20px !important;
     overflow: hidden;
@@ -28,7 +27,7 @@
 
   .dg-footer-main {
     display: grid;
-    gap: 32px;
+    gap: 26px;
     align-items: start;
   }
 
@@ -138,8 +137,7 @@
   /* Credits row */
   .dg-footer-bottom,
   .dg-footer-feature,
-  .dg-footer-meta,
-  .dg-site-footer .dg-footer-utility {
+  .dg-footer-meta {
     display: flex !important;
     flex-wrap: wrap;
     align-items: center;
@@ -147,17 +145,16 @@
   }
   .dg-footer-bottom {
     justify-content: space-between;
-    margin-top: clamp(28px, 4vw, 44px);
+    margin-top: clamp(22px, 3vw, 32px);
     padding-top: 18px;
     border-top: 1px solid var(--footer-line) !important;
   }
-  .dg-site-footer .dg-footer-utility { margin: 0 !important; padding: 0 !important; }
-  .dg-site-footer :is(.dg-footer-feature > span, a.dg-footer-brand, .dg-footer-utility a) {
+  .dg-site-footer :is(.dg-footer-feature > span, a.dg-footer-brand, .dg-footer-help) {
     min-height: 28px;
     color: var(--footer-muted) !important;
     font-size: 13px !important;
   }
-  .dg-site-footer .dg-footer-utility a:hover { color: var(--footer-text) !important; }
+  .dg-site-footer .dg-footer-help:hover { color: var(--footer-text) !important; }
   .dg-site-footer .dg-footer-feature > span { display: inline-flex; align-items: center; }
   .dg-site-footer a.dg-footer-credit {
     gap: 6px;
@@ -171,36 +168,14 @@
   .dg-footer-credit img { width: 16px; height: 16px; }
   .dg-footer-bottom small { margin: 0 !important; }
 
-  /* Wordmark: the whole word, sized to the footer width and fading down. */
-  #digivated-root .dg-site-footer .dg-footer-wordmark {
-    margin: clamp(12px, 2.5vw, 28px) 0 0;
-    padding-bottom: .12em;
-    font-size: clamp(60px, 23cqi, 260px) !important;
-    font-weight: 800 !important;
-    line-height: 1 !important;
-    letter-spacing: -.055em !important;
-    text-align: center;
-    white-space: nowrap;
-    color: transparent !important;
-    -webkit-text-fill-color: transparent !important;
-    background: linear-gradient(180deg, rgba(255, 255, 255, .2), rgba(255, 255, 255, .07)) !important;
-    -webkit-background-clip: text !important;
-    background-clip: text !important;
-    pointer-events: none;
-    user-select: none;
-  }
-
-  @media (forced-colors: active) {
-    .dg-site-footer .dg-footer-wordmark { display: none !important; }
-  }
-
   @container footer-content (min-width: 740px) {
     .dg-footer-main { grid-template-columns: minmax(280px, 0.85fr) minmax(0, 1fr); gap: clamp(32px, 5cqi, 64px); }
   }
   @container footer-content (max-width: 559px) {
     #digivated-root .dg-site-footer .dg-footer-signup form { max-inline-size: none !important; }
-    .dg-site-footer .dg-footer-groups { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 28px; }
-    #digivated-root .dg-site-footer .dg-footer-group a { min-height: 32px !important; }
+    .dg-site-footer .dg-footer-groups { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 18px; }
+    #digivated-root .dg-site-footer .dg-footer-group a { min-height: 36px !important; }
     .dg-footer-bottom { flex-direction: column; align-items: flex-start; gap: 10px; }
+    .dg-footer-feature { flex-direction: column; align-items: flex-start; gap: 4px; }
   }
 }

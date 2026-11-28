@@ -134,11 +134,11 @@ for (const width of [320, 1440]) {
       }
       const height = (await footer.boundingBox())!.height;
       expect(height, path).toBeLessThan(width === 320 ? 850 : 720);
-      const action = footer.getByRole('link', { name: 'New Launch', exact: true });
+      const action = footer.getByRole('link', { name: 'Submit a product', exact: true });
       await expect(action).toHaveCount(1);
       await expect(footer).toHaveCSS('background-color', 'rgb(23, 24, 28)');
       await expect(footer.locator('a[href^="/creators"], a[href^="/inbox"], a[href*="threads.com"], a[href*="instagram.com"]')).toHaveCount(0);
-      await expect(footer.locator('.dg-footer-group').filter({ has: page.getByRole('link', { name: 'New Launch', exact: true }) })).toHaveText(/For makers/);
+      await expect(footer.locator('.dg-footer-group').filter({ has: page.getByRole('link', { name: 'Submit a product', exact: true }) })).toHaveText(/Makers/);
       await expect(footer.getByRole('link', { name: 'Email settings' })).toHaveAttribute('href', '/dashboard?tab=settings');
       await expect(footer.locator('[data-scene-toggle]')).toHaveCount(0);
       const grid = footer.locator('.dg-footer-groups');
@@ -150,7 +150,7 @@ for (const width of [320, 1440]) {
       await credit.scrollIntoViewIfNeeded();
       await expect.poll(() => credit.locator('img').evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
       await expect(footer.locator('.dg-footer-bottom small')).toContainText('Digivated');
-      await expect(footer.getByRole('navigation', { name:'Digivated social links' })).toBeVisible();
+      await expect(footer.getByRole('link', { name:'Report a bug' })).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), path).toBe(true);
     }
     const currentFooter = page.getByRole('contentinfo');
@@ -165,11 +165,11 @@ for (const width of [320, 1440]) {
     await expect(page.getByRole('link', { name: 'Log in or sign up' })).toHaveAttribute('href', '/login?next=%2Fdashboard%3Ftab%3Dsettings');
 
     await page.goto(base + '/start');
-    const compact = page.getByRole('contentinfo');
-    await expect(compact.locator('[data-scene-toggle]')).toHaveCount(0);
-    await expect(compact.getByRole('link', { name: 'Digivated', exact:true })).toHaveAttribute('href', '/');
-    await expect(compact.getByRole('link', { name: 'Dashboard' })).toHaveAttribute('href', '/dashboard');
-    await expect(compact.getByRole('link', {name:'News',exact:true})).toHaveAttribute('href','/news');
+    const sharedFooter = page.getByRole('contentinfo');
+    await expect(sharedFooter.locator('[data-scene-toggle]')).toHaveCount(0);
+    await expect(sharedFooter.getByRole('link', { name: 'All launches', exact: true })).toHaveAttribute('href', '/');
+    await expect(sharedFooter.getByRole('link', { name: 'Submit a product' })).toHaveAttribute('href', '/new-launch');
+    await expect(sharedFooter.getByRole('link', { name: 'About', exact: true })).toHaveAttribute('href', '/about');
   });
 
   test(`listing names, actions and discussion are legible at ${width}px`, async ({ page }) => {

@@ -67,22 +67,22 @@ for (const width of [320, 768, 1440]) {
       const input = box('#footer-digest-email');
       const button = box('[data-footer-digest] button');
       const credits = box('.dg-footer-bottom');
-      const wordmark = box('.dg-footer-wordmark');
       const groups = [...node.querySelectorAll('.dg-footer-group')].map(group => group.getBoundingClientRect());
       return {
         sideBySide: links.left > signup.right && Math.abs(links.top - title.top) < 2,
         stacked: links.top >= signup.bottom && Math.abs(signup.left - links.left) < 2,
         controlsFit: input.width >= 128 && input.right <= button.left + 1 && button.right <= signup.right,
         creditsBelow: credits.top > Math.max(signup.bottom, links.bottom),
-        wordmarkBelow: wordmark.top >= credits.bottom && wordmark.width <= node.getBoundingClientRect().width,
         groupsAligned: Math.abs(groups[1].top - groups[0].top) < 2,
         height: node.getBoundingClientRect().height,
-        dimensions: { signup: signup.height, links: links.height, credits: credits.height, wordmark: wordmark.height },
+        dimensions: { signup: signup.height, links: links.height, credits: credits.height },
       };
     });
-    expect(layout).toMatchObject({ sideBySide: width === 1440, stacked: width !== 1440, controlsFit: true, creditsBelow: true, wordmarkBelow: true, groupsAligned: true });
+    expect(layout).toMatchObject({ sideBySide: width === 1440, stacked: width !== 1440, controlsFit: true, creditsBelow: true, groupsAligned: true });
     expect(layout.height, JSON.stringify(layout.dimensions)).toBeLessThan(width === 320 ? 820 : 740);
-    await expect(footer.locator('.dg-footer-wordmark')).toHaveAttribute('aria-hidden', 'true');
+    await expect(footer.getByRole('navigation', { name: 'Footer', exact: true }).getByRole('link')).toHaveText([
+      'All launches', 'Categories', 'Pricing', 'Submit a product', 'Embed badges', 'Email settings', 'About', 'Privacy', 'Terms',
+    ]);
     await expect(footer).toHaveCSS('background-color', 'rgb(23, 24, 28)');
     await expect(footer.getByRole('link', { name: 'Report a bug' })).toBeVisible();
     await expect(footer.locator('[data-launchai-badge]')).toHaveAttribute('href', 'https://launchai.tools');
