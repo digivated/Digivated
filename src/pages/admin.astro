@@ -47,6 +47,7 @@ import UiIcon from '../components/UiIcon.astro';
         <ul class="owner-todo" aria-label="Things that need you">
           <li data-todo="review"><button type="button" data-open-kind="submission" data-open-stage="review"><strong data-overview-number="review">0</strong><span><b>Still waiting on you</b><small>Promos and anything off the automatic path</small></span><em>Open</em></button></li>
           <li data-todo="spotlight"><button type="button" data-open-kind="submission" data-open-stage="spotlight"><strong data-overview-number="spotlight">0</strong><span><b>Pro spotlights</b><small>One reviewed spotlight per Pro purchase</small></span><em>Review</em></button></li>
+          <li data-todo="followUp"><button type="button" data-open-kind="submission" data-open-follow-up="1"><strong data-overview-number="followUp">0</strong><span><b>Owner follow-ups</b><small>Projects you flagged for later</small></span><em>Open</em></button></li>
           <li data-todo="comments"><button type="button" data-open-kind="comments" data-open-status="pending"><strong data-overview-number="comments">0</strong><span><b>Comments to approve</b><small>Held until you say yes</small></span><em>Moderate</em></button></li>
           <li data-todo="newsReview"><a href="/admin/news"><strong data-overview-number="newsReview">0</strong><span><b>News to review</b><small>Drafts on the news desk</small></span><em>Open</em></a></li>
           <li data-todo="payment"><button type="button" data-open-kind="submission" data-open-stage="payment"><strong data-overview-number="payment">0</strong><span><b>Instant checkouts</b><small>Saved, payment not in yet</small></span><em>See</em></button></li>
@@ -91,9 +92,10 @@ import UiIcon from '../components/UiIcon.astro';
       <section id="owner-content" hidden aria-labelledby="owner-content-title">
         <header class="owner-section-heading"><div><p class="eyebrow">Manage</p><h2 id="owner-content-title">Submissions</h2><p id="owner-content-description">Free launches go live on their date once the badge is verified. Open a project to feature, archive, or fix a stuck one.</p></div></header>
         <div class="owner-toolbar">
-          <label class="owner-search-field"><span id="owner-search-label">Search loaded items</span><input id="owner-search" type="search" placeholder="Name, title, or creator"/></label>
+          <label class="owner-search-field"><span id="owner-search-label">Search loaded items</span><input id="owner-search" type="search" maxlength="120" placeholder="Name, title, or creator"/></label>
           <label>Filter status<select id="owner-filter"><option value="">All statuses</option></select></label>
           <label id="owner-stage-control" hidden>Launch stage<select id="owner-stage"><option value="">All launch stages</option></select></label>
+          <label id="owner-follow-up-filter" hidden>Owner follow-up<select id="owner-follow-up"><option value="">All projects</option><option value="1">Needs follow-up</option></select></label>
           <div class="owner-toolbar-actions"><button id="owner-refresh" class="button" type="button">Refresh</button><button class="button" id="owner-duplicates" type="button" hidden>Check duplicate projects</button><button class="button owner-danger" id="owner-stuck" type="button" hidden>Clear stuck submissions</button><button id="owner-create" class="button primary" type="button" hidden>New article</button></div>
         </div>
         <p id="owner-search-note" class="quiet" hidden>Search filters loaded accounts. Use Load more to see older accounts.</p>
@@ -126,5 +128,5 @@ import UiIcon from '../components/UiIcon.astro';
     </div>
   </div>
 </section>
-<dialog id="owner-editor" class="owner-editor" aria-labelledby="owner-editor-title"><header class="dialog-header"><h2 id="owner-editor-title">Review project</h2><button class="button small" id="owner-close" type="button">Close</button></header><div class="owner-editor-body"><p id="owner-editor-status" role="status" aria-live="polite" tabindex="-1"></p><form id="owner-editor-form"><div id="owner-private-details"></div><div id="owner-fields"></div><div class="owner-editor-actions" id="owner-editor-actions"></div></form></div></dialog>
+<dialog id="owner-editor" class="owner-editor" aria-labelledby="owner-editor-title"><header class="dialog-header"><h2 id="owner-editor-title">Review project</h2><button class="button small" id="owner-close" type="button">Close</button></header><div class="owner-editor-body"><p id="owner-editor-status" role="status" aria-live="polite" tabindex="-1"></p><div id="owner-follow-up-editor"></div><form id="owner-editor-form"><div id="owner-private-details"></div><div id="owner-fields"></div><div class="owner-editor-actions" id="owner-editor-actions"></div></form></div></dialog>
 <script>import '../scripts/admin.js';</script></Admin>

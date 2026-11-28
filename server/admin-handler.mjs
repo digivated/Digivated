@@ -9,12 +9,12 @@ import { renderLaunch, launchPublic } from './launch-pages.mjs';
 import { createHmac } from 'node:crypto';
 import { redisClient } from './submissions.mjs';
 import { AdminError, adminConfig, verifyPassword, createSession, requireSession, jsonBody, cookie, tokenFrom, digest } from './admin-auth.mjs';
-import { archiveDuplicateProjects, deleteStuckSubmissions, stuckSubmissions, isDigivatedPick, launchStages, listRecords, saveRecord, storageKey, validId } from './admin-store.mjs';
+import { archiveDuplicateProjects, deleteStuckSubmissions, stuckSubmissions, isDigivatedPick, launchStages, listRecords, saveRecord, saveOwnerFollowUp, storageKey, validId } from './admin-store.mjs';
 import { listPendingComments, moderateComment } from './card-interactions.mjs';
 import { listAccounts, setAccountBan } from './admin-accounts.mjs';
 import { notifyProjectApproval } from './notifications.mjs';
 import { sendProjectUpdate } from './account-mail.mjs';
-import { checkPendingBadges } from './launch-queue.mjs';
+import { checkPendingBadges, checkOwnerProjectBadge } from './launch-queue.mjs';
 const LIMIT = `local n=redis.call('INCR',KEYS[1]); if n==1 then redis.call('EXPIRE',KEYS[1],900) end; return n`;
 export function makeAdminHandler(deps = {}) {
   return async (req, res) => {
@@ -61,6 +61,8 @@ export function makeAdminHandler(deps = {}) {
         }
         // Owner recovery uses the same website validation and atomic queue save
         // as the automatic checker; never trust a supplied verification flag.
+        if (body.action === 'save-follow-up') return send(200, await saveOwnerFollowUp(redis, body));
+        if (body.action === 'check-project-badge') return send(200, await checkOwnerProjectBadge(redis, body.id, deps.readSite));
         if (body.action === 'check-badges') return send(200, await checkPendingBadges(redis, { silent: true, ...(deps.readSite ? { readSite: deps.readSite } : {}) }));
         if (body.action === 'moderate-comment') {
           const result=await moderateComment(redis,body.id,body.status);
@@ -134,7 +136,10 @@ export function makeAdminHandler(deps = {}) {
         if(status&&!(kind==='submission'?['pending','approved','featured','rejected','archived','live']:['draft','published','archived']).includes(status))throw new AdminError(400,'Invalid status.');
         const stage = url.searchParams.get('stage') || '';
         if (stage && (kind !== 'submission' || !launchStages.includes(stage))) throw new AdminError(400, 'Invalid launch stage.');
-        return send(200, await listRecords(redis, kind, offset, status, stage));
+        const query = (url.searchParams.get('q') || '').trim();
+        const followUp = url.searchParams.get('followUp') === '1';
+        if (query.length > 120 || (followUp && kind !== 'submission')) throw new AdminError(400, 'Check the search filters.');
+        return send(200, await listRecords(redis, kind, offset, status, stage, query, followUp));
       }
       if (action === 'detail' || (action === 'preview' && kind === 'submission')) {
         const id = url.searchParams.get('id');

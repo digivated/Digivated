@@ -2,6 +2,9 @@ import { freeLaunchDateInput, freeLaunchDay, freeLaunchTime } from '../lib/launc
 import { projectCategories, resourceCategories, normalizeResourceCategory } from '../data/community.mjs';
 const $ = id => document.getElementById(id);
 const state = { csrf: '', kind: 'submission', panel:'overview', items: [], next: null, record: null, dirty: false, busy: false, request: 0, editorRequest: 0, overviewRequest:0 };
+const searchableKinds = ['submission', 'resource', 'product'];
+let searchTimer;
+function clearSearchTimer() { clearTimeout(searchTimer); }
 const labels = { submission: 'Submissions', resource: 'Articles', product: 'Products', comments: 'Comments', threads: 'Threads', carousel: 'Full carousels', accounts: 'Accounts' };
 const stageLabels = {
   review: 'Needs a look',
@@ -25,7 +28,7 @@ function updatedLabel(date = new Date()) {
 const statusOptions = { submission: ['pending','approved','featured','rejected','archived'], resource: ['draft','published','archived'], product: ['draft','published','archived'], comments: ['pending','approved','rejected'], threads: ['published','removed'], carousel: ['available'], accounts: ['verified','unverified','blocked'] };
 const element = (tag, text, className) => { const node = document.createElement(tag); if (text !== undefined) node.textContent = text; if (className) node.className = className; return node; };
 function message(text, editor = false) { const node = $(editor ? 'owner-editor-status' : 'owner-status'); node.textContent = text; }
-function signedOut() { const keyField = $('owner-gumroad-token'); if (keyField) keyField.value = ''; state.request++;state.overviewRequest++; state.csrf = ''; state.items = []; state.record = null; state.dirty = false; $('owner-editor').close(); $('owner-fields').replaceChildren(); $('owner-private-details').replaceChildren(); $('owner-list').replaceChildren();document.querySelectorAll('[data-overview-number],[data-flow-number]').forEach(n=>n.textContent='0');$('owner-activity-chart').replaceChildren();$('owner-pipeline').replaceChildren(); $('owner-dashboard').hidden = true; $('owner-login').hidden = false; $('owner-logout').hidden = true; }
+function signedOut() { clearSearchTimer(); state.followUpDirty = false; $('owner-follow-up-editor').replaceChildren(); const keyField = $('owner-gumroad-token'); if (keyField) keyField.value = ''; state.request++;state.overviewRequest++; state.csrf = ''; state.items = []; state.record = null; state.dirty = false; $('owner-editor').close(); $('owner-fields').replaceChildren(); $('owner-private-details').replaceChildren(); $('owner-list').replaceChildren();document.querySelectorAll('[data-overview-number],[data-flow-number]').forEach(n=>n.textContent='0');$('owner-activity-chart').replaceChildren();$('owner-pipeline').replaceChildren(); $('owner-dashboard').hidden = true; $('owner-login').hidden = false; $('owner-logout').hidden = true; }
 async function api(path = '', body) {
   const response = await fetch(`/api/admin${path}`, { method: body ? 'POST' : 'GET', cache: 'no-store', credentials: 'same-origin', headers: body ? { 'Content-Type': 'application/json', 'X-Admin-CSRF': state.csrf } : {}, ...(body ? { body: JSON.stringify(body) } : {}), signal: AbortSignal.timeout(20000) });
   const data = await response.json().catch(() => ({}));
@@ -36,6 +39,8 @@ function errorText(error) { return error.name === 'TimeoutError' ? 'The request 
 function filters() {
   $('owner-duplicates').hidden = state.kind !== 'submission';
   $('owner-stuck').hidden = state.kind !== 'submission';
+  $('owner-follow-up-filter').hidden = state.kind !== 'submission';
+  $('owner-follow-up').value = '';
   $('owner-stage-control').hidden = state.kind !== 'submission';
   $('owner-stage').value = '';
   const select = $('owner-filter'); select.replaceChildren(new Option('All statuses',''));
@@ -45,7 +50,7 @@ function filters() {
   $('owner-create').textContent = state.kind === 'resource' ? 'New article' : 'New product';
   $('owner-protected').hidden = state.kind !== 'product';
   $('owner-search-note').hidden = state.kind !== 'accounts';
-  $('owner-search-label').textContent = state.kind === 'accounts' ? 'Search loaded accounts' : 'Search loaded items';
+  $('owner-search-label').textContent = state.kind === 'accounts' ? 'Search loaded accounts' : searchableKinds.includes(state.kind) ? 'Search all ' + labels[state.kind].toLowerCase() : 'Search loaded items';
   $('owner-search').placeholder = state.kind === 'accounts' ? 'Email or account ID' : 'Name, title, or creator';
   $('owner-content-title').textContent=labels[state.kind];
   $('owner-content-description').textContent={submission:'Free launches go live on their date once the badge is verified. Open a project to feature, archive, or fix a stuck one.',resource:'Write and manage articles. Drafts stay private until published.',product:'Manage existing products and preserve purchase access.',threads:'Remove, restore or pin forum threads. Comments inside threads are moderated under Comments.',comments:'Review comments and feedback with their publication permissions.',carousel:'Read every slide and reference. Owner access includes the full member carousels.',accounts:'Find accounts and manage sign-in access.'}[state.kind];
@@ -60,7 +65,7 @@ async function refreshOverview(){
  const request=++state.overviewRequest;const button=$('owner-overview-refresh');button.disabled=true;$('owner-overview-status').textContent='Loading workspace totals…';
  try{
   const data=await api('?action=overview');if(request!==state.overviewRequest||!state.csrf)return;
-  const s=data.submissions,values={...s.stages,pending:s.statuses.pending||0,published:(s.statuses.approved||0)+(s.statuses.featured||0),featured:s.statuses.featured||0,newsReview:data.news.review,newsPublished:data.news.published,total:s.total,comments:data.comments.statuses.pending||0,articles:data.articles.total,carousels:data.carousels,products:data.products.total};
+  const s=data.submissions,values={...s.stages,followUp:s.followUp||0,pending:s.statuses.pending||0,published:(s.statuses.approved||0)+(s.statuses.featured||0),featured:s.statuses.featured||0,newsReview:data.news.review,newsPublished:data.news.published,total:s.total,comments:data.comments.statuses.pending||0,articles:data.articles.total,carousels:data.carousels,products:data.products.total};
   document.querySelectorAll('[data-overview-number],[data-flow-number]').forEach(n=>n.textContent=Number(values[n.dataset.overviewNumber || n.dataset.flowNumber] ?? 0).toLocaleString());
   const activity=$('owner-activity-chart');activity.replaceChildren();const max=Math.max(1,...s.activity.map(day=>day.count));
   for(const day of s.activity){const li=element('li');const label=new Date(day.date+'T12:00:00Z').toLocaleDateString(undefined,{weekday:'short',timeZone:'UTC'});li.setAttribute('aria-label',`${day.date}: ${day.count} submissions`);const track=element('div',undefined,'owner-chart-track'),bar=element('span',undefined,'owner-chart-fill');bar.style.height=(day.count/max*100)+'%';track.append(bar);li.append(element('strong',String(day.count)),track,element('span',label));activity.append(li);}
@@ -75,12 +80,12 @@ async function refreshOverview(){
  }catch(error){if(request===state.overviewRequest)$('owner-overview-status').textContent=errorText(error);}
  finally{if(request===state.overviewRequest)button.disabled=false;}
 }
-function selectKind(kind,status='',stage=''){
- state.kind=kind;state.items=[];state.next=null;$('owner-list-updated').textContent='';$('owner-search').value='';panel('content');filters();$('owner-filter').value=status;$('owner-stage').value=stage;renderList();return load();
+function selectKind(kind,status='',stage='',followUp=''){
+ clearSearchTimer();state.kind=kind;state.items=[];state.next=null;$('owner-list-updated').textContent='';$('owner-search').value='';panel('content');filters();$('owner-filter').value=status;$('owner-stage').value=stage;$('owner-follow-up').value=followUp;renderList();return load();
 }
 function accountStatus(record) { return record.bannedUntil && new Date(record.bannedUntil) > new Date() ? 'blocked' : record.confirmedAt ? 'verified' : 'unverified'; }
 function renderList() {
-  const query = $('owner-search').value.trim().toLowerCase(); const status = $('owner-filter').value;
+  const query = searchableKinds.includes(state.kind) ? '' : $('owner-search').value.trim().toLowerCase(); const status = $('owner-filter').value;
   const matchesStatus = r => !status || (status === 'live'
     ? ['approved', 'featured'].includes(r.status)
     : (state.kind === 'accounts' ? accountStatus(r) : r.status) === status);
@@ -128,6 +133,7 @@ function renderList() {
     const mark=element('span',(record.name||record.title||'?').slice(0,2).toUpperCase(),'owner-row-mark');mark.setAttribute('aria-hidden','true');row.append(mark);
     copy.append(element('span', record.status, 'tag')); if (record.promotion?.requested && record.promotion.included !== 'instant-launch') { const member=record.promotion.included==='founding-membership'; copy.append(element('span', record.promotion.verified ? (member ? 'Pro feature reviewed' : 'Promo purchase verified') : (member ? 'Pro spotlight, review required' : 'Promo, verify the purchase'), 'tag')); } if (record.pick) copy.append(element('span','Digivated Pick','tag'));
     copy.append(element('h2', record.title || record.name)); copy.append(element('p', [record.creator,record.category,record.date?.slice(0,10)].filter(Boolean).join(' · '),'quiet'));
+    if (record.followUpOpen) copy.append(element('span', 'Needs follow-up', 'tag'));
     const launch = state.kind === 'submission' ? launchDetails(record) : '';
     if (launch) copy.append(element('p', launch, 'quiet'));
     const edit = element('button', state.kind === 'submission' ? (record.status==='pending'&&!launch?'Review & approve':'Open project') : 'Edit', 'button'); edit.type = 'button'; edit.addEventListener('click', () => openRecord(record.id));
@@ -140,6 +146,7 @@ function renderList() {
   $('owner-empty').querySelector('p').textContent=state.kind==='carousel'?'Published carousels will appear here automatically. If you just added one, choose Refresh.':state.kind==='accounts'?'Clear filters or load more accounts.':'New submissions and saved content will appear here.'; $('owner-more').hidden = state.next === null;
 }
 async function load(more = false, quiet = false) {
+  clearSearchTimer();
   const request = ++state.request; const kind = state.kind;
   if (!quiet) message(kind==='accounts'?'Loading accounts…':'Loading your content…');
   $('owner-more').disabled = true;
@@ -147,7 +154,10 @@ async function load(more = false, quiet = false) {
   try {
     const status=['submission','resource','product'].includes(kind)?$('owner-filter').value:'';
     const stage = kind === 'submission' ? $('owner-stage').value : '';
-    const data = await api(kind==='accounts'?`?action=accounts&page=${more ? state.next : 1}`:kind==='carousel'?`?action=carousels&offset=${more ? state.next : 0}`:kind==='comments'?`?action=comments&offset=${more ? state.next : 0}`:kind==='threads'?`?action=threads&offset=${more ? state.next : 0}`:`?action=list&kind=${kind}&offset=${more ? state.next : 0}${status?'&status='+encodeURIComponent(status):''}${stage?'&stage='+encodeURIComponent(stage):''}`);
+    const query = searchableKinds.includes(kind) ? $('owner-search').value.trim() : '';
+    const followUp = kind === 'submission' && $('owner-follow-up').value === '1';
+    const extraFilters = (query ? '&q=' + encodeURIComponent(query) : '') + (followUp ? '&followUp=1' : '');
+    const data = await api(kind==='accounts'?`?action=accounts&page=${more ? state.next : 1}`:kind==='carousel'?`?action=carousels&offset=${more ? state.next : 0}`:kind==='comments'?`?action=comments&offset=${more ? state.next : 0}`:kind==='threads'?`?action=threads&offset=${more ? state.next : 0}`:`?action=list&kind=${kind}&offset=${more ? state.next : 0}${status?'&status='+encodeURIComponent(status):''}${stage?'&stage='+encodeURIComponent(stage):''}${extraFilters}`);
     if (request !== state.request) return;
     state.items = more ? [...new Map([...state.items,...data.items].map(item=>[item.id,item])).values()] : data.items;
     state.next = data.next;
@@ -174,11 +184,11 @@ form.addEventListener('submit', async event => {
   catch (error) { message(errorText(error)); } finally { $('owner-password').value = ''; button.disabled = false; }
 });
 $('owner-logout').addEventListener('click', async () => {
-  if (state.busy || (state.dirty && !confirm('Discard unsaved changes and sign out?'))) return;
+  if (state.busy || ((state.dirty || state.followUpDirty) && !confirm('Discard unsaved changes and sign out?'))) return;
   try { await api('',{action:'logout'}); signedOut(); message('You have signed out.'); } catch (error) { message(errorText(error)); }
 });
 document.querySelectorAll('[data-kind]').forEach(button=>button.addEventListener('click',()=>selectKind(button.dataset.kind)));
-document.querySelectorAll('[data-open-kind]').forEach(button=>button.addEventListener('click',()=>selectKind(button.dataset.openKind,button.dataset.openStatus||'',button.dataset.openStage||'')));
+document.querySelectorAll('[data-open-kind]').forEach(button=>button.addEventListener('click',()=>selectKind(button.dataset.openKind,button.dataset.openStatus||'',button.dataset.openStage||'',button.dataset.openFollowUp||'')));
 document.querySelectorAll('[data-owner-panel]').forEach(button=>button.addEventListener('click',()=>{panel(button.dataset.ownerPanel);if(state.panel==='overview')refreshOverview();}));
 $('owner-overview-refresh').addEventListener('click',refreshOverview);
 $('owner-quick-review')?.addEventListener('click',()=>selectKind('submission','pending'));
@@ -206,7 +216,23 @@ function refreshVisiblePanel() {
 }
 setInterval(refreshVisiblePanel, 60000);
 document.addEventListener('visibilitychange', refreshVisiblePanel);
-$('owner-search').addEventListener('input',renderList); $('owner-filter').addEventListener('change',()=>{if(['submission','resource','product'].includes(state.kind)){if($('owner-filter').value!=='pending')$('owner-stage').value='';state.items=[];state.next=null;renderList();load();}else renderList();}); $('owner-refresh').addEventListener('click',()=>load()); $('owner-more').addEventListener('click',()=>load(true));
+$('owner-search').addEventListener('input', () => {
+  if (!searchableKinds.includes(state.kind)) return renderList();
+  clearSearchTimer();
+  state.request++;
+  state.items = [];
+  state.next = null;
+  renderList();
+  message('Searching…');
+  searchTimer = setTimeout(() => load(), 250);
+});
+$('owner-follow-up').addEventListener('change', () => {
+  state.items = [];
+  state.next = null;
+  renderList();
+  load();
+});
+ $('owner-filter').addEventListener('change',()=>{if(['submission','resource','product'].includes(state.kind)){if($('owner-filter').value!=='pending')$('owner-stage').value='';state.items=[];state.next=null;renderList();load();}else renderList();}); $('owner-refresh').addEventListener('click',()=>load()); $('owner-more').addEventListener('click',()=>load(true));
 function field(name,label,value,options={}) {
   const wrapper=element('label',label); let input;
   if(options.choices){input=element('select');options.choices.forEach(choice=>input.add(new Option(choice,choice)));}
@@ -218,8 +244,61 @@ function field(name,label,value,options={}) {
   if(options.type==='file'){input.required=false;input.accept='image/png,image/jpeg,image/webp';}
   wrapper.append(input);if(options.help)wrapper.append(element('span',options.help,'field-help'));$('owner-fields').append(wrapper);return input;
 }
+function renderFollowUp(record) {
+  const section = element('details', undefined, 'owner-editor-section owner-private');
+  const title = element('summary', 'Private owner follow-up');
+  const fields = element('div', undefined, 'owner-launch-fields');
+  const flag = element('input');
+  flag.type = 'checkbox';
+  flag.checked = record.ownerFollowUp?.open === true;
+  const flagLabel = element('label', undefined, 'owner-inline-check');
+  flagLabel.append(flag, ' Needs follow-up');
+  const noteLabel = element('label', 'Owner note');
+  const note = element('textarea');
+  note.rows = 3;
+  note.maxLength = 1500;
+  note.setAttribute('data-private', '');
+  note.setAttribute('data-sentry-mask', '');
+  note.value = record.ownerFollowUp?.note || '';
+  noteLabel.append(note);
+  const save = element('button', 'Save follow-up', 'button');
+  save.type = 'button';
+  save.disabled = true;
+  fields.addEventListener('input', () => {
+    state.followUpDirty = flag.checked !== (state.record.ownerFollowUp?.open === true) ||
+      note.value.trim() !== (state.record.ownerFollowUp?.note || '');
+    save.disabled = !state.followUpDirty || state.busy;
+  });
+  save.addEventListener('click', async () => {
+    if (state.busy || !state.followUpDirty) return;
+    state.busy = true;
+    save.disabled = note.disabled = flag.disabled = true;
+    try {
+      const data = await api('', {
+        action: 'save-follow-up', id: record.id, revision: state.record.revision,
+        note: note.value, open: flag.checked,
+      });
+      if (!state.record) return;
+      Object.assign(state.record, { revision: data.revision, ownerFollowUp: data.followUp });
+      note.value = data.followUp.note;
+      state.followUpDirty = false;
+      message('Private follow-up saved.', true);
+      await load();
+    } catch (error) { message(errorText(error), true); }
+    finally {
+      state.busy = false;
+      note.disabled = flag.disabled = false;
+      save.disabled = !state.followUpDirty;
+    }
+  });
+  fields.append(flagLabel, noteLabel, element('p', 'Visible only in this owner dashboard.', 'quiet'), save);
+  section.append(title, fields);
+  section.open = flag.checked;
+  $('owner-follow-up-editor').append(section);
+}
 function renderEditor(record) {
-  state.record=record; state.dirty=false; $('owner-editor-form').querySelector('.owner-review-summary')?.remove(); $('owner-fields').replaceChildren(); $('owner-private-details').replaceChildren(); $('owner-editor-actions').replaceChildren(); message('',true);
+  state.record=record; state.dirty=false; state.followUpDirty=false;
+  $('owner-follow-up-editor').replaceChildren(); $('owner-editor-form').querySelector('.owner-review-summary')?.remove(); $('owner-fields').replaceChildren(); $('owner-private-details').replaceChildren(); $('owner-editor-actions').replaceChildren(); message('',true);
   $('owner-editor-title').textContent=state.kind==='submission'?'Review project':record.revision?`Edit ${state.kind==='resource'?'article':'product'}`:`New ${state.kind==='resource'?'article':'product'}`;
   if(state.kind==='submission'){
     const summary=element('section',undefined,'owner-review-summary');
@@ -227,6 +306,29 @@ function renderEditor(record) {
     const summaryCopy=element('div');summaryCopy.append(element('span',record.status,'tag'),element('h3',record.name),element('p',record.description),element('p',`${record.creator} · ${record.category}`,'quiet'));
     const launch = launchDetails(record);
     if (launch) summaryCopy.append(element('p', launch, 'quiet'));
+    if (record.status === 'pending' && record.launch?.kind === 'free' && !record.launch.badgeVerifiedAt && !record.launch.ownerApprovedAt) {
+      const check = element('button', 'Check saved website for badge', 'button');
+      check.type = 'button';
+      check.addEventListener('click', async () => {
+        if (state.busy) return;
+        if (state.dirty || state.followUpDirty) return message('Save your edits before checking the badge.', true);
+        state.busy = true;
+        check.disabled = true;
+        message('Checking the project website…', true);
+        try {
+          const result = await api('', { action: 'check-project-badge', id: record.id });
+          if (!result.verified) return message(result.message, true);
+          const latest = await api(`?action=detail&kind=submission&id=${encodeURIComponent(record.id)}`);
+          if (!state.csrf) return;
+          if (state.dirty || state.followUpDirty) return message('Badge found. Reopen the project to load its new revision before saving.', true);
+          renderEditor(latest.record);
+          message(result.published ? 'Badge found. The launch is now public.' : 'Badge found. The launch date is confirmed.', true);
+          await load();
+        } catch (error) { message(errorText(error), true); }
+        finally { state.busy = false; check.disabled = false; }
+      });
+      summaryCopy.append(check, element('p', 'A verified badge confirms the date. If the date has passed, the launch can go live immediately.', 'quiet'));
+    }
     const projectLink=element('a','Open project ↗','button');projectLink.href=record.url;projectLink.target='_blank';projectLink.rel='noopener noreferrer';summaryCopy.append(projectLink);
     if(record.status==='pending'&&!record.promotion?.requested&&record.launch?.kind!=='free'){const approve=element('button','Approve & publish','button primary');approve.type='submit';approve.value='approved';summaryCopy.append(approve);summaryCopy.append(element('p','Publishes this project in Discover. Review its image, link, and description first.','quiet'));}
     else if(record.status==='pending'&&record.promotion?.requested&&!record.promotion.included)summaryCopy.append(element('p','Review the membership or purchase details below before approving.','quiet'));
@@ -234,6 +336,7 @@ function renderEditor(record) {
     const details=element('section',undefined,'owner-private');details.append(element('p','Private review details','eyebrow'));
     for(const [label,value] of [['Email',record.email],['Social handle',record.social],['Notes',record.notes],['Promo order reference',record.promotion?.receiptReference],['Project display permission',record.consent?'Confirmed':'Not confirmed'],['One-time follow-up email permission',record.emailOutreachConsent===true&&record.emailOutreachConsentedAt?`Confirmed ${record.emailOutreachConsentedAt}`:'Not given'],['Submitted',record.date]])if(value)details.append(element('p',`${label}: ${value}`));
     const link=element('a','Visit submitted project →');link.href=record.url;link.target='_blank';link.rel='noopener noreferrer';details.append(link);$('owner-private-details').append(details);
+    renderFollowUp(record);
     field('name','Project name',record.name,{max:120});field('creator','Creator name',record.creator,{max:100});field('url','Project URL',record.url,{type:'url',max:500});field('description','Public description',record.description,{rows:4,max:600});field('category','Category',record.category,{choices:!record.category||projectCategories.includes(record.category)?projectCategories:[record.category,...projectCategories]});field('socialUrl','Creator profile URL',record.socialUrl,{type:'url',max:500,required:false,help:'Use the complete profile link after verifying the submitted handle.'});
     field('reviewFeedback','Private feedback for this creator',record.reviewFeedback||'',{rows:4,max:1500,required:false,help:'Shown only in the verified submitter account after you save. Do not include internal notes.'});
     if(record.promotion?.requested && !['instant-launch','founding-membership'].includes(record.promotion.included)){
@@ -286,11 +389,12 @@ async function openRecord(id){const kind=state.kind;const request=++state.editor
 $('owner-create').addEventListener('click',()=>{renderEditor({id:'',revision:0,status:'draft'});$('owner-editor').showModal();});
 $('owner-editor-form').addEventListener('input',()=>state.dirty=true);
 $('owner-editor-form').addEventListener('invalid',event=>{const section=event.target.closest('details');if(section)section.open=true;},true);
-function closeEditor(event){if(state.busy){event?.preventDefault();return;}if(state.dirty&&!confirm('Discard unsaved changes?')){event?.preventDefault();return;}$('owner-editor').close();state.dirty=false;state.record=null;$('owner-fields').replaceChildren();$('owner-private-details').replaceChildren();}
+function closeEditor(event){if(state.busy){event?.preventDefault();return;}if((state.dirty||state.followUpDirty)&&!confirm('Discard unsaved changes?')){event?.preventDefault();return;}$('owner-editor').close();state.dirty=false;state.followUpDirty=false;state.record=null;$('owner-follow-up-editor').replaceChildren();$('owner-fields').replaceChildren();$('owner-private-details').replaceChildren();}
 $('owner-close').addEventListener('click',closeEditor);$('owner-editor').addEventListener('cancel',event=>{event.preventDefault();closeEditor(event);});
-window.addEventListener('beforeunload',event=>{if(state.dirty){event.preventDefault();event.returnValue='';}});
+window.addEventListener('beforeunload',event=>{if(state.dirty||state.followUpDirty){event.preventDefault();event.returnValue='';}});
 $('owner-editor-form').addEventListener('submit',async event=>{
   event.preventDefault();if(state.busy)return;
+  if (state.followUpDirty) return message('Save your private follow-up before saving project edits.', true);
   if((event.submitter?.value==='approved' || $('edit-status')?.value==='approved') && state.record?.status==='pending' && state.record.launch?.kind==='free' && !confirm('Publish this free launch now instead of using the badge and scheduled date?'))return;
   state.busy=true;const buttons=[...$('owner-editor-form').querySelectorAll('button[type=submit]')];buttons.forEach(b=>b.disabled=true);message('Saving…',true);
   try{

@@ -6,6 +6,7 @@ import { makeSubmissionHandler } from '../server/submissions.mjs';
 import { makePublicHandler } from '../server/public-community.mjs';
 import { validateEdit, saveRecord } from '../server/admin-store.mjs';
 import { listNotifications } from '../server/notifications.mjs';
+import { badgeSnippet, nextFreeLaunch } from '../server/launch-queue.mjs';
 import { testRedis } from './helpers/redis.mjs';
 const origin='https://owner.test';
 test('admin configuration fails closed and packet editing is forbidden',()=>{
@@ -23,7 +24,8 @@ test('legacy resource topics remain editable and save under the clean topic name
 test('real Redis: owner security, atomic moderation, publishing, withdrawal and images',{skip:!process.env.DIGIVATED_TEST_REDIS_PORT},async()=>{
  const redis=testRedis(14);await redis(['FLUSHDB']);
  const password='Test-only owner password 2026!';const env={DIGIVATED_ADMIN_PASSWORD_HASH:await passwordHash(password),DIGIVATED_ADMIN_SESSION_SECRET:'a'.repeat(64),DIGIVATED_ADMIN_ORIGIN:origin};
- const handler=makeAdminHandler({env,redis});let cookie='',csrf='';
+ let siteHtml = '';
+ const handler=makeAdminHandler({env,redis,readSite:async()=>({html:siteHtml})});let cookie='',csrf='';
  const invoke=async(fn,{method='GET',url='/api/admin',body,headers={}}={})=>{let result;const out={};const req={method,url,body,headers:{origin,'content-type':'application/json','x-real-ip':'fixture',cookie,'x-admin-csrf':csrf,...headers}};const res={statusCode:200,setHeader:(k,v)=>out[k]=v,end:b=>{result=Buffer.isBuffer(b)?b:JSON.parse(b);}};await fn(req,res);return {status:res.statusCode,body:result,headers:out};};
  assert.equal((await invoke(handler,{url:'/api/admin?action=list&kind=submission'})).status,401);
  assert.equal((await invoke(handler,{method:'POST',body:{action:'login',password},headers:{origin:'https://evil.test'}})).status,403);
@@ -60,6 +62,32 @@ test('real Redis: owner security, atomic moderation, publishing, withdrawal and 
  await saveRecord(redis,'resource',{...article,related:'',status:'archived'});assert.equal((await invoke(content,{url:'/api/content?type=resource&id=test-article'})).status,404);
  assert.equal((await invoke(handler,{method:'POST',body:{action:'save',kind:'product',record:{id:'ui-ux-prompt-packet',revision:0}}})).status,400);
  const product=await saveRecord(redis,'product',{id:'test-product',revision:0,status:'published',name:'Fixture product',description:'Fixture description',url:'https://example.com/product'});assert.equal((await invoke(content,{url:'/api/content?type=product'})).body.items[0].name,product.name);
+ const saved = JSON.parse(await redis(['GET', `digivated:submission:${id2}`]));
+ const privateNote = 'Owner-only follow-up, never customer feedback';
+ const followUp = {action:'save-follow-up', id:id2, revision:saved.revision, open:true, note:privateNote};
+ assert.equal((await invoke(handler,{method:'POST',body:followUp,headers:{'x-admin-csrf':'wrong'}})).status,403);
+ assert.equal((await invoke(handler,{method:'POST',body:followUp})).status,200);
+ assert.equal((await invoke(handler,{method:'POST',body:followUp})).status,409);
+ const searched = await invoke(handler,{url:'/api/admin?action=list&kind=submission&q=SECOND&followUp=1&status=live'});
+ assert.deepEqual(searched.body.items.map(item=>item.id),[id2]);
+ assert.equal(searched.body.items[0].followUpOpen,true);
+ assert.doesNotMatch(JSON.stringify(searched.body),/Owner-only follow-up/);
+ assert.doesNotMatch(JSON.stringify((await invoke(projects,{url:'/api/projects'})).body),/Owner-only follow-up/);
+ const followUpDetail = await invoke(handler,{url:`/api/admin?action=detail&kind=submission&id=${id2}`});
+ assert.equal(followUpDetail.body.record.ownerFollowUp.note,privateNote);
+
+ const badgeId = 'owner-badge-fixture';
+ const scheduledAt = nextFreeLaunch(Date.now());
+ const waiting = {...saved,id:badgeId,status:'pending',revision:0,launch:{kind:'free',scheduledAt,scheduledTimestamp:Date.parse(scheduledAt)}};
+ await redis(['SET',`digivated:submission:${badgeId}`,JSON.stringify(waiting)]);
+ const check = {method:'POST',body:{action:'check-project-badge',id:badgeId}};
+ assert.equal((await invoke(handler,{...check,headers:{cookie:''}})).status,401);
+ assert.equal((await invoke(handler,check)).body.verified,false);
+ siteHtml=badgeSnippet(badgeId);
+ const checked=await invoke(handler,check);
+ assert.deepEqual(checked.body,{verified:true,scheduledAt,published:false});
+ assert.equal(Number(await redis(['ZSCORE','digivated:launch:free',badgeId])),Date.parse(scheduledAt));
+ assert.equal((await invoke(handler,check)).status,409);
  const rotated=makeAdminHandler({env:{...env,DIGIVATED_ADMIN_SESSION_SECRET:'b'.repeat(64)},redis});assert.equal((await invoke(rotated)).status,401);
  assert.equal((await invoke(handler,{method:'POST',body:{action:'logout'}})).status,200);assert.equal((await invoke(handler)).status,401);
  for(let i=0;i<4;i++)await invoke(handler,{method:'POST',body:{action:'login',password:'wrong'}});
