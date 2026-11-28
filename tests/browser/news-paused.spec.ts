@@ -1,7 +1,7 @@
 import {readFile} from 'node:fs/promises';
 import {renderNewsIndex} from '../../server/news-feed-page.mjs';
 import {test,expect} from '@playwright/test';
-for(const width of [390,1440])test(`Indie Building fits the News theme and filters without duplicate stories at ${width}px`,async({page})=>{
+for(const width of [390,1440])test(`Indie Building stories appear once in Latest and can be filtered at ${width}px`,async({page})=>{
  await page.setViewportSize({width,height:1000});
  const at=new Date(Date.now()-3600000).toISOString();
  const indie={id:'d'.repeat(24),headline:'New deployment pricing for independent builders',summary:'A verified platform update with original source details for software teams.',category:'indie-building',classification:'update',sourceName:'Vercel',sourceUrl:'https://vercel.com/changelog/build-pricing',sourcePublishedAt:at,publishedAt:at};
@@ -12,24 +12,20 @@ for(const width of [390,1440])test(`Indie Building fits the News theme and filte
   return route.fulfill({json:{items:category==='indie-building'?[indie]:[indie,security],indie:[indie],featured:category==='all'?security:null,next:null,updatedAt:at,pipeline:{status:'ok'},stocks:[]}});
  });
  await page.goto('http://127.0.0.1:4321/news');
- const section=page.locator('[data-news-indie]');
- const latest=page.locator('.news-latest');
+ const feed=page.locator('[data-news-feed]');
+ const storyLink=feed.getByRole('link',{name:indie.headline,exact:true});
  await expect(page.locator('[data-news-category]').first()).toHaveText('Indie Building');
  await expect(page.locator('[data-news-category="all"]')).toHaveAttribute('aria-pressed','true');
- await expect(section).toBeVisible();await expect(section).toContainText('Indie building & product discovery');
- await expect(latest.locator('[data-news-feature]')).toContainText(security.headline);
- expect((await section.boundingBox())!.y).toBeLessThan((await latest.boundingBox())!.y);
- expect((await section.locator('.news-story-main').boundingBox())!.width).toBeGreaterThan(240);
- await expect(section.locator('.news-story-link')).toHaveAttribute('href',/\/news\/.*dddddddddddddddddddddddd$/);
- await expect(page.locator('[data-news-feed]')).not.toContainText(indie.headline);
+ await expect(page.locator('[data-news-indie]')).toHaveCount(0);
+ await expect(page.locator('[data-news-feature]')).toContainText(security.headline);
+ await expect(page.getByRole('link',{name:indie.headline,exact:true})).toHaveCount(1);
+ await expect(storyLink).toHaveAttribute('href',/\/news\/.*dddddddddddddddddddddddd$/);
  await expect(page.locator('[data-news-updated]')).toContainText('Sources checked');
- await section.getByRole('link',{name:'Jump to latest'}).click();
- await expect(latest.getByRole('heading',{name:'Latest',exact:true})).toBeFocused();
- const browseIndie=width===390?section.getByRole('link',{name:'View all Indie Building stories'}):page.locator('[data-news-category="indie-building"]');
- await browseIndie.click();
+ await page.locator('[data-news-category="indie-building"]').click();
  await expect(page).toHaveURL(/\?category=indie-building/);
- await expect(section).toBeHidden();await expect(page.locator('[data-news-feed]')).toContainText(indie.headline);
  await expect(page.locator('[data-news-latest-title]')).toHaveText('Indie Building');
+ await expect(storyLink).toBeVisible();
+ await expect(page.locator('[data-news-feature]')).toBeHidden();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
  expect(errors).toEqual([]);
 });
@@ -117,17 +113,17 @@ test('Markets labels issuer announcements and explicit tickers for members',asyn
 test('server-rendered dollar amounts preserve controls and hydrate into working category filters',async({page})=>{
  const at=new Date().toISOString();
  const story={id:'c'.repeat(24),headline:'Founder raises $1.1M for independent creator tools',summary:'The founder raised $1.1M to expand the creator software product, while keeping the $2 monthly subscription tier available for existing customers.',category:'indie-building',classification:'update',sourceName:'Tech.eu',sourceUrl:'https://tech.eu/2026/11/28/creator-tools/',sourcePublishedAt:at,publishedAt:at};
- const payload={items:[story],indie:[story],featured:null,next:null,updatedAt:at,pipeline:{status:'ok'},stocks:[]};
+ const payload={items:[story],featured:null,next:null,updatedAt:at,pipeline:{status:'ok'},stocks:[]};
  const template=await readFile('server/generated/news.html','utf8');
- const html=renderNewsIndex(template,{...payload,boot:payload});
+ const html=renderNewsIndex(template,{...payload,boot:{...payload,category:'all'}});
  const errors:string[]=[];page.on('pageerror',error=>errors.push(error.message));
  await page.route('**/api/news*',route=>route.fulfill({json:payload}));
  await page.route('http://127.0.0.1:4321/news',route=>route.fulfill({contentType:'text/html',body:html}));
  await page.goto('http://127.0.0.1:4321/news');
  await expect(page.locator('[data-news-updated]')).toContainText('Sources checked');
- await expect(page.locator('[data-news-indie]')).toContainText(story.headline);
+ await expect(page.locator('[data-news-feed]')).toContainText(story.headline);
  await page.locator('[data-news-category="indie-building"]').click();
- await expect(page.locator('[data-news-indie]')).toBeHidden();
+ await expect(page.locator('[data-news-latest-title]')).toHaveText('Indie Building');
  await expect(page.locator('[data-news-feed]')).toContainText(story.headline);
  await expect(page.locator('[data-news-more]')).toHaveCount(1);
  expect(errors).toEqual([]);

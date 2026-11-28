@@ -54,11 +54,12 @@ test('fresh same-source stories stay above older coverage and distinct releases 
  assert.equal(sameNewsEvent({...candidate(),headline:'Claude launches image editing tools'},{...candidate(),sourceUrl:'https://vercel.com/blog/different',headline:'Claude launches database migration tools'}),false);
 });
 
-test('indie section renders on the server without duplicating its stories in Latest',()=>{
+test('indie stories render once in the server-rendered Latest feed',()=>{
  const item={...candidate(),id:'a'.repeat(24),publishedAt:at};
- const template='<nav class="news-toolbar" hidden></nav><div class="news-layout" hidden><section data-news-indie hidden><div data-news-indie-feed></div></section><div data-news-feed aria-busy="true"></div></div>';
- const html=renderNewsIndex(template,{items:[item],indie:[item]});
- assert.doesNotMatch(html,/class="news-layout" hidden/);assert.doesNotMatch(html,/data-news-indie hidden/);
+ const template='<nav class="news-toolbar" hidden></nav><div class="news-layout" hidden><div data-news-feed aria-busy="true"></div></div>';
+ const html=renderNewsIndex(template,{items:[item]});
+ assert.doesNotMatch(html,/class="news-layout" hidden/);
+ assert.match(html,/data-news-feed aria-busy="false"><article class="news-story" data-news-cat="indie-building"/);
  assert.equal((html.match(/class="news-story-link"/g)||[]).length,1);
 });
 
@@ -118,15 +119,12 @@ test('BetaKit full-text feed has a bounded allowance without raising article or 
 test('SSR preserves dollar amounts and replacement tokens in headlines, summaries and boot JSON',()=>{
  const headline="Founder raises $1.1M, keeps $2 and $& literal";
  const item={...candidate(),id:'a'.repeat(24),headline,summary:"Pricing includes $1, $2, $& and $` without changing page markup.",publishedAt:at};
- const template='<nav class="news-toolbar" hidden></nav><div class="news-layout" hidden><section data-news-indie hidden><div data-news-indie-feed></div></section><div data-news-feed aria-busy="true"></div><button data-news-more>More</button></div><script id="news-boot" type="application/json"></script>';
- for(const indie of [[],[item]]){
-  const boot={items:[item],indie};const html=renderNewsIndex(template,{items:[item],indie,boot});
-  assert.equal((html.match(/data-news-feed\b/g)||[]).length,1);
-  assert.equal((html.match(/data-news-indie-feed\b/g)||[]).length,1);
-  assert.ok(html.includes('Founder raises $1.1M, keeps $2 and $&amp; literal'));
-  assert.deepEqual(JSON.parse(html.match(/<script[^>]*id="news-boot"[^>]*>([\s\S]*?)<\/script>/)[1]),boot);
-  assert.ok(html.includes('<button data-news-more>More</button>'));
- }
+ const template='<nav class="news-toolbar" hidden></nav><div class="news-layout" hidden><div data-news-feed aria-busy="true"></div><button data-news-more>More</button></div><script id="news-boot" type="application/json"></script>';
+ const boot={items:[item]};const html=renderNewsIndex(template,{items:[item],boot});
+ assert.equal((html.match(/data-news-feed\b/g)||[]).length,1);
+ assert.ok(html.includes('Founder raises $1.1M, keeps $2 and $&amp; literal'));
+ assert.deepEqual(JSON.parse(html.match(/<script[^>]*id="news-boot"[^>]*>([\s\S]*?)<\/script>/)[1]),boot);
+ assert.ok(html.includes('<button data-news-more>More</button>'));
 });
 
 test('SSR fallback boot insertion preserves dollar replacement tokens too',()=>{
