@@ -10,8 +10,9 @@ if(state){
  const clearAuthFragment=()=>{
   if(location.hash&&location.hash!=='#account-submissions'&&location.hash!==projectAnchor)history.replaceState(null,'',location.pathname+location.search);
  };
+ const requestedTab = new URLSearchParams(location.search).get('tab');
  const signInDestination = projectAnchor ? '/dashboard' + projectAnchor
-  : new URLSearchParams(location.search).get('tab') === 'settings' ? '/dashboard?tab=settings' : '';
+  : ['analytics', 'profile', 'settings'].includes(requestedTab) ? '/dashboard?tab=' + requestedTab : '';
  if(signInDestination)form.querySelector('a[href="/login"]').href='/login?next='+encodeURIComponent(signInDestination);
  const arrivingFromEmail=callback.has('access_token');
  const callbackError=callback.get('error_description');
@@ -27,11 +28,10 @@ if(state){
    const url=new URL(location.href);if(name==='projects')url.searchParams.delete('tab');else url.searchParams.set('tab',name);history.replaceState(null,'',url.pathname+url.search+url.hash);
   };
   tabs.forEach((tab,index)=>{tab.onclick=()=>select(tab.dataset.accountTab);tab.onkeydown=event=>{const step={ArrowRight:1,ArrowLeft:-1}[event.key];if(!step)return;event.preventDefault();select(tabs[(index+step+tabs.length)%tabs.length].dataset.accountTab,true);};});
-  const wanted=new URLSearchParams(location.search).get('tab');
-  select(!projectAnchor&&tabs.some(tab=>tab.dataset.accountTab===wanted)?wanted:'projects');
+  select(!projectAnchor&&tabs.some(tab=>tab.dataset.accountTab===requestedTab)?requestedTab:'projects');
  }
  async function boot(){
-  const {state:authState,client,session,email}=await accountSession();
+  const {state:authState,client,session,email}=await accountSession({ optional: !recovering });
   clearAuthFragment();
   if(recovering){
    document.querySelector('h1').textContent='Choose a new password.';
@@ -129,18 +129,19 @@ if(state){
   // Upload plan: Free 1 project, Starter 3, Membership unlimited. Display only.
   async function loadPlan(){
    const note=document.getElementById('account-plan-note');if(!note)return;
+   const copy=note.querySelector('[data-plan-copy]');
    try{
     const current=(await client.auth.getSession())?.data?.session||session;
     const response=await fetch('/api/submissions',{method:'POST',headers:{Authorization:`Bearer ${current.access_token}`,'Content-Type':'application/json'},body:JSON.stringify({action:'plan'}),cache:'no-store',signal:AbortSignal.timeout(20000)});
-    if(!response.ok)return;
-    const plan=await response.json().catch(()=>null);if(typeof plan?.plan!=='string'||typeof plan?.name!=='string')return;
+    if(!response.ok)throw Error();
+    const plan=await response.json();
+    if(!['free','starter','member'].includes(plan?.plan)||typeof plan.name!=='string'||plan.checkFailed)throw Error();
     const used=Number(plan.used)||0;
     const slots=plan.limit?`${Math.min(used,plan.limit)} of ${plan.limit} project${plan.limit===1?'':'s'} used.`:`${used} project${used===1?'':'s'}, no limit.`;
     note.querySelector('[data-plan-tag]').textContent=plan.name;
-    const copy=note.querySelector('[data-plan-copy]');
     copy.replaceChildren(`${slots} `,plan.instant?'Your projects go live the moment you publish.':'Free launches go live on a Monday at 9 AM Eastern once the Digivated badge is on your site.');
     if(plan.plan!=='member'){const more=document.createElement('a');more.href='/shop';more.textContent=plan.plan==='free'?'Get more projects →':'Go unlimited →';copy.append(' ',more);}
-   }catch{/* Keep the default note. */}
+   }catch{copy.textContent='Plan details are temporarily unavailable.';}
   }
   function emptyLaunchState(title, description) {
    const card = document.createElement('div');
@@ -233,27 +234,61 @@ if(state){
    }catch(error){note.textContent=error.message||'Could not cancel. Try again.';button.disabled=false;}
   }
   async function loadSubmissions(){
-   try{
-    const response=await fetch('/api/project-account',{headers:{Authorization:`Bearer ${session.access_token}`},cache:'no-store',signal:AbortSignal.timeout(20000)});
-    const data=await response.json();
-    if(!response.ok){result.textContent='Launch analytics could not be loaded.';list.textContent=data.error||'Your submissions could not be loaded. Try again shortly.';return;}
-    renderSubmissions(data.submissions||[]);
-    if(location.hash==='#account-submissions'||projectAnchor)(document.getElementById(location.hash.slice(1))||list).scrollIntoView({block:'start'});
-   }catch{result.textContent='Launch analytics could not be loaded.';list.textContent='Your submissions could not be loaded. Try again shortly.';}
+   const loading = document.createElement('p');
+   loading.className = 'fl-status dash-loading';
+   loading.textContent = 'Loading your projects…';
+   list.replaceChildren(loading);
+   try {
+    const response = await fetch('/api/project-account', { headers: { Authorization: `Bearer ${session.access_token}` }, cache: 'no-store', signal: AbortSignal.timeout(20000) });
+    const data = await response.json();
+    if (!response.ok) throw Error(data.error || 'Your projects could not be loaded.');
+    renderSubmissions(data.submissions || []);
+    if (location.hash === '#account-submissions' || projectAnchor) (document.getElementById(location.hash.slice(1)) || list).scrollIntoView({ block: 'start' });
+   } catch (error) {
+    const message = document.createElement('p');
+    message.textContent = error instanceof DOMException ? 'Your projects could not be loaded.' : error.message;
+    const retry = document.createElement('button');
+    retry.type = 'button';
+    retry.className = 'fl-btn';
+    retry.textContent = 'Retry loading projects';
+    retry.onclick = loadSubmissions;
+    const failure = document.createElement('div');
+    failure.className = 'maker-empty-state';
+    failure.append(message, retry);
+    list.replaceChildren(failure);
+    result.textContent = 'Launch analytics could not be loaded. Try loading your projects again from Overview.';
+   }
   }
   const profileForm=document.getElementById('creator-profile-form'),profileStatus=document.getElementById('creator-profile-status'),profileLink=document.getElementById('creator-profile-link');
   const logoInput=document.getElementById('creator-logo-input'),logoPreview=document.getElementById('creator-logo-preview');let profileSaved=false;
   const profileHeaders={Authorization:`Bearer ${session.access_token}`};
   const setLogo=(src,name)=>{logoPreview.replaceChildren();if(src){const image=document.createElement('img');image.src=src;image.alt='';logoPreview.append(image);}else logoPreview.textContent=(name||'D').slice(0,1).toUpperCase();};
-  const showProfile=async({profile,id})=>{profileSaved=!!profile?.name;document.dispatchEvent(new CustomEvent('dg:account-profile',{detail:{name:profile?.name||''}}));profileForm.elements.name.value=profile?.name||'';profileForm.elements.bio.value=profile?.bio||'';profileForm.elements.website.value=profile?.website||'';profileForm.elements.social.value=profile?.social||'';profileForm.elements.public.checked=!!profile?.public;profileLink.href='/creator?id='+encodeURIComponent(id);profileLink.hidden=!profile?.public;if(profile?.hasLogo){try{const response=await fetch('/api/creator-profile?logo='+encodeURIComponent(id),{headers:profileHeaders,cache:'no-store'});if(response.ok){setLogo(URL.createObjectURL(await response.blob()),profile.name);return;}}catch{}}setLogo('',profile?.name);};
-  try{const response=await fetch('/api/creator-profile',{headers:profileHeaders,cache:'no-store'}),data=await response.json();if(response.ok)await showProfile(data);else profileStatus.textContent=data.error||'Profile is temporarily unavailable.';}catch{profileStatus.textContent='Profile is temporarily unavailable.';}
+  const showProfile=async({profile,id})=>{profileSaved=!!profile?.name;profileForm.elements.name.value=profile?.name||'';profileForm.elements.bio.value=profile?.bio||'';profileForm.elements.website.value=profile?.website||'';profileForm.elements.social.value=profile?.social||'';profileForm.elements.public.checked=!!profile?.public;profileLink.href='/creator?id='+encodeURIComponent(id);profileLink.hidden=!profile?.public;if(profile?.hasLogo){try{const response=await fetch('/api/creator-profile?logo='+encodeURIComponent(id),{headers:profileHeaders,cache:'no-store',signal:AbortSignal.timeout(8000)});if(response.ok){setLogo(URL.createObjectURL(await response.blob()),profile.name);return;}}catch{}}setLogo('',profile?.name);};
+  const retryProfile = document.getElementById('creator-profile-retry');
+  async function loadProfile() {
+   retryProfile.hidden = true;
+   profileStatus.textContent = 'Loading your profile…';
+   try {
+    const response = await fetch('/api/creator-profile', { headers: profileHeaders, cache: 'no-store', signal: AbortSignal.timeout(10000) });
+    const data = await response.json();
+    if (!response.ok) throw Error(data.error || 'Profile is temporarily unavailable.');
+    await showProfile(data);
+    profileStatus.textContent = '';
+    profileForm.hidden = false;
+   } catch {
+    profileStatus.textContent = 'Your profile could not be loaded.';
+    retryProfile.hidden = false;
+   }
+  }
+  retryProfile.onclick = loadProfile;
+  void loadProfile();
   const uploadLogo=async file=>{if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>2_000_000)throw Error('Choose a PNG, JPG or WebP under 2 MB.');const image=await createImageBitmap(file),canvas=document.createElement('canvas');canvas.width=canvas.height=256;const context=canvas.getContext('2d');context.clearRect(0,0,256,256);const scale=Math.min(256/image.width,256/image.height),width=image.width*scale,height=image.height*scale;context.drawImage(image,(256-width)/2,(256-height)/2,width,height);image.close();const dataUri=canvas.toDataURL('image/webp',.82);const response=await fetch('/api/creator-profile?action=logo',{method:'POST',headers:{...profileHeaders,'Content-Type':'application/json'},body:JSON.stringify({image:dataUri})}),data=await response.json();if(!response.ok)throw Error(data.error||'Could not upload logo.');setLogo(dataUri,profileForm.elements.name.value);logoInput.value='';document.dispatchEvent(new Event('digivated:profile-logo-updated'));};
   logoInput.onchange=async()=>{if(!logoInput.files?.[0])return;if(!profileSaved){profileStatus.textContent='Save your profile, then upload your logo.';return;}profileStatus.textContent='Uploading logo…';logoInput.disabled=true;try{await uploadLogo(logoInput.files[0]);profileStatus.textContent='Logo updated.';}catch(error){profileStatus.textContent=error.message;}finally{logoInput.disabled=false;}};
   profileForm.onsubmit=async event=>{event.preventDefault();const button=profileForm.querySelector('button[type=submit]');button.disabled=true;profileStatus.textContent='Saving profile…';try{const response=await fetch('/api/creator-profile',{method:'POST',headers:{...profileHeaders,'Content-Type':'application/json'},body:JSON.stringify({name:profileForm.elements.name.value,bio:profileForm.elements.bio.value,website:profileForm.elements.website.value,social:profileForm.elements.social.value,public:profileForm.elements.public.checked})}),data=await response.json();if(!response.ok)throw Error(data.error||'Profile could not be saved.');await showProfile(data);if(logoInput.files?.[0])await uploadLogo(logoInput.files[0]);profileStatus.textContent=data.profile.public?'Profile saved and visible to everyone.':'Profile saved privately.';}catch(error){profileStatus.textContent=error.message;}finally{button.disabled=false;}};
   const weekly=document.getElementById('weekly-email'),toggle=document.getElementById('weekly-toggle'),weeklyStatus=document.getElementById('weekly-status');
   try{
    const headers={Authorization:`Bearer ${session.access_token}`};
-   const response=await fetch('/api/return-emails?action=status',{headers,cache:'no-store'});
+   const response=await fetch('/api/return-emails?action=status',{headers,cache:'no-store',signal:AbortSignal.timeout(10000)});
    if(response.ok){const preference=await response.json();let subscribed=preference.subscribed;weekly.hidden=false;if(!preference.available){toggle.hidden=true;weeklyStatus.textContent='Weekly emails are being set up. Check back soon.';}const update=()=>{toggle.textContent=subscribed?'Stop weekly emails':'Get weekly emails';};update();toggle.onclick=async()=>{toggle.disabled=true;weeklyStatus.textContent='Saving…';try{const result=await fetch(`/api/return-emails?action=${subscribed?'off':'on'}`,{method:'POST',headers:{...headers,'Content-Type':'application/json'},body:'{}'}),data=await result.json();if(!result.ok)throw Error(data.error||'Try again.');subscribed=data.subscribed;update();weeklyStatus.textContent=data.pending?'Check your inbox and confirm your subscription.':subscribed?'Weekly emails are on.':'Weekly emails are off.';}catch(error){weeklyStatus.textContent=error.message;}finally{toggle.disabled=false;}};}
   }catch{}
 

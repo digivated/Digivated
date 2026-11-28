@@ -377,10 +377,32 @@
 #digivated-root .fl-dash .fl-dash-bar strong { font-weight: 500 !important; color: #52525b !important; }
 #digivated-root .fl-dash #account-sign-out { display: inline-flex !important; align-items: center !important; gap: 7px !important; border-radius: 10px !important; color: #52525b !important; }
 #digivated-root .fl-dash #account-sign-out svg { transform: scaleX(-1) !important; }
-/* On Analytics, Profile and Settings the section heading leads, like separate pages */
-#digivated-root[data-dash-signed-in][data-dash-tab]:not([data-dash-tab="projects"]) .fl-dash-intro { display: none !important; }
-/* Analytics and Profile drop the signed-in line; Settings keeps it so Sign out stays one tap away */
-#digivated-root[data-dash-signed-in]:is([data-dash-tab="analytics"], [data-dash-tab="profile"]) .fl-dash .fl-dash-bar { display: none !important; }
+#digivated-root .fl-dash .fl-dash-bar p { min-width: 0; overflow-wrap: anywhere; }
+#digivated-root .fl-dash #creator-profile-form[hidden] { display: none !important; }
+@media (max-width: 620px) {
+  #digivated-root .fl-dash .maker-navigation {
+    flex-direction: column;
+    align-items: stretch;
+    overflow: visible !important;
+    border-radius: 14px !important;
+  }
+  #digivated-root .fl-dash .maker-navigation-sections {
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    min-width: 0 !important;
+  }
+  #digivated-root .fl-dash .maker-navigation :is(a, button) {
+    min-height: 44px !important;
+    padding-inline: 3px !important;
+    font-size: 12px !important;
+    border-radius: 9px !important;
+  }
+  #digivated-root .fl-dash .maker-navigation-sections svg { display: none; }
+  #digivated-root .fl-dash .maker-navigation-launch {
+    margin-left: 0 !important;
+    background: #f3f3f6 !important;
+  }
+}
 
 /* Free launch note and Embed badges link */
 #digivated-root .dash-note { display: flex !important; align-items: center !important; gap: 10px !important; margin: 0 0 14px !important; padding: 12px 14px !important; border: 1px solid #ececf0 !important; border-radius: 14px !important; background: #fff !important; font-size: 13.5px !important; line-height: 1.45 !important; color: #52525b !important; box-shadow: 0 1px 2px rgba(17,17,26,.03) !important; }
