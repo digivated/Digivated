@@ -256,7 +256,7 @@ test('workspace navigation and homepage search work on desktop and mobile', asyn
 
   const search = page.getByRole('search', { name: 'Find a product' }).getByRole('searchbox');
   const status = page.locator('[data-launch-search-status]');
-  await expect(page.locator('[data-stat-products]')).toHaveText('27');
+  await expect(page.locator('[data-stat-products]')).toHaveAttribute('aria-label','27');
   const category = page.getByRole('group', {name:'Filter by category'});
   await category.getByRole('button', {name:'Education',exact:true}).click();
   await expect(page.locator('[data-launch-id]:visible h3 a')).toHaveText(['Directory fixture 0']);
@@ -502,7 +502,7 @@ test('signed-out launch browsing skips account setup and keeps focused rows duri
   });
   await page.goto(base + '/');
   try {
-    await expect(page.locator('[data-stat-products]')).toHaveText('27');
+    await expect(page.locator('[data-stat-products]')).toHaveAttribute('aria-label','27');
     const existing = page.locator('li[data-launch-id] h3 a').first();
     await existing.focus();
     finishUpcoming();

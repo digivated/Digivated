@@ -4,6 +4,7 @@
   if (location.hostname !== 'digivated.com') return;
   const visit = crypto.randomUUID();
   const format = new Intl.NumberFormat('en-US');
+  const show = (el, value) => { if (el.dispatchEvent(new CustomEvent('digivated:metric', {detail:value, cancelable:true}))) el.textContent = value; };
   let counted = false;
   let pending = false;
   async function update() {
@@ -17,10 +18,10 @@
       const data = await response.json();
       if (![data.visits, data.online].every(n => Number.isSafeInteger(n) && n >= 0)) throw new Error('Invalid counts');
       counted = true;
-      document.querySelectorAll('[data-site-visits]').forEach(el => { el.textContent = format.format(data.visits); });
-      document.querySelectorAll('[data-site-online]').forEach(el => { el.textContent = format.format(data.online); });
+      document.querySelectorAll('[data-site-visits]').forEach(el => { show(el, format.format(data.visits)); });
+      document.querySelectorAll('[data-site-online]').forEach(el => { show(el, format.format(data.online)); });
     } catch {
-      document.querySelectorAll('[data-site-visits], [data-site-online]').forEach(el => { el.textContent = '—'; });
+      document.querySelectorAll('[data-site-visits], [data-site-online]').forEach(el => { show(el, '—'); });
     } finally { pending = false; }
   }
   update();

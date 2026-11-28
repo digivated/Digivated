@@ -4,8 +4,9 @@ import UiIcon from './UiIcon.astro';
 
 <section class="dg-home-hero" aria-labelledby="dg-home-title" data-discovery-hero>
   <div class="launch-welcome">
-    <h1 id="dg-home-title">Discover product launches</h1>
-    <p class="board-introduction">See what makers are shipping.</p>
+    <p class="dg-hero-eyebrow">Built independently. Discovered together.</p>
+    <h1 id="dg-home-title">Good ideas deserve a launch.</h1>
+    <p class="board-introduction">Find useful products from independent makers. Share feedback, discover something new, or launch your own for free.</p>
     <div class="dg-hero-actions">
       <form class="dg-launch-search" action="/discover" method="get" role="search" aria-label="Find a product" data-launch-search>
         <UiIcon name="search" size={18}/>
@@ -16,13 +17,14 @@ import UiIcon from './UiIcon.astro';
       </form>
       <a class="dg-btn dg-btn-primary" href="/new-launch">New Launch <UiIcon name="arrow" size={15}/></a>
     </div>
+    <ol class="dg-launch-path" aria-label="How free launches work"><li><span>01</span> Submit your product</li><li><span>02</span> Add our badge to your site</li><li><span>03</span> Launch free on Monday</li></ol>
     <p class="dg-launch-search-status" data-launch-search-status role="status" hidden></p>
   </div>
 </section>
 
 <script>
   import { foldText } from '../scripts/fold-text.js';
-  // Title unfolds first; the smaller line follows a little faster and gentler.
+  // Keep the introductory fold on the headline; the explanation stays still and readable.
   foldText(document.getElementById('dg-home-title'));
-  foldText(document.querySelector<HTMLElement>('[data-discovery-hero] .board-introduction'), { splitBy: 'word', delay: 450, stagger: 70, duration: 560, foldAngle: 80, refoldAngle: 30, refoldRadius: 110 });
+
 </script>
