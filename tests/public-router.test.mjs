@@ -37,5 +37,5 @@ test('deployment keeps all capabilities with the dedicated scheduled News worker
   assert.ok(entries.includes('weekly-digest.js'));
   assert.equal(entries.includes('sitemap.js'), true);
   assert.equal(entries.includes('google-site-verification.js'), true);
-  for (const name of ['[route].js','projects.js','submissions.js','admin.js','activate.js','edition.js','logout.js','x-connect.js','x-research.js','x-publish.js']) assert.ok(entries.includes(name));
+  for (const name of ['[route].js','projects.js','submissions.js','admin.js','stripe-webhook.js','x-connect.js','x-research.js','x-publish.js']) assert.ok(entries.includes(name));
 });

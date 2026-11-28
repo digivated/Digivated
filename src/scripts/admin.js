@@ -54,7 +54,6 @@ function filters() {
   statusOptions[state.kind].filter(status => state.kind !== 'submission' || status !== 'archived').forEach(status => select.add(new Option(status[0].toUpperCase()+status.slice(1),status)));
   $('owner-create').hidden = isProject() || state.kind === 'comments' || state.kind === 'threads' || state.kind === 'carousel' || state.kind === 'accounts';
   $('owner-create').textContent = state.kind === 'resource' ? 'New article' : 'New product';
-  $('owner-protected').hidden = state.kind !== 'product';
   $('owner-search-note').hidden = state.kind !== 'accounts';
   $('owner-search-label').textContent = state.kind === 'accounts' ? 'Search loaded accounts' : searchableKinds.includes(state.kind) ? 'Search all ' + labels[state.kind].toLowerCase() : 'Search loaded items';
   $('owner-search').placeholder = state.kind === 'accounts' ? 'Email or account ID' : 'Name, title, or creator';

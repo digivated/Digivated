@@ -98,19 +98,14 @@ test('paused paid checkout says so and leaves the free launch available', async 
  await expect(starter.getByRole('button', { name: 'Unavailable right now' })).toBeDisabled();
  await expect(page.getByRole('article', { name: 'Free', exact: true }).getByRole('link', { name: 'Start free' })).toHaveAttribute('href', '/new-launch#project-form');
 });
-test('previous purchase pages keep working without standalone buy links',async({page})=>{
- for(const path of ['/access','/library','/ui-ux-prompt-packet','/tools','/carousels','/new-launch']){
-  await page.goto(base+path);await expect(page.locator('main')).toBeVisible();
-  await expect(page.locator('a[href*="gumroad.com/l/"]')).toHaveCount(0);
+test('pricing and related pages only describe current offers', async ({ page }) => {
+ for (const path of ['/shop', '/tools', '/resources/guides', '/terms', '/privacy', '/new-launch']) {
+  const response = await page.goto(base + path);
+  expect(response?.ok()).toBe(true);
+  await expect(page.locator('main')).not.toContainText(/gumroad|prompt packet|previous purchase|license key/i);
  }
- await page.goto(base+'/access');await expect(page.locator('#unlock-form')).toBeVisible();
-});
-test('plans are tied to the account, with no license key form',async({page})=>{
- await page.goto(base+'/membership');
- const faq = page.locator('.membership-faq details').first();
- await faq.locator('summary').click();
- await expect(faq.locator('p')).toHaveCSS('color', 'rgb(113, 113, 122)');
- await expect(page.locator('#member-sign-in')).toContainText('tied to your account');
- await expect(page.locator('#founding-access-form')).toHaveCount(0);
- await expect(page.locator('#member-sign-in a[href="/new-launch#project-form"]')).toBeVisible();
+ await page.goto(base + '/shop');
+ await expect(page.getByText('Checkout is handled by Stripe.')).toBeVisible();
+ await page.getByText('How do project limits work?').press('Enter');
+ await expect(page.getByText(/Live and pending projects both count/)).toBeVisible();
 });

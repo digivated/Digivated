@@ -52,7 +52,7 @@ test('sitemap lists public pages and drops private, redirected, and member-only 
   assert.ok(!locs.includes('https://digivated.com/points'));
   assert.ok(locs.includes('https://digivated.com/invstr'));
   assert.equal(locs.includes('https://digivated.com/toolkit'), false);
-  assert.ok(locs.includes('https://digivated.com/access'));
+  for (const path of ['/access', '/ui-ux-prompt-packet', '/library']) assert.ok(!locs.includes('https://digivated.com'+path));
   assert.ok(locs.includes('https://digivated.com/resources/clear-writing'));
   assert.ok(locs.includes('https://digivated.com/projects/fieldnotes-1'));
   assert.ok(locs.includes('https://digivated.com/projects/listing/project-two'));

@@ -2,7 +2,7 @@ import { viewLabel } from './project-views.js';
 
 let disconnect;
 async function refreshBuiltinCounts() {
-  const ids = [...new Set([...document.querySelectorAll('[data-builtin-resource][data-resource-view-id], [data-builtin-view][data-resource-view-id], [data-resource-view-id="builtin-ui-ux-prompt-packet"]')].map(node => node.dataset.resourceViewId))];
+  const ids = [...new Set([...document.querySelectorAll('[data-builtin-resource][data-resource-view-id], [data-builtin-view][data-resource-view-id]')].map(node => node.dataset.resourceViewId))];
   if (!ids.length) return;
   try {
     const query = ids.map(id => `id=${encodeURIComponent(id)}`).join('&');

@@ -1,16 +1,15 @@
 ---
 import Platform from '../layouts/Platform.astro';
 import UiIcon from './UiIcon.astro';
-import { membership } from '../data/membership.mjs';
 import { PLANS } from '../lib/plans.mjs';
 import '../styles/membership.css';
 ---
-<Platform canonicalPath="/shop" title="Plans" description="Digivated plans: 1 project free, Starter for 3 projects, or Pro for unlimited projects and full site access.">
+<Platform canonicalPath="/shop" title="Plans" description="Digivated plans: 1 project free, Starter for 3 projects, or Pro for unlimited projects.">
 <div class="shop">
   <section class="dg-hero shop-hero" aria-labelledby="shop-title">
     <div class="dg-hero-copy">
       <h1 id="shop-title">Plans</h1>
-      <p class="dg-hero-lede">One free project. Paid plans are one-time purchases.</p>
+      <p class="dg-hero-lede">Launch your first project for free. Upgrade when you need more room.</p>
     </div>
   </section>
 
@@ -19,9 +18,9 @@ import '../styles/membership.css';
       <h2 id="shop-free-title">Free</h2>
       <div class="shop-price"><strong>${PLANS.free.priceUSD}</strong></div>
       <ul class="shop-list">
-        <li>{PLANS.free.limit} project on Digivated</li>
-        <li>Launch Monday at 9 AM Eastern</li>
-        <li>Requires the Digivated badge</li>
+        <li>{PLANS.free.limit} project</li>
+        <li>Publishes Monday at 9 AM ET</li>
+        <li>Digivated badge required</li>
       </ul>
       <a class="button shop-cta" href="/new-launch#project-form"><span class="dg-glass-action-label"><span>Start free</span><UiIcon name="arrow" size={16}/></span></a>
     </article>
@@ -31,35 +30,37 @@ import '../styles/membership.css';
       <div class="shop-price"><strong data-shop-price>${PLANS.starter.priceUSD}</strong><span>once</span></div>
       <ul class="shop-list">
         <li>Up to {PLANS.starter.limit} projects</li>
-        <li>Instant publishing after payment verification</li>
-        <li>Skip the queue and badge</li>
+        <li>Publish instantly</li>
+        <li>Publish without a badge</li>
       </ul>
       <button type="button" class="button primary shop-cta" data-checkout-plan="starter"><span class="dg-glass-action-label"><span data-shop-label>Get Starter</span><UiIcon name="arrow" size={16}/></span></button>
       <p class="shop-note" role="status" hidden></p>
     </article>
 
     <article class="shop-card membership-offer" aria-labelledby="shop-member-title">
-      <span class="shop-badge" aria-hidden="true">Best value</span>
       <h2 id="shop-member-title">Pro</h2>
-      <div class="shop-price membership-price"><strong data-shop-price>${membership.priceUSD}</strong><span>once</span></div>
+      <div class="shop-price membership-price"><strong data-shop-price>${PLANS.member.priceUSD}</strong><span>once</span></div>
       <ul class="shop-list membership-benefits">
-        <li>Unlimited launches (instant)</li>
-        <li>Skip the queue and badge</li>
+        <li>Unlimited projects</li>
+        <li>Publish instantly</li>
+        <li>Publish without a badge</li>
       </ul>
       <button type="button" class="button primary shop-cta" data-checkout-plan="member"><span class="dg-glass-action-label"><span data-shop-label>Get Pro</span><UiIcon name="arrow" size={16}/></span></button>
       <p class="shop-note" role="status" hidden></p>
     </article>
   </div>
 
-  <section id="member-sign-in" class="membership-access" aria-labelledby="membership-access-title"><div><p class="eyebrow">Already bought a plan?</p><h2 id="membership-access-title">It is tied to your account</h2><p>Your plan unlocks automatically on the Digivated account you paid with. There is no license key to enter. <a href="/dashboard">Open your dashboard</a> or <a href="/new-launch#project-form">publish a project</a>.</p></div></section>
-
-  <section class="membership-faq" aria-labelledby="membership-questions"><h2 id="membership-questions">Questions</h2>
-    <details><summary>How do project slots work?</summary><p>Pending and live projects count. Archive or delete a project to free a slot. Your plan unlocks on your account within seconds of paying, and the launch form updates by itself.</p></details>
-    <details><summary>Do paid projects skip review?</summary><p>Starter and Pro publish instantly after payment verification. Listing rules still apply.</p></details>
-    <details><summary>Is News part of Pro?</summary><p>No. <a href="/news">News</a> is free for everyone, with the full archive and market snapshot.</p></details>
-    <details><summary>Is it safe to pay?</summary><p>Payments are handled by Stripe, so your card details never touch Digivated. You get a receipt by email.</p></details>
-    <details id="previous-purchases"><summary>What about a previous purchase?</summary><p>Older Prompt Packet purchases still work. <a href="/access">Open your Prompt Packet</a>.</p></details>
-  </section>
+  <div class="shop-details">
+    <p>Checkout is handled by Stripe.</p>
+    <details>
+      <summary>How do project limits work?</summary>
+      <p>Live and pending projects both count. Archive or delete a project to free up a slot.</p>
+    </details>
+    <details>
+      <summary>What can I publish?</summary>
+      <p>Every launch follows the same rules. See the <a href="/terms">listing rules</a> before you submit.</p>
+    </details>
+  </div>
 </div>
 <script>import '../scripts/shop.js';</script>
 </Platform>

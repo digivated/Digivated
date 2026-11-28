@@ -6,8 +6,6 @@ import type { Page } from '@playwright/test';
 const routes = [
   '/', '/discover', '/creators', '/news', '/resources', '/resources/guides',
   '/membership', '/submit-project', '/about', '/privacy', '/terms',
-  '/ui-ux-prompt-packet', '/packet-example', '/start', '/library', '/fixes',
-  '/builder', '/workflows', '/checklists', '/learn', '/toolkit', '/access',
   '/login', '/account', '/creator', '/notifications', '/email-preferences', '/admin',
 ];
 const viewports = [{ name: 'mobile', width: 390, height: 900 }, { name: 'desktop', width: 1440, height: 900 }];
