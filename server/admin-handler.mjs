@@ -14,7 +14,7 @@ import { listPendingComments, moderateComment } from './card-interactions.mjs';
 import { listAccounts, setAccountBan } from './admin-accounts.mjs';
 import { notifyProjectApproval } from './notifications.mjs';
 import { sendProjectUpdate } from './account-mail.mjs';
-import { checkPendingBadges, checkOwnerProjectBadge, holdLegacyProjectForBadge } from './launch-queue.mjs';
+import { checkPendingBadges, checkOwnerProjectBadge, holdLegacyProjectForBadge, restoreLegacyBadgeHold } from './launch-queue.mjs';
 const LIMIT = `local n=redis.call('INCR',KEYS[1]); if n==1 then redis.call('EXPIRE',KEYS[1],900) end; return n`;
 export function makeAdminHandler(deps = {}) {
   return async (req, res) => {
@@ -62,6 +62,9 @@ export function makeAdminHandler(deps = {}) {
         // Owner recovery uses the same website validation and atomic queue save
         // as the automatic checker; never trust a supplied verification flag.
         if (body.action === 'save-follow-up') return send(200, await saveOwnerFollowUp(redis, body));
+        if (body.action === 'restore-legacy-badge-hold') {
+          return send(200, await restoreLegacyBadgeHold(redis, { id: body.id, revision: body.revision }));
+        }
         if (body.action === 'hold-for-badge') {
           const result = await holdLegacyProjectForBadge(redis, { id: body.id, revision: body.revision, readSite: deps.readSite });
           if (result.status !== 'held') return send(200, { status: result.status });
