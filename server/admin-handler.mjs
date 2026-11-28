@@ -2,8 +2,6 @@ import { moderateThread, listThreadsForAdmin } from './threads.mjs';
 import {listNewsRecords,getNewsRecord,saveNewsRecord,newsStatus,setNewsPaused} from './news-store.mjs';
 import {adminOverview} from './admin-overview.mjs';
 import {adminAnalytics, analyticsPeriods} from './admin-analytics.mjs';
-import { remapGumroadMembership, SETUP_DIAGNOSTIC_KEY } from './gumroad-membership.mjs';
-import { checkoutStatus } from './membership-checkout.mjs';
 import { ownerCarouselList, ownerCarouselPreview } from './owner-carousels.mjs';
 import { renderLaunch, launchPublic } from './launch-pages.mjs';
 import { createHmac } from 'node:crypto';
@@ -50,11 +48,6 @@ export function makeAdminHandler(deps = {}) {
         if (req.headers['x-admin-csrf'] !== session.csrf) throw new AdminError(403, 'Refresh the dashboard before saving.');
         if(body.action==='news-save')return send(200,{ok:true,record:await saveNewsRecord(redis,body.record)});
         if(body.action==='news-pause')return send(200,await setNewsPaused(redis,body.paused));
-        if (body.action === 'gumroad-membership') {
-          if (Object.keys(body).some(key => !['action','gumroadToken'].includes(key))) throw new AdminError(400,'Use the Gumroad setup form.');
-          const token = body.gumroadToken; body.gumroadToken = '';
-          return send(200,await (deps.remapGumroadMembership || remapGumroadMembership)({token,redis,fetcher:deps.gumroadFetcher||fetch}));
-        }
         if (body.action === 'logout') {
           await redis(['DEL', `digivated:admin:session:${digest(tokenFrom(req))}`]);
           res.setHeader('Set-Cookie', cookie('', true)); return send(200, { ok: true });
@@ -116,10 +109,6 @@ export function makeAdminHandler(deps = {}) {
         const campaigns = url.searchParams.get('view') === 'campaigns';
         if (!analyticsPeriods.includes(days) || source.length > 200) throw new AdminError(400, 'Choose a valid analytics period or source.');
         return send(200, await (deps.adminAnalytics || adminAnalytics)({env, fetcher:deps.fetcher || fetch, days, source, campaigns}));
-      }
-      if (action === 'gumroad-status') {
-        let lastAttempt=null;try{lastAttempt=JSON.parse(await redis(['GET',SETUP_DIAGNOSTIC_KEY]));}catch{}
-        return send(200,{...await checkoutStatus(redis),lastAttempt});
       }
       if (action === 'threads') {
         const offset=Number(url.searchParams.get('offset')||0);

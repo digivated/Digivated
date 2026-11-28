@@ -60,7 +60,7 @@ export function validateEdit(kind, input, previous) {
       record.promotion = {...previous.promotion, verified};
       if (verified && !previous.promotion.verified) record.promotion.verifiedAt = now;
       if (!verified) delete record.promotion.verifiedAt;
-      if (['approved','featured'].includes(record.status) && !verified) throw new AdminError(400,'Verify this Digivated promo purchase in Gumroad before publishing. Match the checkout email and order reference; confirm the payment is valid and not refunded.');
+      if (['approved','featured'].includes(record.status) && !verified) throw new AdminError(400,'Verify this Digivated promo purchase in Stripe before publishing. Match the checkout email and order reference; confirm the payment is valid and not refunded.');
     }
     if (!record.url || (socialUrl && !record.socialUrl) || record.description.length < 20) throw new AdminError(400, 'Check the project description and links.');
     if (input.image) record.image = imageValue(input.image);

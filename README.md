@@ -20,7 +20,7 @@ Digivated is a home for independent projects and the people building them. Visit
 | `qa`, `monitoring` | Scheduled visual QA and production monitoring |
 | `scripts` | One-off owner and maintenance scripts |
 
-The site is built as static Astro pages with Vercel functions for account, project, membership, news, and administrative flows. Upstash Redis stores site content and activity. Supabase supports account identity and media storage. Gumroad handles the one-time Digivated Membership checkout. Access checks happen on the server.
+The site is built as static Astro pages with Vercel functions for account, project, membership, news, and administrative flows. Upstash Redis stores site content and activity. Supabase supports account identity and media storage. Stripe Checkout handles the one-time Starter and Pro plans ([setup](docs/stripe-setup.md)). Access checks happen on the server.
 
 ## Local development
 
@@ -48,6 +48,6 @@ npm run check:syntax
 - [Email setup](docs/account-email-setup.md): senders, keys, fallback and key rotation.
 - [Monitoring](docs/monitoring.md): deployment and error monitoring.
 - [Latest operations audit](docs/operations-audit-2026-11-09.md): verified platform state and follow-up findings.
-- [Gumroad checkout history](gumroad/README.md): the one-time membership remap and storefront notes.
+- [Stripe payments](docs/stripe-setup.md): checkout, webhook, environment variables and go-live checklist.
 
-`main` is connected to the Digivated Vercel project. Check the build and production URL after changes. Preserve the existing Gumroad, Redis, and Supabase configuration when editing deployment settings. Historical launch notes are retained in `docs/archive` and other dated documents for reference; they are not current setup instructions.
+`main` is connected to the Digivated Vercel project. Check the build and production URL after changes. Preserve the existing Stripe, Redis, and Supabase configuration when editing deployment settings. Historical launch notes are retained in `docs/archive` and other dated documents for reference; they are not current setup instructions.

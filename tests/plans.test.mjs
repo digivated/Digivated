@@ -5,37 +5,31 @@ import { testRedis } from './helpers/redis.mjs';
 import { makeSubmissionHandler } from '../server/submissions.mjs';
 import { saveRecord, SAVE_EDIT } from '../server/admin-store.mjs';
 import { PLANS, planLimit } from '../src/lib/plans.mjs';
+import { applyStripeEvent } from '../server/stripe-billing.mjs';
 
 const live = Boolean(process.env.DIGIVATED_TEST_REDIS_PORT);
-const starterId = 'starter-product-id';
 const env = {
-  SUBMISSIONS_ORIGIN: 'https://digivated.com', SUBMISSIONS_REDIS_REST_TOKEN: 'test-only',
-  INSTANT_LAUNCH_ENABLED: 'true', INSTANT_LAUNCH_PRICE_CENTS: '300',
-  INSTANT_LAUNCH_CHECKOUT_URL: 'https://digivated.gumroad.com/l/instant-launch', FOUNDING_GUMROAD_ACCESS_TOKEN: 'gumroad-fixture-token-123456',
+  SUBMISSIONS_ORIGIN: 'https://digivated.com', SUBMISSIONS_REDIS_REST_TOKEN: 'test-only', APP_ORIGIN: 'https://digivated.com',
+  STRIPE_ENABLED: 'true', STRIPE_SECRET_KEY: 'sk_test_' + 'a'.repeat(24), STRIPE_WEBHOOK_SECRET: 'whsec_' + 'a'.repeat(24),
+  STRIPE_PRICE_STARTER: 'price_1234567890ab', STRIPE_PRICE_PRO: 'price_abcdef123456',
 };
 const image = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aFJkAAAAASUVORK5CYII=';
 const project = (email, n) => ({ creator: 'Maker', email, name: `Project ${n}`, url: `https://example.com/${n}`, description: 'A useful independent project for plan testing.', category: 'Apps', consent: true, image });
 
-// Gumroad: the Starter product exists; `buyers` decides which emails bought it.
-function gumroad(buyers) {
-  return async url => {
-    const href = new URL(String(url));
-    if (href.pathname === '/v2/products') return Response.json({ success: true, products: [{ id: starterId, custom_permalink: 'instant-launch', published: true, price: 300, currency: 'usd' }] });
-    const sale = email => ({ id: `sale-${email.replace(/\W/g, '')}`, email, purchase_email: email, product_id: starterId, price: 300, currency: 'usd', created_at: '2026-11-01T00:00:00Z', refunded: false, partially_refunded: false, chargedback: false, access_revoked: false, disputed: false, paid: true, test: false });
-    if (href.pathname.startsWith('/v2/sales/')) { const email = [...buyers].find(e => href.pathname.endsWith(e.replace(/\W/g, ''))); return Response.json({ success: true, sale: sale(email) }); }
-    const email = href.searchParams.get('email');
-    return Response.json({ success: true, sales: buyers.has(email) ? [sale(email)] : [] });
-  };
-}
+// Stripe: `buyers` holds the IDs of accounts whose $3 Starter checkout completed. The sale is recorded
+// the way the signed webhook records it, so the plan code reads real sale records.
+const starterSale = id => ({ type: 'checkout.session.completed', data: { object: {
+  object: 'checkout.session', id: `cs_test_${id.replace(/\W/g, '')}12345`, mode: 'payment', payment_status: 'paid', client_reference_id: id,
+  metadata: { plan: 'starter', account_id: id }, currency: 'usd', amount_total: 300, payment_intent: `pi_${id.replace(/\W/g, '')}` } } });
 async function send(redis, buyers, account, body) {
+  if (buyers.has(account.id)) await applyStripeEvent(starterSale(account.id), redis);
   let raw = '';
   const res = { statusCode: 0, setHeader() {}, end: value => { raw = value; } };
-  await makeSubmissionHandler({ env, redis, fetcher: gumroad(buyers), verifyAccount: async () => account })({
+  await makeSubmissionHandler({ env, redis, verifyAccount: async () => account })({
     method: 'POST', headers: { origin: env.SUBMISSIONS_ORIGIN, authorization: 'Bearer fixture', 'content-type': 'application/json', 'x-real-ip': '127.0.0.1' }, body,
   }, res);
   return { status: res.statusCode, data: JSON.parse(raw) };
-}
-const flush = redis => redis(['FLUSHDB']);
+}const flush = redis => redis(['FLUSHDB']);
 
 test('plan limits are 1, 3 and unlimited', () => {
   assert.equal(planLimit('free'), 1); assert.equal(planLimit('starter'), 3); assert.equal(planLimit('member'), 0);
@@ -64,7 +58,7 @@ test('free accounts get one project; archiving it frees the slot', { skip: !live
 test('Starter publishes 3 projects instantly, then asks for Membership', { skip: !live }, async () => {
   const redis = testRedis(12); await flush(redis);
   const account = { id: 'starter-account', email: 'starter@example.com' };
-  const buyers = new Set([account.email]);
+  const buyers = new Set([account.id]);
   for (const n of [1, 2, 3]) {
     const saved = await send(redis, buyers, account, { ...project(account.email, n), submissionType: n === 1 ? 'instant' : 'directory' });
     assert.equal(saved.status, 201); assert.equal(saved.data.status, 'approved'); assert.equal(saved.data.plan, 'starter');
@@ -73,7 +67,7 @@ test('Starter publishes 3 projects instantly, then asks for Membership', { skip:
   }
   const fourth = await send(redis, buyers, account, project(account.email, 4));
   assert.equal(fourth.status, 409); assert.match(fourth.data.error, /3 projects/);
-  // The same Gumroad sale cannot upgrade a second account with the same email.
+  // A purchase belongs to the account that made it, even if another account shares the email.
   const other = { id: 'someone-else', email: account.email };
   const otherPlan = await send(redis, buyers, other, { action: 'plan', fresh: true });
   assert.equal(otherPlan.data.plan, 'free');

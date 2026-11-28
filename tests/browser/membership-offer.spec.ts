@@ -1,9 +1,20 @@
 import {test,expect} from '@playwright/test';
 const base='http://127.0.0.1:4321';
+const plans={starter:{price:300,limit:3},member:{price:500}};
+const stripeUrl='https://checkout.stripe.com/c/pay/cs_test_fixture';
 test.beforeEach(async({page})=>{
  await page.addInitScript(()=>sessionStorage.setItem('digivated-announcement-seen-v2','1'));
  await page.route('**/api/**',r=>r.fulfill({json:{ready:false,items:[],next:null,member:false,counts:{},views:{}}}));
 });
+async function signIn(page){
+ const user={id:'plan-owner',email:'builder@example.com',email_confirmed_at:new Date().toISOString()};
+ const expires=Math.floor(Date.now()/1000)+3600;
+ const token=['eyJhbGciOiJIUzI1NiJ9',Buffer.from(JSON.stringify({sub:user.id,email:user.email,exp:expires})).toString('base64url'),'fixture'].join('.');
+ await page.addInitScript(({token,user,expires})=>localStorage.setItem('sb-fixture-auth-token',JSON.stringify({access_token:token,refresh_token:'fixture',expires_at:expires,expires_in:3600,token_type:'bearer',user})),{token,user,expires});
+ await page.route('https://fixture.supabase.co/**',route=>route.fulfill({json:user}));
+ await page.route('**/api/project-account*',route=>route.fulfill({json:new URL(route.request().url()).searchParams.get('action')==='config'?{ready:true,url:'https://fixture.supabase.co',key:'sb_publishable_fixture'}:{id:user.id,email:user.email}}));
+ return token;
+}
 for(const width of [390,1440])test(`one membership offer is honest and usable at ${width}px`,async({page})=>{
  await page.setViewportSize({width,height:950});
  for(const path of ['/membership','/shop','/products','/promote','/founding-members']){
@@ -12,30 +23,58 @@ for(const width of [390,1440])test(`one membership offer is honest and usable at
   await expect(page.locator('.membership-soon')).toHaveCount(0);
   await expect(page.locator('.membership-benefits')).not.toContainText('News');
   await expect(page.locator('.membership-benefits')).not.toContainText('Playbook');
-  await expect(page.locator('.membership-checkout')).toBeDisabled();
+  // Until availability is confirmed the buy buttons stay disabled.
+  await expect(page.locator('[data-checkout-plan="member"]')).toBeDisabled();
   await expect(page.locator('a[href*="gumroad.com/l/"]')).toHaveCount(0);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  }
 });
-test('verified one-time checkout exposes the correct Gumroad purchase link',async({page})=>{
- await page.route('**/api/membership-checkout',r=>r.fulfill({json:{ready:true,checkoutUrl:'https://digivated.gumroad.com/l/founding-member-pass',priceUSD:5,billing:'one-time'}}));
+test('Pro checkout hands a signed-in buyer to Stripe with only the plan name',async({page})=>{
+ const token=await signIn(page);
+ await page.route('**/api/submissions?action=launch-options',route=>route.fulfill({json:{instant:null,plans}}));
+ let posted:any=null,auth='';
+ await page.route('**/api/stripe-checkout',route=>{posted=route.request().postDataJSON();auth=route.request().headers().authorization||'';return route.fulfill({json:{url:stripeUrl}});});
+ await page.context().route(/checkout\.stripe\.com/,route=>route.fulfill({contentType:'text/html',body:'<title>Stripe Checkout</title>pay'}));
  await page.goto(base+'/membership');
- const checkout=page.getByRole('link',{name:/Get Pro · \$5 once/});
- await expect(checkout).toHaveAttribute('href','https://digivated.gumroad.com/l/founding-member-pass');
- await expect(checkout).toHaveAttribute('target','_blank');
+ const buy=page.locator('[data-checkout-plan="member"]');
+ await expect(buy).toBeEnabled();
+ await buy.click();
+ await page.waitForURL(stripeUrl);
+ expect(posted).toEqual({plan:'member'});
+ expect(auth).toBe(`Bearer ${token}`);
+});
+test('a signed-out visitor is sent to sign in, then back to the plans',async({page})=>{
+ await page.route('**/api/project-account*',route=>route.fulfill({json:new URL(route.request().url()).searchParams.get('action')==='config'?{ready:true,url:'https://fixture.supabase.co',key:'sb_publishable_fixture'}:{}}));
+ await page.route('**/api/submissions?action=launch-options',route=>route.fulfill({json:{instant:null,plans}}));
+ await page.goto(base+'/membership');
+ await expect(page.locator('[data-checkout-plan="starter"]')).toBeEnabled();
+ await page.locator('[data-checkout-plan="starter"]').click();
+ await page.waitForURL(/\/login\?next=%2Fmembership/);
+});
+test('a checkout error is explained on the card and the button comes back',async({page})=>{
+ await signIn(page);
+ await page.route('**/api/submissions?action=launch-options',route=>route.fulfill({json:{instant:null,plans}}));
+ await page.route('**/api/stripe-checkout',route=>route.fulfill({status:409,json:{error:'You already have this plan.'}}));
+ await page.goto(base+'/membership');
+ const buy=page.locator('[data-checkout-plan="member"]');
+ await buy.click();
+ await expect(page.locator('.membership-offer .shop-note')).toContainText('You already have this plan.');
+ await expect(buy).toBeEnabled();
+ await expect(buy).toContainText('Get Pro');
 });
 for (const width of [390, 1440]) test(`shop plans lead to the correct launch paths at ${width}px`, async ({ page }) => {
  await page.setViewportSize({ width, height: 950 });
- await page.route('**/api/submissions?action=launch-options', route => route.fulfill({ json: { instant: { price: 300 } } }));
+ await page.route('**/api/submissions?action=launch-options', route => route.fulfill({ json: { instant: null, plans } }));
  await page.goto(base + '/shop');
  const free = page.getByRole('article', { name: 'Free', exact: true });
  const starter = page.getByRole('article', { name: 'Starter', exact: true });
  const membership = page.getByRole('article', { name: 'Pro', exact: true });
  await expect(free.locator('.shop-price')).toHaveText('$0');
- await expect(starter.locator('[data-shop-spot-price]')).toHaveText('$3');
+ await expect(starter.locator('[data-shop-price]')).toHaveText('$3');
  await expect(free.getByRole('link', { name: 'Start free' })).toHaveAttribute('href', '/new-launch#project-form');
  await expect(free.getByRole('link', { name: 'Start free' })).toHaveCSS('color', 'rgb(11, 11, 12)');
- await expect(starter.getByRole('link', { name: 'Get Starter' })).toHaveAttribute('href', '/new-launch?spot=1#project-form');
+ await expect(starter.getByRole('button', { name: 'Get Starter' })).toBeEnabled();
+ await expect(membership.getByRole('button', { name: 'Get Pro' })).toBeEnabled();
  await expect(membership.locator('.shop-list')).toHaveCSS('row-gap', '9px');
 
  const bounds = await Promise.all([free.boundingBox(), starter.boundingBox(), membership.boundingBox()]);
@@ -51,12 +90,13 @@ for (const width of [390, 1440]) test(`shop plans lead to the correct launch pat
  }
 });
 
-test('paused Starter checkout still points to the free launch', async ({ page }) => {
- await page.route('**/api/submissions?action=launch-options', route => route.fulfill({ json: { instant: null } }));
+test('paused paid checkout says so and leaves the free launch available', async ({ page }) => {
+ await page.route('**/api/submissions?action=launch-options', route => route.fulfill({ json: { instant: null, plans: { starter: null, member: null } } }));
  await page.goto(base + '/shop');
  const starter = page.getByRole('article', { name: 'Starter', exact: true });
- await expect(starter.getByRole('status')).toContainText('Starter is paused');
- await expect(starter.getByRole('link', { name: 'Launch free' })).toHaveAttribute('href', '/new-launch#project-form');
+ await expect(starter.getByRole('status')).toContainText('Checkout is paused');
+ await expect(starter.getByRole('button', { name: 'Unavailable right now' })).toBeDisabled();
+ await expect(page.getByRole('article', { name: 'Free', exact: true }).getByRole('link', { name: 'Start free' })).toHaveAttribute('href', '/new-launch#project-form');
 });
 test('previous purchase pages keep working without standalone buy links',async({page})=>{
  for(const path of ['/access','/library','/ui-ux-prompt-packet','/tools','/carousels','/new-launch']){
@@ -65,32 +105,12 @@ test('previous purchase pages keep working without standalone buy links',async({
  }
  await page.goto(base+'/access');await expect(page.locator('#unlock-form')).toBeVisible();
 });
-test('membership sign-in preserves the verified member spotlight flow',async({page})=>{
- let member=false;
- await page.route('**/api/member-status',r=>r.fulfill({json:{member,items:[]}}));
- await page.route('**/api/founding-access',async r=>{
-  const body=r.request().postDataJSON();expect(body).toEqual({email:'member@example.com'});member=true;await r.fulfill({json:{ok:true}});
- });
+test('plans are tied to the account, with no license key form',async({page})=>{
  await page.goto(base+'/membership');
  const faq = page.locator('.membership-faq details').first();
  await faq.locator('summary').click();
  await expect(faq.locator('p')).toHaveCSS('color', 'rgb(113, 113, 122)');
- await expect(page.getByText('Purchase email', { exact: true })).toHaveCSS('color', 'rgb(42, 42, 46)');
- await page.locator('#founding-access-form input[name=email]').fill('member@example.com');
- await page.locator('#founding-access-form button').click();
- await expect(page.locator('#membership-verified')).toBeVisible();
- await expect(page.locator('#founding-access-form')).toBeHidden();
- await expect(page.locator('#membership-verified a')).toHaveAttribute('href','/new-launch?membership=1#project-form');
-});
-
-test('checkout readiness preserves same-origin preview access cookies', async ({ page, context }) => {
- await context.addCookies([{ name: 'preview-access', value: 'authorized', url: base }]);
- await page.route('**/api/membership-checkout', route => {
-  const authorized = /preview-access=authorized/.test(route.request().headers().cookie || '');
-  return route.fulfill({ json: authorized
-   ? { ready:true, checkoutUrl:'https://digivated.gumroad.com/l/founding-member-pass', priceUSD:5, billing:'one-time' }
-   : { ready:false } });
- });
- await page.goto(base+'/membership');
- await expect(page.getByRole('link', { name: /Get Pro · \$5 once/ })).toBeVisible();
+ await expect(page.locator('#member-sign-in')).toContainText('tied to your account');
+ await expect(page.locator('#founding-access-form')).toHaveCount(0);
+ await expect(page.locator('#member-sign-in a[href="/new-launch#project-form"]')).toBeVisible();
 });

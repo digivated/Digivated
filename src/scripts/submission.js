@@ -3,6 +3,7 @@ import { accountConnection } from './account-session.js';
 import { projectStage, trackerElement } from './launch-tracker.js';
 import { badgePicker } from './badge-picker.js';
 import { launchDateParts } from '../lib/launch-date-label.mjs';
+import { startStripeCheckout, CheckoutError } from './stripe-checkout.js';
 const form = document.getElementById('project-form');
 if (form) {
   let accountClient, accountVerified = false, instantConfig, pendingInstantId, planInfo = null;
@@ -66,8 +67,7 @@ if (form) {
     document.getElementById('instant-launch-cancel-note').hidden = true;
     listing.focus();
   };
-  // Backing out: nothing is charged until checkout is completed. The server
-  // double-checks with Gumroad first, and publishes instead if they did pay.
+  // Backing out: nothing is charged until checkout is completed.
   cancelButton.addEventListener('click', async () => {
     if (!pendingInstantId) return;
     cancelButton.disabled = true;
@@ -334,11 +334,9 @@ if (form) {
     const offer = tier === 'instant' ? planInfo?.offers?.starter : planInfo?.offers?.member;
     const label = tier === 'instant' ? 'Starter' : 'Pro';
     document.querySelectorAll('[data-plan-email]').forEach(node => { node.textContent = accountEmail || 'your account email'; });
-    if (offer?.checkoutUrl && planBuy) {
-      const url = new URL(offer.checkoutUrl);
-      url.searchParams.set('wanted', 'true');
-      if (accountEmail) url.searchParams.set('email', accountEmail);
-      planBuy.href = url.href;
+    if (offer?.price && planBuy) {
+      planBuy.dataset.plan = tier === 'instant' ? 'starter' : 'member';
+      planBuy.href = '/membership';
       planBuy.textContent = `Buy ${label} · ${money(offer.price)} once ↗`;
       planBuy.hidden = false;
     } else if (planBuy) planBuy.hidden = true;
@@ -353,6 +351,13 @@ if (form) {
       const info = await response.json().catch(() => null);
       if (!info || typeof info.plan !== 'string' || typeof info.name !== 'string') return;
       planInfo = info;
+      // The Starter choice is selectable whenever it can be bought or is already owned.
+      const instantOption = document.getElementById('submission-instant-option');
+      if (instantOption && (planInfo.plan === 'starter' || planInfo.offers?.starter)) {
+        instantOption.disabled = false;
+        instantOption.hidden = false;
+        instantOption.textContent = planInfo.offers?.starter?.price ? `Starter (${money(planInfo.offers.starter.price)})` : 'Starter';
+      }
       if (session.user?.email) accountEmail = accountEmail || session.user.email;
       // Owners of a paid plan start on it; others keep what they picked.
       if (planInfo.instant && intent.value === 'directory') intent.value = PLAN_TIER[planInfo.plan];
@@ -361,7 +366,44 @@ if (form) {
       updateButton();
     } catch { /* The form still works; the server enforces the plan. */ }
   }
-  planBuy?.addEventListener('click', () => { if (planBuyStatus) planBuyStatus.textContent = 'Finish checkout in the other tab, then press “I’ve paid, check again”.'; });
+  // Stripe Checkout opens in its own tab so the form you filled in stays put. The server
+  // grants the plan the moment Stripe confirms payment, so this page just watches for it.
+  let planPollTimer;
+  const watchForPlan = () => {
+    clearTimeout(planPollTimer);
+    const before = planInfo?.plan;
+    const until = Date.now() + 15 * 60000;
+    const tick = async () => {
+      await loadPlan(false);
+      if (planInfo && planInfo.plan !== before && planInfo.instant) {
+        if (planBuyStatus) planBuyStatus.textContent = `You’re on ${planInfo.name}. Publish below and you’re live.`;
+        return;
+      }
+      if (Date.now() < until && !document.hidden) planPollTimer = setTimeout(tick, 4000);
+      else if (Date.now() < until) planPollTimer = setTimeout(tick, 10000);
+    };
+    planPollTimer = setTimeout(tick, 4000);
+  };
+  planBuy?.addEventListener('click', async event => {
+    event.preventDefault();
+    if (planBuy.dataset.busy) return;
+    planBuy.dataset.busy = '1';
+    const say = text => { if (planBuyStatus) { planBuyStatus.dataset.busy = '1'; planBuyStatus.textContent = text; } };
+    const tab = window.open('', '_blank');
+    say('Opening secure checkout…');
+    try {
+      const url = await startStripeCheckout(planBuy.dataset.plan);
+      if (tab && !tab.closed) tab.location.href = url; else location.assign(url);
+      say('Finish checkout in the new tab. This page unlocks your plan by itself once the payment goes through.');
+      watchForPlan();
+    } catch (error) {
+      try { tab?.close(); } catch {}
+      if (error instanceof CheckoutError && error.code === 'signin') say('Sign in to your Digivated account, then choose a plan.');
+      else say(error?.message || 'Checkout is temporarily unavailable. Please try again shortly.');
+    } finally {
+      delete planBuy.dataset.busy;
+    }
+  });
   planRecheck?.addEventListener('click', async () => {
     planRecheck.disabled = true;
     if (planBuyStatus) { planBuyStatus.dataset.busy = '1'; planBuyStatus.textContent = 'Checking your purchase…'; }
@@ -369,7 +411,7 @@ if (form) {
     await loadPlan(true);
     if (planBuyStatus) {
       delete planBuyStatus.dataset.busy;
-      planBuyStatus.textContent = planInfo && planInfo.plan !== before && planInfo.instant ? `You’re on ${planInfo.name}. Publish below and you’re live.` : planInfo?.checkFailed ? 'We couldn’t reach Gumroad. Try again in a moment.' : 'No purchase found for your account email yet. If you just paid, give it a minute.';
+      planBuyStatus.textContent = planInfo && planInfo.plan !== before && planInfo.instant ? `You’re on ${planInfo.name}. Publish below and you’re live.` : planInfo?.checkFailed ? 'We couldn’t check your plan right now. Try again in a moment.' : 'No purchase found on your account yet. If you just paid, give it a minute.';
     }
     planRecheck.disabled = false;
   });

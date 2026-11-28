@@ -13,123 +13,11 @@ const reserveToken=(secret,accountId,id)=>createHmac('sha256',secret).update(`ba
 const sameToken=(a,b)=>typeof a==='string'&&typeof b==='string'&&a.length===b.length&&timingSafeEqual(Buffer.from(a),Buffer.from(b));
 import { projectPricingOptions } from '../src/lib/project-pricing.mjs';
 import { acceptedProjectCategories, safeUrl } from '../src/data/community.mjs';
-import { FoundingError, foundingConfig, verifyFoundingEmail } from './founding-access.mjs';
 import { resolvePlan, plansUsage } from './plans.mjs';
-import { planOf, isPaidPlan, PLANS } from '../src/lib/plans.mjs';
-import { membership } from '../src/data/membership.mjs';
+import { stripeOffers } from './stripe-billing.mjs';
+import { planOf, isPaidPlan } from '../src/lib/plans.mjs';
 import { accountIndex, verifiedAccount } from './project-account.mjs';
 import { projectPublic, SAVE_EDIT, validId } from './admin-store.mjs';
-
-async function instantLaunchConfig(env, fetcher) {
-  if (env.INSTANT_LAUNCH_ENABLED !== 'true') return null;
-  const price = Number(env.INSTANT_LAUNCH_PRICE_CENTS);
-  const gumroadToken = env.FOUNDING_GUMROAD_ACCESS_TOKEN;
-  let checkout;
-  try { checkout = new URL(env.INSTANT_LAUNCH_CHECKOUT_URL); } catch { return null; }
-  if (!gumroadToken || !Number.isSafeInteger(price) || price < 100 || price > 10000 ||
-      checkout.origin !== 'https://digivated.gumroad.com' ||
-      !/^\/l\/[\w-]+$/.test(checkout.pathname) || checkout.search || checkout.hash ||
-      checkout.username || checkout.password) return null;
-
-  const slug = checkout.pathname.split('/').pop();
-  try {
-    const response = await fetcher('https://api.gumroad.com/v2/products', {
-      headers: { Authorization: `Bearer ${gumroadToken}`, Accept: 'application/json' },
-      redirect: 'error', signal: AbortSignal.timeout(5000)
-    });
-    if (!response.ok) return null;
-    const data = await response.json();
-    if (data.success !== true || !Array.isArray(data.products)) return null;
-    const product = data.products.find(item =>
-      (item.custom_permalink || item.permalink) === slug ||
-      item.short_url === checkout.href
-    );
-    const productId = product?.id;
-    if (!/^[A-Za-z0-9+=/_-]{8,120}$/.test(productId || '') ||
-        [env.FOUNDING_GUMROAD_PRODUCT_ID, env.GUMROAD_PRODUCT_ID].includes(productId) ||
-        (env.INSTANT_LAUNCH_PRODUCT_ID && productId !== env.INSTANT_LAUNCH_PRODUCT_ID) ||
-        product.published !== true || product.price !== price || product.currency !== 'usd' ||
-        product.subscription_duration || product.is_tiered_membership) return null;
-    return { productId, price, checkoutUrl: checkout.href, gumroadToken };
-  } catch {
-    return null;
-  }
-}
-
-async function publishInstantProject(redis, account, id, config, fetcher) {
-  if (!validId(id)) throw new SubmissionError(400, 'Choose a saved project.');
-  const key = `digivated:submission:${id}`;
-  const record = JSON.parse(await redis(['GET', key]));
-  if (record?.accountId !== account.id || record.email.toLowerCase() !== account.email ||
-      record.promotion?.included !== 'instant-launch') throw new SubmissionError(404, 'Saved project not found.');
-  if (record.promotion.verified && projectPublic(record)) return projectPublic(record);
-  if (record.status !== 'pending') throw new SubmissionError(409, 'This project is no longer awaiting payment.');
-  let saleId;
-  // Password sign-ups never proved they own the address, so they only claim a
-  // purchase made after this project was saved (a fresh checkout for it).
-  const savedAt = Date.parse(record.date);
-  const notBefore = account.mailboxVerified === false ? (Number.isFinite(savedAt) ? savedAt - 120000 : Infinity) : 0;
-  try {
-    ({ saleId } = await verifyFoundingEmail(account.email, {
-      productId: config.productId, gumroadToken: config.gumroadToken, minimumPriceUSD: config.price, allowTest: false, notBefore
-    }, fetcher));
-  } catch (error) {
-    if (error instanceof FoundingError && error.status === 401) {
-      throw new SubmissionError(409, 'We could not find an eligible payment for your account email. If you just paid, wait a moment and try again.');
-    }
-    throw new SubmissionError(503, 'Payment verification is temporarily unavailable. Try again here after checkout.');
-  }
-  const now = new Date();
-  const updated = {
-    ...record, status: 'approved', publishedAt: now.toISOString(), revision: (record.revision || 0) + 1,
-    promotion: { ...record.promotion, verified: true, verifiedAt: now.toISOString() }
-  };
-  const projection = projectPublic(updated);
-  if (!projection) throw new SubmissionError(409, 'The listing is incomplete. Contact Digivated before publishing.');
-  const saleKey = createHmac('sha256', 'digivated:instant-launch').update(config.productId + ':' + saleId).digest('hex');
-  const saved = await redis(['EVAL', SAVE_EDIT, 5, key, 'digivated:submissions',
-    `digivated:public:submission:${id}`, 'digivated:public:submissions', `digivated:instant-sale:${saleKey}`,
-    record.revision || 0, JSON.stringify(updated), JSON.stringify(projection), now.getTime(), 'submission']);
-  if (saved !== 1) {
-    const latest = JSON.parse(await redis(['GET', key]));
-    if (latest?.accountId === account.id && latest.promotion?.verified && projectPublic(latest)) return projectPublic(latest);
-    if (saved === -3) throw new SubmissionError(409, 'That purchase has already been used.');
-    if (saved === -2) throw new SubmissionError(409, 'This account already has a live project.');
-    throw new SubmissionError(409, 'The project changed. Refresh and try again.');
-  }
-  try { await notifyProjectApproval(redis, record, updated); } catch { /* Publication already succeeded. */ }
-  try { await sendProjectUpdate(record, updated); } catch { /* Publication already succeeded. */ }
-  return projection;
-}
-
-// Backing out of an unpaid Instant checkout. If the payment already went
-// through, publish instead so nobody loses a purchase; otherwise remove the
-// unpaid draft so the maker can pick another launch option straight away.
-const CANCEL_INSTANT = `local raw=redis.call('GET',KEYS[1]); if not raw then return 0 end
-local row=cjson.decode(raw)
-if row.accountId~=ARGV[1] or row.status~='pending' or type(row.promotion)~='table' or row.promotion.included~='instant-launch' or row.promotion.verified then return -1 end
-redis.call('DEL',KEYS[1]); redis.call('ZREM',KEYS[2],ARGV[2]); redis.call('ZREM',KEYS[3],ARGV[2]); return 1`;
-async function cancelInstantProject(redis, account, id, config, fetcher, secret) {
-  if (!validId(id)) throw new SubmissionError(400, 'Choose a saved project.');
-  const key = `digivated:submission:${id}`;
-  const record = JSON.parse(await redis(['GET', key]));
-  if (!record) return { cancelled: true };
-  if (record.accountId !== account.id || record.promotion?.included !== 'instant-launch') throw new SubmissionError(404, 'Saved project not found.');
-  if (record.promotion.verified || record.status !== 'pending') throw new SubmissionError(409, 'This project is already paid for and can’t be cancelled here.');
-  if (config) {
-    try {
-      const project = await publishInstantProject(redis, account, id, config, fetcher);
-      return { published: true, pageUrl: project.pageUrl };
-    } catch (error) {
-      if (!(error instanceof SubmissionError && error.status === 409 && /could not find an eligible payment/i.test(error.message))) {
-        throw new SubmissionError(503, 'We couldn’t confirm whether you paid, so nothing was cancelled. Try again in a moment.');
-      }
-    }
-  }
-  const removed = await redis(['EVAL', CANCEL_INSTANT, 3, key, 'digivated:submissions', accountIndex(record.email, secret), account.id, id]);
-  if (removed === -1) throw new SubmissionError(409, 'This project changed. Refresh Your Projects.');
-  return { cancelled: true };
-}
 
 export class SubmissionError extends Error { constructor(status,message) { super(message); this.status=status; } }
 export function validateSubmission(body) {
@@ -149,7 +37,7 @@ export function validateSubmission(body) {
   if (!['directory','promotion','founding-feature','instant'].includes(submissionType)) fail('Choose a valid submission type.');
   let promotion;
   if (submissionType === 'promotion') {
-    if (body.promotionPurchased !== true) fail('Purchase the Digivated promo on Gumroad before submitting a promotion request.');
+    if (body.promotionPurchased !== true) fail('Promotion requests are no longer available. Choose a plan instead.');
     promotion = { requested:true, receiptReference:text('promotionReceipt',120), verified:false };
   } else if (submissionType === 'founding-feature') {
     // The handler replaces this after checking the founding session. Callers cannot mark it paid or verified.
@@ -234,17 +122,17 @@ async function publishPlanProject(redis, stored, now) {
     return projection;
   } catch { return null; }
 }
-async function planSummary(req, env, account, redis, fetcher, fresh) {
-  const starter = await instantLaunchConfig(env, fetcher);
-  const memberOn = foundingConfig(env).enabled;
-  const { plan, checkFailed } = await resolvePlan({ req, env, account, redis, fetcher, starter, fresh });
+async function planSummary(env, account, redis, fresh) {
+  const { plan, checkFailed } = await resolvePlan({ account, redis, fresh });
   const used = await plansUsage(redis, accountIndex(account.email, env.SUBMISSIONS_REDIS_REST_TOKEN || 'test-only'), account.id);
   const { limit, name } = planOf(plan);
+  const open = stripeOffers(env);
+  // Offers say what can be bought now. Checkout itself starts at /api/stripe-checkout.
   return {
     plan, name, limit, used, remaining: limit ? Math.max(0, limit - used) : null, instant: isPaidPlan(plan), checkFailed,
     offers: {
-      starter: starter && plan === 'free' ? { price: starter.price, checkoutUrl: starter.checkoutUrl, limit: PLANS.starter.limit } : null,
-      member: memberOn && plan !== 'member' ? { price: membership.priceUSD * 100, checkoutUrl: membership.checkoutUrl } : null,
+      starter: open.starter && plan === 'free' ? open.starter : null,
+      member: open.member && plan !== 'member' ? open.member : null,
     },
   };
 }
@@ -255,8 +143,8 @@ export function makeSubmissionHandler(deps={}) {
     try {
       const env=deps.env||process.env;
       if (req.method === 'GET' && new URL(req.url || '/api/submissions', 'https://digivated.invalid').searchParams.get('action') === 'launch-options') {
-        const instant = await instantLaunchConfig(env, deps.fetcher || fetch);
-        return send(200, instant ? { instant: { price: instant.price, checkoutUrl: instant.checkoutUrl }, nextFreeLaunch: nextFreeLaunch(), launchOptions: freeLaunchOptions() } : { instant: null, nextFreeLaunch: nextFreeLaunch(), launchOptions: freeLaunchOptions() });
+        // `instant` is the retired per-project checkout and is always null now. Plans are bought through Stripe.
+        return send(200, { instant: null, plans: stripeOffers(env), nextFreeLaunch: nextFreeLaunch(), launchOptions: freeLaunchOptions() });
       }
       if(req.method!=='POST'){res.setHeader('Allow','GET, POST');throw new SubmissionError(405,'Use the project submission form.');}
       const origin=env.SUBMISSIONS_ORIGIN||'https://digivated.com';
@@ -294,32 +182,24 @@ export function makeSubmissionHandler(deps={}) {
         const id=randomUUID();
         return send(200,{id,token:reserveToken(env.SUBMISSIONS_REDIS_REST_TOKEN||'test-only',account.id,id)});
       }
-      if (body?.action === 'cancel-instant') {
-        const instant = await instantLaunchConfig(env, deps.fetcher || fetch);
-        return send(200, await cancelInstantProject(deps.redis || redisClient(env), account, body.id, instant, deps.fetcher || fetch, env.SUBMISSIONS_REDIS_REST_TOKEN || 'test-only'));
-      }
-      if (body?.action === 'publish-instant') {
-        const instant = await instantLaunchConfig(env, deps.fetcher || fetch);
-        if (!instant) throw new SubmissionError(403, 'Instant publishing is currently unavailable.');
-        const project = await publishInstantProject(deps.redis || redisClient(env), account, body.id, instant, deps.fetcher || fetch);
-        return send(200, { ok: true, id: project.id, pageUrl: project.pageUrl });
+      if (body?.action === 'cancel-instant' || body?.action === 'publish-instant') {
+        throw new SubmissionError(410, 'Per-project checkout has been replaced by plans. Choose Starter or Pro on the launch form.');
       }
       if (body?.action === 'plan') {
         const redis=deps.redis||redisClient(env);
         const key=`digivated:plan-check:${account.id}`;
         const attempts=Number(await redis(['INCR',key]));if(attempts===1)await redis(['EXPIRE',key,3600]);
         const fresh=body.fresh===true&&Number.isFinite(attempts)&&attempts<=30;
-        return send(200,await planSummary(req,env,account,redis,deps.fetcher||fetch,fresh));
+        return send(200,await planSummary(env,account,redis,fresh));
       }
       let record = validateSubmission(body);
       if(account&&record.email.toLowerCase()!==account.email)throw new SubmissionError(403,'Use the same email as your verified account.');
       const redis=deps.redis||redisClient(env);
-      const starter=await instantLaunchConfig(env, deps.fetcher || fetch);
-      const {plan,checkFailed}=await resolvePlan({req,env,account,redis,fetcher:deps.fetcher||fetch,starter});
+      const {plan,checkFailed}=await resolvePlan({account,redis});
       const paid=isPaidPlan(plan);
       // Paid plans publish instantly; the old per-project paid types now mean "use my plan".
       if (['instant-launch','founding-membership'].includes(record.promotion?.included)) {
-        if (!paid) throw new SubmissionError(403, checkFailed ? PLAN_CHECK_FAILED : 'Instant publishing comes with Starter ($3) or Pro ($5). Buy one with your account email, then publish.');
+        if (!paid) throw new SubmissionError(403, checkFailed ? PLAN_CHECK_FAILED : 'Instant publishing comes with Starter ($3) or Pro ($5). Choose a plan, then publish.');
         const { promotion, ...rest } = record; record = rest;
       }
       const ip=req.headers['x-real-ip'];
