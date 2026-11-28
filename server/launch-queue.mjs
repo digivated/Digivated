@@ -1,6 +1,7 @@
 import { notifyLaunchScheduled, notifyProjectApproval } from './notifications.mjs';
 import { timingSafeEqual } from 'node:crypto';
 import { projectPublic, SAVE_EDIT, validId } from './admin-store.mjs';
+import { AdminError } from './admin-auth.mjs';
 import { redisClient } from './submissions.mjs';
 import { readProjectSite, hasProjectBadge, badgeProblem } from './project-site.mjs';
 import { finalizeLastWeek } from './launch-score.mjs';
@@ -58,6 +59,17 @@ async function saveVerified(redis,record,{quiet=false,now=Date.now()}={}){
 // badge is still missing (once a day after saving, once more before launch day).
 const DAY=86_400_000;
 const awaitingBadge=record=>record&&record.status==='pending'&&record.launch?.kind==='free'&&!freeLaunchApproved(record)&&record.consent===true&&record.accountId&&Number.isFinite(Date.parse(record.launch.scheduledAt));
+export async function checkOwnerProjectBadge(redis, id, readSite = readProjectSite) {
+  if (!validId(id)) throw new AdminError(400, 'Choose a project.');
+  const record = JSON.parse(await redis(['GET', `digivated:submission:${id}`]));
+  if (!awaitingBadge(record)) throw new AdminError(409, 'This project is no longer waiting for a badge. Reopen it for the latest status.');
+  let html;
+  try { ({ html } = await readSite(record.url)); }
+  catch { throw new AdminError(422, 'The project website could not be checked. Confirm the URL and try again.'); }
+  if (!hasProjectBadge(html, id)) return { verified: false, message: badgeProblem(html, id) };
+  const { updated, project } = await saveVerified(redis, record, { quiet: true });
+  return { verified: true, scheduledAt: updated.launch.scheduledAt, published: Boolean(project) };
+}
 export function reminderStage(record,now){
  const launch=freeLaunchTime(record),saved=Date.parse(record.date);
  if(launch>now&&launch-now<=3*DAY)return 'last-call';

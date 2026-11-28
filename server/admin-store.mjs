@@ -163,7 +163,32 @@ export async function saveRecord(redis, kind, input) {
   if (result !== 1) throw new AdminError(409, 'This item changed elsewhere. Reload it before saving.');
   return record;
 }
-export const LIST = `local ids=redis.call('ZREVRANGE',KEYS[1],ARGV[1],ARGV[2]); local rows={}; for _,id in ipairs(ids) do local raw=redis.call('GET',ARGV[3]..id); if raw then local r=cjson.decode(raw); r.hasImage=(r.image and r.image~='') and true or false; r.image=nil; r.content=nil; r.notes=nil; r.email=nil; if r.promotion then r.promotion.receiptReference=nil end; r.consentedAt=nil; r.consentVersion=nil; r.emailOutreachConsentedAt=nil; r.emailOutreachConsentVersion=nil; table.insert(rows,cjson.encode(r)) end end; return rows`;
+const ADMIN_LIST_ROW = `
+local function listRow(record)
+  record.hasImage = type(record.image) == 'string' and record.image ~= ''
+  record.image = nil
+  record.content = nil
+  record.notes = nil
+  record.email = nil
+  record.followUpOpen = type(record.ownerFollowUp) == 'table' and record.ownerFollowUp.open == true
+  record.ownerFollowUp = nil
+  if type(record.promotion) == 'table' then record.promotion.receiptReference = nil end
+  record.consentedAt = nil
+  record.consentVersion = nil
+  record.emailOutreachConsentedAt = nil
+  record.emailOutreachConsentVersion = nil
+  return cjson.encode(record)
+end
+`;
+
+export const LIST = `${ADMIN_LIST_ROW}
+local ids = redis.call('ZREVRANGE', KEYS[1], ARGV[1], ARGV[2])
+local rows = {}
+for _, id in ipairs(ids) do
+  local raw = redis.call('GET', ARGV[3]..id)
+  if raw then table.insert(rows, listRow(cjson.decode(raw))) end
+end
+return rows`;
 export const launchStages = ['review', 'badge', 'scheduled', 'payment', 'spotlight'];
 
 // Used by the queue filter and overview so counts match the records they open.
@@ -182,14 +207,46 @@ local function launchStage(r)
 end
 `;
 
-export const LIST_FILTERED = `${LAUNCH_STAGE_LUA} local ids=redis.call('ZREVRANGE',KEYS[1],ARGV[1],ARGV[1]+249); local rows={}; local scanned=0; for _,id in ipairs(ids) do scanned=scanned+1; local raw=redis.call('GET',ARGV[2]..id); if raw then local ok,r=pcall(cjson.decode,raw); if ok and type(r)=='table' and (ARGV[3]=='' or r.status==ARGV[3] or (ARGV[3]=='live' and (r.status=='approved' or r.status=='featured'))) and (not ARGV[4] or ARGV[4]=='' or launchStage(r)==ARGV[4]) then r.hasImage=(r.image and r.image~='') and true or false; r.image=nil; r.content=nil; r.notes=nil; r.email=nil; if r.promotion then r.promotion.receiptReference=nil end; r.consentedAt=nil; r.consentVersion=nil; r.emailOutreachConsentedAt=nil; r.emailOutreachConsentVersion=nil; table.insert(rows,cjson.encode(r)); if #rows==25 then break end end end end; if #rows==0 then return '{"rows":[],"scanned":'..scanned..'}' end; return cjson.encode({rows=rows,scanned=scanned})`;
-export async function listRecords(redis, kind, offset = 0, status = '', stage = '') {
+export const LIST_FILTERED = `${LAUNCH_STAGE_LUA}${ADMIN_LIST_ROW}
+local function matches(record)
+  local status, stage, query, followUp = ARGV[3], ARGV[4], ARGV[5], ARGV[6]
+  local live = record.status == 'approved' or record.status == 'featured'
+  if status ~= '' and status ~= record.status and not (status == 'live' and live) then return false end
+  if stage and stage ~= '' and launchStage(record) ~= stage then return false end
+  if followUp == '1' and (type(record.ownerFollowUp) ~= 'table' or record.ownerFollowUp.open ~= true) then return false end
+  if query and query ~= '' then
+    for _, field in ipairs({'id', 'name', 'title', 'creator', 'url'}) do
+      local value = record[field]
+      if type(value) == 'string' and string.find(string.lower(value), string.lower(query), 1, true) then return true end
+    end
+    return false
+  end
+  return true
+end
+
+local ids = redis.call('ZREVRANGE', KEYS[1], ARGV[1], ARGV[1]+249)
+local rows = {}
+local scanned = 0
+for _, id in ipairs(ids) do
+  scanned = scanned + 1
+  local raw = redis.call('GET', ARGV[2]..id)
+  if raw then
+    local ok, record = pcall(cjson.decode, raw)
+    if ok and type(record) == 'table' and matches(record) then
+      table.insert(rows, listRow(record))
+      if #rows == 25 then break end
+    end
+  end
+end
+if #rows == 0 then return '{"rows":[],"scanned":'..scanned..'}' end
+return cjson.encode({rows=rows, scanned=scanned})`;
+export async function listRecords(redis, kind, offset = 0, status = '', stage = '', query = '', followUp = false) {
   const prefix = kind === 'submission' ? 'digivated:submission:' : `digivated:${kind}:`;
-  if (status || stage) {
+  if (status || stage || query || followUp) {
     const total=Number(await redis(['ZCARD',indexKey(kind)]));
     const items=[];let cursor=offset;
     while(cursor<total&&items.length<25){
-      const data=JSON.parse(await redis(['EVAL',LIST_FILTERED,1,indexKey(kind),cursor,prefix,status,stage]));
+      const data=JSON.parse(await redis(['EVAL',LIST_FILTERED,1,indexKey(kind),cursor,prefix,status,stage,query,followUp ? "1" : "0"]));
       if(!data.scanned)break;
       cursor+=data.scanned;items.push(...data.rows.map(JSON.parse));
     }
@@ -289,4 +346,25 @@ export async function deleteStuckSubmissions(redis, ids) {
   const clean = [...new Set((Array.isArray(ids) ? ids : []).filter(id => typeof id === 'string' && validId(id)))].slice(0, 500);
   if (!clean.length) return 0;
   return Number(await redis(['EVAL', STUCK_SUBMISSIONS, 1, 'digivated:submissions', 'apply', ...clean]));
+}
+
+const SAVE_FOLLOW_UP = `
+local raw = redis.call('GET', KEYS[1])
+if not raw then return -1 end
+local record = cjson.decode(raw)
+if (record.revision or 0) ~= tonumber(ARGV[1]) then return 0 end
+record.revision = tonumber(ARGV[1]) + 1
+record.ownerFollowUp = cjson.decode(ARGV[2])
+redis.call('SET', KEYS[1], cjson.encode(record))
+return record.revision`;
+
+export async function saveOwnerFollowUp(redis, { id, revision, note, open }) {
+  if (!validId(id) || !Number.isSafeInteger(revision) || revision < 0 || typeof open !== 'boolean') {
+    throw new AdminError(400, 'Check the follow-up details.');
+  }
+  const followUp = { note: text(note, 'private owner note', 1500, false), open, updatedAt: new Date().toISOString() };
+  const result = await redis(['EVAL', SAVE_FOLLOW_UP, 1, storageKey('submission', id), revision, JSON.stringify(followUp)]);
+  if (result === -1) throw new AdminError(404, 'This project could not be found.');
+  if (result === 0) throw new AdminError(409, 'This project changed elsewhere. Reopen it before saving.');
+  return { revision: result, followUp };
 }
