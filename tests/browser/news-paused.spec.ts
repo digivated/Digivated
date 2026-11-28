@@ -9,16 +9,25 @@ for(const width of [390,1440])test(`Indie Building fits the News theme and filte
  const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));
  await page.route('**/api/news*',route=>{
   const category=new URL(route.request().url()).searchParams.get('category');
-  return route.fulfill({json:{items:category==='indie-building'?[indie]:[indie,security],indie:[indie],featured:null,next:null,updatedAt:at,pipeline:{status:'ok'},stocks:[]}});
+  return route.fulfill({json:{items:category==='indie-building'?[indie]:[indie,security],indie:[indie],featured:category==='all'?security:null,next:null,updatedAt:at,pipeline:{status:'ok'},stocks:[]}});
  });
  await page.goto('http://127.0.0.1:4321/news');
  const section=page.locator('[data-news-indie]');
+ const latest=page.locator('.news-latest');
+ await expect(page.locator('[data-news-category]').first()).toHaveText('Indie Building');
+ await expect(page.locator('[data-news-category="all"]')).toHaveAttribute('aria-pressed','true');
  await expect(section).toBeVisible();await expect(section).toContainText('Indie building & product discovery');
+ await expect(latest.locator('[data-news-feature]')).toContainText(security.headline);
+ expect((await section.boundingBox())!.y).toBeLessThan((await latest.boundingBox())!.y);
  expect((await section.locator('.news-story-main').boundingBox())!.width).toBeGreaterThan(240);
  await expect(section.locator('.news-story-link')).toHaveAttribute('href',/\/news\/.*dddddddddddddddddddddddd$/);
  await expect(page.locator('[data-news-feed]')).not.toContainText(indie.headline);
  await expect(page.locator('[data-news-updated]')).toContainText('Sources checked');
- await page.locator('[data-news-category="indie-building"]').click();
+ await section.getByRole('link',{name:'Jump to latest'}).click();
+ await expect(latest.getByRole('heading',{name:'Latest',exact:true})).toBeFocused();
+ const browseIndie=width===390?section.getByRole('link',{name:'View all Indie Building stories'}):page.locator('[data-news-category="indie-building"]');
+ await browseIndie.click();
+ await expect(page).toHaveURL(/\?category=indie-building/);
  await expect(section).toBeHidden();await expect(page.locator('[data-news-feed]')).toContainText(indie.headline);
  await expect(page.locator('[data-news-latest-title]')).toHaveText('Indie Building');
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
@@ -38,6 +47,7 @@ for(const width of [320,390,1440])test(`News access, categories and layout at ${
  await expect(page.locator('#news-title')).toBeVisible();
  await expect(page.locator('.news-editorial')).toContainText('Microsoft');
  await expect(page.locator('[data-news-refresh] svg')).toHaveCount(0);
+ expect(await page.locator('.news-filters').evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
  await expect(page.locator('[data-news-page] a[href^="https://www.microsoft.com"]').first()).toHaveAttribute('rel',/noopener/);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  await page.locator('[data-news-category="markets"]').click();

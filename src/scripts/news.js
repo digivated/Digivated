@@ -42,7 +42,7 @@ if(root){
  function featureContents(story){
   const frag=document.createDocumentFragment();
   const head=element('div',null,'news-feature-top');head.append(element('span','Top story','news-feature-label'),element('span',categories[story.category],'news-story-category'));labels(story,head);
-  frag.append(head,headline(story,'h2'));
+  frag.append(head,headline(story,'h3'));
   if(typeof story.summary==='string'&&story.summary.trim())frag.append(element('p',story.summary,'news-summary'));
   const why=whyLine(story);if(why)frag.append(why);
   const foot=element('div',null,'news-feature-foot');foot.append(meta(story));const go=element('span','Read story','news-feature-go');go.setAttribute('aria-hidden','true');go.insertAdjacentHTML('beforeend',cardIconMarkup('arrow'));foot.append(go);frag.append(foot);
@@ -151,7 +151,15 @@ if(root){
  for(const button of root.querySelectorAll('[data-news-category]'))button.addEventListener('click',()=>{if(category===button.dataset.newsCategory)return;category=button.dataset.newsCategory;window.digivatedTrack?.('news_category_select',{news_category:category});change(true);});
  search.addEventListener('input',()=>{query=search.value.trim().slice(0,120);if(query)stock='';change();});
  refresh.addEventListener('click',()=>{clearTimeout(timer);load(true);});more.addEventListener('click',()=>load(false));
- window.addEventListener('popstate',()=>{const u=new URL(location.href);category=Object.hasOwn(categories,u.searchParams.get('category'))?u.searchParams.get('category'):'all';query=(u.searchParams.get('q')||'').slice(0,120);stock=symbolOk(u.searchParams.get('stock'))?u.searchParams.get('stock'):'';search.value=query;controls();clearTimeout(timer);load(true);});
+ window.addEventListener('popstate',()=>{
+  const params=new URLSearchParams(location.search);
+  const requestedCategory=params.get('category'),requestedStock=params.get('stock');
+  const nextCategory=Object.hasOwn(categories,requestedCategory)?requestedCategory:'all';
+  const nextQuery=(params.get('q')||'').slice(0,120),nextStock=symbolOk(requestedStock)?requestedStock:'';
+  if(category===nextCategory&&query===nextQuery&&stock===nextStock)return;
+  category=nextCategory;query=nextQuery;stock=nextStock;
+  search.value=query;controls();clearTimeout(timer);load(true);
+ });
  const poll=setInterval(()=>{if(!document.hidden&&items.length<=20&&!query&&!stock&&!refresh.disabled)load(true);},180000);
  window.addEventListener('pagehide',()=>{controller?.abort();clearTimeout(timer);clearInterval(poll);});
  controls();load(true);
