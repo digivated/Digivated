@@ -4,27 +4,18 @@ import UiIcon from './UiIcon.astro';
 
 <section class="dg-home-hero" aria-labelledby="dg-home-title" data-discovery-hero>
   <div class="launch-welcome">
-    <p class="dg-hero-eyebrow">Built independently. Discovered together.</p>
-    <h1 id="dg-home-title">Good ideas deserve a launch.</h1>
-    <p class="board-introduction">Find useful products from independent makers. Share feedback, discover something new, or launch your own for free.</p>
+    <h1 id="dg-home-title">Discover indie products.</h1>
+    <p class="board-introduction">Browse new products from independent makers. Submit yours and add the Digivated badge to your site to launch free on Monday.</p>
     <div class="dg-hero-actions">
       <form class="dg-launch-search" action="/discover" method="get" role="search" aria-label="Find a product" data-launch-search>
         <UiIcon name="search" size={18}/>
         <label class="sr-only" for="dg-launch-search">Search products or makers</label>
-        <input type="search" id="dg-launch-search" name="q" placeholder="Search launches" maxlength="120" autocomplete="off" enterkeyhint="search"/>
+        <input type="search" id="dg-launch-search" name="q" placeholder="Search" maxlength="120" autocomplete="off" enterkeyhint="search"/>
         <button type="button" data-clear-launch-search aria-label="Clear launch search" hidden><UiIcon name="close" size={16}/></button>
         <button type="submit" aria-label="Search products"><UiIcon name="arrow" size={16}/></button>
       </form>
       <a class="dg-btn dg-btn-primary" href="/new-launch">New Launch <UiIcon name="arrow" size={15}/></a>
     </div>
-    <ol class="dg-launch-path" aria-label="How free launches work"><li><span>01</span> Submit your product</li><li><span>02</span> Add our badge to your site</li><li><span>03</span> Launch free on Monday</li></ol>
     <p class="dg-launch-search-status" data-launch-search-status role="status" hidden></p>
   </div>
 </section>
-
-<script>
-  import { foldText } from '../scripts/fold-text.js';
-  // Keep the introductory fold on the headline; the explanation stays still and readable.
-  foldText(document.getElementById('dg-home-title'));
-
-</script>

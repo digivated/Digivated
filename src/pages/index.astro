@@ -2,8 +2,6 @@
 import Platform from '../layouts/Platform.astro';
 import DiscoveryHero from '../components/DiscoveryHero.astro';
 import LaunchBoard from '../components/LaunchBoard.astro';
-import ActivityMark from '../components/ActivityMark.astro';
-import UiIcon from '../components/UiIcon.astro';
 import '../styles/project-wall.css';
 import '../styles/home-hero.css';
 import '../styles/launch-canvas.css';
@@ -11,13 +9,12 @@ import '../styles/home-pulse.css';
 ---
 <Platform title="Indie Products and Weekly Launches" description="Find useful products from independent makers. Browse weekly launches, share feedback and launch your own product for free.">
   <DiscoveryHero/>
-  <section class="dg-hero-panel" aria-labelledby="launch-pulse-title">
-    <header class="dg-pulse-heading"><h2 id="launch-pulse-title"><span class="dg-pulse-light" aria-hidden="true"></span>The launch pulse</h2><span>A little momentum, every day.</span></header>
+  <section class="dg-hero-panel" aria-label="Launch schedule and site activity">
     <dl class="dg-hero-stats">
-      <div class="dg-hero-stat is-countdown"><dt>Next free launch</dt><dd><span data-countdown-fallback>Mondays, 9 AM ET</span><time id="queue-countdown" role="timer" aria-live="off" hidden></time></dd><span class="dg-stat-note">Mondays · 9 AM Eastern</span><span class="dg-week-bar" data-week-bar aria-hidden="true"></span></div>
-      <div class="dg-hero-stat"><dt><UiIcon name="layers" size={13}/>Products</dt><dd><span data-stat-products data-home-metric role="img" aria-label="Products loading">—</span></dd><span class="dg-stat-note">Independent creations</span></div>
-      <div class="dg-hero-stat"><dt>Browsing now<ActivityMark kind="orbit"/></dt><dd><span data-site-online data-home-metric role="img" aria-label="Browsing count loading">—</span></dd><span class="dg-stat-note">Here at this moment</span></div>
-      <div class="dg-hero-stat"><dt>Site visits<ActivityMark kind="ribbon"/></dt><dd><span data-site-visits data-home-metric role="img" aria-label="Site visits loading">—</span></dd><span class="dg-stat-note">All-time visits</span></div>
+      <div class="dg-hero-stat is-countdown"><dt>Next free launch</dt><dd><span data-countdown-fallback>Mondays, 9 AM ET</span><time id="queue-countdown" role="timer" aria-live="off" hidden></time></dd></div>
+      <div class="dg-hero-stat"><dt>Products</dt><dd><span data-stat-products data-home-metric role="img" aria-label="Products loading">—</span></dd></div>
+      <div class="dg-hero-stat"><dt>Browsing now</dt><dd><span data-site-online data-home-metric role="img" aria-label="Browsing count loading">—</span></dd></div>
+      <div class="dg-hero-stat"><dt>Site visits</dt><dd><span data-site-visits data-home-metric role="img" aria-label="Site visits loading">—</span></dd></div>
     </dl>
   </section>
   <div class="dg-home">
@@ -31,7 +28,6 @@ import '../styles/home-pulse.css';
   import '../scripts/home-metrics.js';
 
   const countdown = document.querySelector<HTMLTimeElement>('#queue-countdown');
-  const weekBar = document.querySelector<HTMLElement>('[data-week-bar]');
   const fallback = document.querySelector<HTMLElement>('[data-countdown-fallback]');
   let timer: ReturnType<typeof setTimeout>;
   let target = 0;
@@ -54,10 +50,6 @@ import '../styles/home-pulse.css';
     const hours = Math.floor(minutes / 60) % 24;
     counter ??= rollingCounter(countdown);
     counter.set(`${days}d ${String(hours).padStart(2, '0')}h ${String(minutes % 60).padStart(2, '0')}m`);
-    if (weekBar) {
-      const percent = (1 - remaining / (7 * 86_400_000)) * 100;
-      weekBar.style.setProperty('--launch-progress', String(Math.max(0, Math.min(100, percent))) + '%');
-    }
     timer = setTimeout(updateCountdown, remaining % 60_000 || 60_000);
   }
 
