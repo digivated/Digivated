@@ -95,12 +95,12 @@ test('legacy badge holds protect exceptions and restore the original listing onl
     await assert.rejects(holdLegacyProjectForBadge(redis,{...options,revision:1}),/changed/);
     assert.equal((await holdLegacyProjectForBadge(redis,{...options,readSite:async()=>{throw Error('timeout')}})).status,'inconclusive');
     assert.equal((await holdLegacyProjectForBadge(redis,{...options,readSite:async()=>({html:badgeSnippet(older.id)})})).status,'badge-found');
-    const held = await holdLegacyProjectForBadge(redis,{...options,readSite:async()=>({html:'<p>No badge</p>'})});
+    const held = await holdLegacyProjectForBadge(redis,{...options,readSite:async(_url,config)=>{assert.equal(config.maxBytes,2_000_000);return {html:'<p>No badge</p>'};}});
     assert.equal(held.status,'held');
     assert.equal(await redis(['GET',publicKey]),null);
     assert.equal(await redis(['GET','digivated:card:likes:project:'+older.id]),'5');
     const owner = { id:'verified-owner', email:older.email, mailboxVerified:true };
-    const readSite = async()=>({html:badgeSnippet(older.id)});
+    const readSite = async(_url,config)=>{assert.equal(config.maxBytes,2_000_000);return {html:badgeSnippet(older.id)};};
     await assert.rejects(verifyProjectBadge(redis,{...owner,mailboxVerified:false},older.id,readSite),/not awaiting/);
     await assert.rejects(verifyProjectBadge(redis,{...owner,email:'other@example.com'},older.id,readSite),/not awaiting/);
     const result = await verifyProjectBadge(redis,owner,older.id,readSite);
