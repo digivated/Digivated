@@ -43,7 +43,7 @@ test('homepage stats fit at narrow sizes and between the desktop sidebars', asyn
       const layout = await stats.evaluate((grid, values) => {
         const selectors = ['[data-stat-products]', '[data-site-online]', '[data-site-visits]'];
         const counters = selectors.map(selector => grid.querySelector(selector)!);
-        counters.forEach((counter, i) => { counter.textContent = values[i]; });
+        counters.forEach((counter, i) => { counter.dispatchEvent(new CustomEvent('digivated:metric',{detail:values[i],cancelable:true})); });
         const bounds = grid.getBoundingClientRect();
         return counters.map(counter => {
           const stat = counter.closest('.dg-hero-stat')!;
@@ -57,7 +57,8 @@ test('homepage stats fit at narrow sizes and between the desktop sidebars', asyn
           if (meter) {
             const mark = meter.getBoundingClientRect();
             text.push(mark);
-            if (counter.getBoundingClientRect().right > mark.left + 1) return { aligned: false, fits: false, row: 0, valueTop: 0 };
+            const label = stat.querySelector('dt')!.getBoundingClientRect();
+            if (mark.top < label.top - 1 || mark.bottom > label.bottom + 1) return { aligned: false, fits: false, row: 0, valueTop: 0 };
           }
           return {
             aligned: cell.left >= bounds.left - 1 && cell.right <= bounds.right + 1,

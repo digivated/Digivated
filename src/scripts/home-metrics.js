@@ -6,6 +6,7 @@ for (const node of document.querySelectorAll('[data-home-metric]')) {
   let counter;
   const show = value => {
     const text = String(value);
+    node.dataset.metricSize = text.replace(/\D/g, '').length > 6 ? 'compact' : 'regular';
     node.setAttribute('aria-label', text === '—' ? 'Currently unavailable' : text);
     if (!/^\d[\d,]*$/.test(text)) {
       counter = undefined;

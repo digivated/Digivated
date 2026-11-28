@@ -47,3 +47,6 @@
     #digivated-root .home-refresh .dg-hero-stat.is-countdown dd { font-size:clamp(18px,5.5vw,24px)!important; }
   }
 }
+@layer clean-first {
+  #digivated-root .home-refresh [data-home-metric][data-metric-size="compact"] { font-size:.82em!important; }
+}
