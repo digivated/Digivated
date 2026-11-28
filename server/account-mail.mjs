@@ -55,7 +55,20 @@ export function projectUpdate(previous, record) {
   const feedbackChanged = (previous.reviewFeedback || '') !== (record.reviewFeedback || '');
   if (!statusChanged && !feedbackChanged) return null;
   const make = statusChanged ? (updates[record.status] || updates.pending) : updates.feedback;
-  const { subject, ...content } = make(record);
+  const { subject, ...content } = record.badgeHold && statusChanged && record.status === 'pending' ? {
+    subject: 'Add your badge to restore your Digivated listing',
+    label: 'DIGIVATED / LISTING', title: 'Your listing is paused.',
+    paragraphs: [
+      `${record.name || 'Your project'} is off the public board because we couldn’t find its Digivated badge. Your project details and votes are saved.`,
+      'Open Your Projects, copy the badge to the listed page on your website, publish your site, then choose Check my website to verify and restore your listing.',
+    ],
+    cta: { label: 'Open Your Projects', href: `${ACCOUNT}#project-${encodeURIComponent(record.id)}` },
+  } : previous.badgeHold && statusChanged && ['approved','featured'].includes(record.status) ? {
+    subject: 'Your Digivated listing is back online',
+    label: 'DIGIVATED / LISTING', title: 'Badge verified.',
+    paragraphs: [`${record.name || 'Your project'} is back on Digivated with its original listing and votes.`, 'Keep the badge published on your project website.'],
+    cta: { label: 'View your listing', href: listing(record) },
+  } : make(record);
   return { to: record.email, subject, ...renderEmail({ ...content, preheader: content.paragraphs[0], footer }), idempotencyKey: `digivated-project-${record.id}-r${record.revision}` };
 }
 

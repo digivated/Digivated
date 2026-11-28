@@ -14,7 +14,7 @@ import { listPendingComments, moderateComment } from './card-interactions.mjs';
 import { listAccounts, setAccountBan } from './admin-accounts.mjs';
 import { notifyProjectApproval } from './notifications.mjs';
 import { sendProjectUpdate } from './account-mail.mjs';
-import { checkPendingBadges, checkOwnerProjectBadge } from './launch-queue.mjs';
+import { checkPendingBadges, checkOwnerProjectBadge, holdLegacyProjectForBadge } from './launch-queue.mjs';
 const LIMIT = `local n=redis.call('INCR',KEYS[1]); if n==1 then redis.call('EXPIRE',KEYS[1],900) end; return n`;
 export function makeAdminHandler(deps = {}) {
   return async (req, res) => {
@@ -62,6 +62,14 @@ export function makeAdminHandler(deps = {}) {
         // Owner recovery uses the same website validation and atomic queue save
         // as the automatic checker; never trust a supplied verification flag.
         if (body.action === 'save-follow-up') return send(200, await saveOwnerFollowUp(redis, body));
+        if (body.action === 'hold-for-badge') {
+          const result = await holdLegacyProjectForBadge(redis, { id: body.id, revision: body.revision, readSite: deps.readSite });
+          if (result.status !== 'held') return send(200, { status: result.status });
+          let notification = 'failed';
+          try { notification = await (deps.notifyProjectUpdate || sendProjectUpdate)(result.previous, result.record, env, deps.fetcher || fetch, deps.accountClient); }
+          catch { /* The hold is saved even if the notification fails. */ }
+          return send(200, { status: result.status, notification });
+        }
         if (body.action === 'check-project-badge') return send(200, await checkOwnerProjectBadge(redis, body.id, deps.readSite));
         if (body.action === 'check-badges') return send(200, await checkPendingBadges(redis, { silent: true, ...(deps.readSite ? { readSite: deps.readSite } : {}) }));
         if (body.action === 'moderate-comment') {
