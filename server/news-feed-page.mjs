@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { makeNewsHandler } from './news-handler.mjs';
-import { NEWS_CATEGORIES, escapeHtml, newsStoryPath } from '../src/lib/news-story.mjs';
+import { NEWS_CATEGORIES, NEWS_CATEGORY_ICONS, escapeHtml, newsStoryPath } from '../src/lib/news-story.mjs';
+import { cardIconMarkup } from '../src/lib/card-icons.mjs';
 import { renderNewsFeed } from '../src/lib/news-editorial.mjs';
 
 const ORIGIN = 'https://digivated.com';
@@ -21,8 +22,9 @@ async function readJson(handler, url) {
 
 function storyHtml(story) {
   const category = NEWS_CATEGORIES[story.category] || 'News';
+  const icon = cardIconMarkup(NEWS_CATEGORY_ICONS[story.category] || 'layers');
   const summary = String(story.summary || '').trim();
-  return `<article class="news-story" data-news-cat="${escapeHtml(story.category)}"><div class="news-story-main"><div class="news-story-head"><span class="news-story-category">${escapeHtml(category)}</span></div><h3><a class="news-story-link" href="${escapeHtml(newsStoryPath(story))}">${escapeHtml(story.headline)}</a></h3>${summary ? `<p class="news-summary">${escapeHtml(summary)}</p>` : ''}<p class="news-story-meta">${escapeHtml(story.sourceName || '')}</p></div></article>`;
+  return `<article class="news-story" data-news-cat="${escapeHtml(story.category)}"><span class="news-story-icon" aria-hidden="true">${icon}</span><div class="news-story-main"><div class="news-story-head"><span class="news-story-category">${escapeHtml(category)}</span></div><h3><a class="news-story-link" href="${escapeHtml(newsStoryPath(story))}">${escapeHtml(story.headline)}</a></h3>${summary ? `<p class="news-summary">${escapeHtml(summary)}</p>` : ''}<p class="news-story-meta">${escapeHtml(story.sourceName || '')}</p></div><span class="news-story-go" aria-hidden="true">${cardIconMarkup('arrow')}</span></article>`;
 }
 
 export function renderNewsIndex(template, { items = [], featured = null, indie = [], category = 'all', boot = null } = {}) {
