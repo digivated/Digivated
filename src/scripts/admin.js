@@ -334,6 +334,12 @@ function renderEditor(record) {
         finally { state.busy = false; check.disabled = false; }
       });
       summaryCopy.append(check, element('p', 'A verified badge confirms the date. If the date has passed, the launch can go live immediately.', 'quiet'));
+      if (!record.promotion && freeLaunchTime(record) > Date.now()) {
+        const queue = element('button', 'Approve for scheduled launch', 'button');
+        queue.type = 'submit';
+        queue.value = 'queue-free';
+        summaryCopy.append(queue, element('p', 'Locks the scheduled date with owner approval. The project stays private until launch.', 'quiet'));
+      }
     }
     const projectLink=element('a','Open project ↗','button');projectLink.href=record.url;projectLink.target='_blank';projectLink.rel='noopener noreferrer';summaryCopy.append(projectLink);
     if(record.status==='pending'&&!record.promotion?.requested&&record.launch?.kind!=='free'){const approve=element('button','Approve & publish','button primary');approve.type='submit';approve.value='approved';summaryCopy.append(approve);summaryCopy.append(element('p','Publishes this project in Discover. Review its image, link, and description first.','quiet'));}
@@ -423,12 +429,17 @@ window.addEventListener('beforeunload',event=>{if(state.dirty||state.followUpDir
 $('owner-editor-form').addEventListener('submit',async event=>{
   event.preventDefault();if(state.busy)return;
   if (state.followUpDirty) return message('Save your private follow-up before saving project edits.', true);
-  if((event.submitter?.value==='approved' || $('edit-status')?.value==='approved') && state.record?.status==='pending' && state.record.launch?.kind==='free' && !confirm('Publish this free launch now instead of using the badge and scheduled date?'))return;
+  const queueFree = event.submitter?.value === 'queue-free';
+  if (queueFree && state.dirty) return message('Save your changes before approving the scheduled launch.', true);
+  if(!queueFree && (event.submitter?.value==='approved' || $('edit-status')?.value==='approved') && state.record?.status==='pending' && state.record.launch?.kind==='free' && !confirm('Publish this free launch now instead of using the badge and scheduled date?'))return;
   state.busy=true;const buttons=[...$('owner-editor-form').querySelectorAll('button[type=submit]')];buttons.forEach(b=>b.disabled=true);message('Saving…',true);
   try{
     const formData=new FormData(event.currentTarget);const record=Object.fromEntries([...formData].filter(([name])=>name!=='upload'));
     record.id=isProject()?state.record.id:record.id;record.revision=state.record.revision||0;record.pick=formData.get('pick')==='on';record.removeImage=formData.get('removeImage')==='on';
-    if(event.submitter?.value?.startsWith('page-'))record.pageAction=event.submitter.value.slice(5);
+    if (queueFree) {
+      record.status = 'pending';
+      record.approveFreeLaunch = true;
+    } else if(event.submitter?.value?.startsWith('page-'))record.pageAction=event.submitter.value.slice(5);
     else if(event.submitter?.value&&event.submitter.value!=='save')record.status=event.submitter.value;
     if(isProject()){
       if($('owner-editor-form').elements.namedItem('promotionVerified')) record.promotionVerified=formData.get('promotionVerified')==='on';
@@ -442,7 +453,7 @@ $('owner-editor-form').addEventListener('submit',async event=>{
     }
     const file=formData.get('upload');if(file?.size){if(file.size>500*1024||!['image/jpeg','image/png','image/webp'].includes(file.type))throw new Error('Use a JPG, PNG, or WebP image up to 500 KB.');record.image=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(new Error('Could not read image.'));reader.readAsDataURL(file);});}
     const data=await api('',{action:'save',kind:recordKind(state.kind),record});renderEditor(data.record);state.dirty=false;
-    const savedMessage=record.pageAction ? (data.record.pagePublished?'Saved. Launch page is published.':'Saved. Launch page is private.') : ['approved','featured','published'].includes(data.record.status)?'Saved. This item is now public.':'Saved. This item is not public.';
+    const savedMessage=queueFree ? 'Owner approved. Launch date locked.' : record.pageAction ? (data.record.pagePublished?'Saved. Launch page is published.':'Saved. Launch page is private.') : ['approved','featured','published'].includes(data.record.status)?'Saved. This item is now public.':'Saved. This item is not public.';
     const emailMessage=data.notification==='sent'?' The creator was emailed.':data.notification==='unavailable'?' Email notifications are not configured yet.':data.notification==='failed'?' The creator email could not be sent. The project was saved.':'';
     message(savedMessage+emailMessage,true);await Promise.all([load(), refreshOverview()]);
   }catch(error){message(errorText(error),true);if(!state.csrf)message(errorText(error));}
