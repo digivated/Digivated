@@ -145,7 +145,7 @@
   .dg-workspace a.navigation-launch { background:#171717 !important; color:#fff !important; }
   .dg-workspace .navigation-tree a[aria-current="page"]:focus-visible,
   .dg-workspace a.navigation-launch:focus-visible { outline-color:#fff !important; }
-  .dg-workspace a.navigation-launch { flex:none; margin-top:auto !important; justify-content:center; }
+  .dg-workspace a.navigation-launch { flex:none; margin-top:0 !important; justify-content:center; }
   @media (min-width:1120px) {
     .dg-workspace .dg-rail-navigation { display:flex !important; flex:1; flex-direction:column; gap:16px; padding-bottom:12px; }
   }
