@@ -54,12 +54,11 @@ function filters() {
   statusOptions[state.kind].filter(status => state.kind !== 'submission' || status !== 'archived').forEach(status => select.add(new Option(status[0].toUpperCase()+status.slice(1),status)));
   $('owner-create').hidden = isProject() || state.kind === 'comments' || state.kind === 'threads' || state.kind === 'carousel' || state.kind === 'accounts';
   $('owner-create').textContent = state.kind === 'resource' ? 'New article' : 'New product';
-  $('owner-protected').hidden = state.kind !== 'product';
   $('owner-search-note').hidden = state.kind !== 'accounts';
   $('owner-search-label').textContent = state.kind === 'accounts' ? 'Search loaded accounts' : searchableKinds.includes(state.kind) ? 'Search all ' + labels[state.kind].toLowerCase() : 'Search loaded items';
   $('owner-search').placeholder = state.kind === 'accounts' ? 'Email or account ID' : 'Name, title, or creator';
   $('owner-content-title').textContent=labels[state.kind];
-  $('owner-content-description').textContent={submission:'Free launches go live on their date once the badge is verified. Open a project to feature, archive, or fix a stuck one.',archive:'Review archived listings and older projects paused for badge verification.',resource:'Write and manage articles. Drafts stay private until published.',product:'Manage existing products and preserve purchase access.',threads:'Remove, restore or pin forum threads. Comments inside threads are moderated under Comments.',comments:'Review comments and feedback with their publication permissions.',carousel:'Read every slide and reference. Owner access includes the full member carousels.',accounts:'Find accounts and manage sign-in access.'}[state.kind];
+  $('owner-content-description').textContent={submission:'Free launches go live on their date once the badge is verified. Open a project to feature, archive, or fix a stuck one.',archive:'Review archived listings and older projects paused for badge verification.',resource:'Write and manage articles. Drafts stay private until published.',product:'Manage product listings and drafts.',threads:'Remove, restore or pin forum threads. Comments inside threads are moderated under Comments.',comments:'Review comments and feedback with their publication permissions.',carousel:'Read every slide and reference. Owner access includes the full member carousels.',accounts:'Find accounts and manage sign-in access.'}[state.kind];
 }
 function panel(name){
  state.panel=name;

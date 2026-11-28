@@ -20,8 +20,7 @@ export function makeSavedItemHandler(deps={}){
     if(!item||item.slug!==id||typeof item.title!=='string'||typeof item.summary!=='string'||!Array.isArray(item.slides)||item.slides.length<MIN_SLIDES)return send(404,{error:'Not found.'});
     return send(200,{item:{id,title:item.title,description:item.summary,url:`/carousels/${encodeURIComponent(id)}`}});
    }
-   if(type==='resource'&&id==='builtin-ui-ux-prompt-packet')return send(200,{item:{id,title:'UI/UX Prompt Packet',description:'75 practical prompts, workflows, and checklists.',url:'/ui-ux-prompt-packet'}});
-   if(type==='resource'&&!resourceArticlesVisible)return send(404,{error:'Not found.'});
+   if(type==='resource'&&(!resourceArticlesVisible||id==='builtin-ui-ux-prompt-packet'))return send(404,{error:'Not found.'});
    const staticResource=type==='resource'?resources.find(r=>r.slug===id&&r.status==='published'):null;
    if(staticResource)return send(200,{item:{id,title:staticResource.title,description:staticResource.description,url:`/resources/${staticResource.slug}`}});
    const env=deps.env||process.env;if(!deps.redis&&!env.SUBMISSIONS_REDIS_REST_URL)return send(404,{error:'Not found.'});

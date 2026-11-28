@@ -13,12 +13,10 @@ test('every published guide belongs to one complete, nonduplicated learning sequ
 test('next-guide links finish each path without cycles or leaving that path',()=>{
  for(const path of learningPaths){let slug=path.slugs[0];const seen=[];while(slug){assert.ok(!seen.includes(slug));seen.push(slug);slug=resourcePathInfo(resources.find(r=>r.slug===slug)).next;}assert.deepEqual(seen,path.slugs);}
 });
-test('additional API guides retain category filtering and optional toolkit follows the free guides',()=>{
+test('additional API guides retain category filtering',()=>{
  const extra={id:'extra',url:'https://example.com/guide',category:'Markets & Investing'};
  assert.equal(resourcePathInfo(extra).path.id,'markets');assert.equal(resourcePathInfo(extra).step,null);
  assert.equal(resourcePathInfo({id:'unknown',category:'Other'}).path,undefined);
- const paid=resourcePathInfo({id:'builtin-ui-ux-prompt-packet',category:'Design & UX',packet:true});
- assert.ok(resources.every(r=>resourcePathInfo(r).order<paid.order));
  assert.equal(resourcePathInfo({url:'/resources/tech-career-starter-linkbook?from=saved',category:'Technology & AI'}).path.id,'it-skills');
 });
 test('beginner search terms find career and game guides without changing their titles',()=>{

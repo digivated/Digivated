@@ -87,6 +87,12 @@
     text-align: center;
   }
 
+  .shop .shop-cta .dg-glass-action-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
   #digivated-root .shop .shop-free .shop-cta {
     color: var(--fl-ink) !important;
   }
@@ -103,27 +109,6 @@
   .shop .shop-spot.is-paused .shop-price {
     opacity: .55;
   }
-}
-
-@layer flow {
-html#digivated-root[data-ascii] body .shop{display:grid;gap:var(--editorial-space);width:100%;margin:0 auto!important;padding:0 0 64px!important}
-
-/* Verify + FAQ */
-html#digivated-root[data-ascii] body .membership-access{display:grid;grid-template-columns:1fr 1fr;gap:32px;padding:28px 0 0!important;border-top:1px dashed #2a2a2a!important;scroll-margin-top:90px}
-html#digivated-root[data-ascii] body .membership-access h2,html#digivated-root[data-ascii] body .membership-faq h2{margin:4px 0 8px!important;font-size:22px!important;letter-spacing:-.025em!important}
-html#digivated-root[data-ascii] body .membership-access p{font-size:13px!important;line-height:1.7!important}
-html#digivated-root[data-ascii] body .membership-access .carousel-access{display:grid;gap:12px;padding:20px!important;border:1px solid #232323!important;border-radius:6px!important;background:#0d0d0d!important}
-html#digivated-root[data-ascii] body .membership-access label{display:block;font-size:13px!important}
-html#digivated-root[data-ascii] body .membership-access input{width:100%;box-sizing:border-box;margin-top:7px!important}
-html#digivated-root[data-ascii] body .membership-access form p{margin:0!important}
-html#digivated-root[data-ascii] body .membership-faq details{padding:16px 0!important;border-bottom:1px dashed #2a2a2a!important;scroll-margin-top:90px}
-html#digivated-root[data-ascii] body .membership-faq summary{cursor:pointer;font-size:14px!important;font-weight:500!important}
-html#digivated-root[data-ascii] body .membership-faq p{max-width:70ch;margin:10px 0 0!important;font-size:13.5px!important;line-height:1.7!important;color:#b9b9b9!important}
-
-@media (max-width:760px){
- html#digivated-root[data-ascii] body .membership-access{grid-template-columns:minmax(0,1fr)}
- html#digivated-root[data-ascii] body .membership-access{gap:14px}
-}
 }
 
 /* Plans cards: refined depth, a featured Pro card and soft motion. Colors and spacing stay minimal.
@@ -173,22 +158,6 @@ html#digivated-root[data-ascii] body .membership-faq p{max-width:70ch;margin:10p
   #digivated-root .shop .membership-offer .shop-list { border-top-color: rgba(255, 255, 255, .12) !important; }
   #digivated-root .shop .membership-offer .shop-list li { color: #e4e4e7 !important; }
 
-  /* Best value tag */
-  #digivated-root .shop .shop-badge {
-    position: absolute;
-    top: 16px;
-    right: 16px;
-    padding: 4px 10px;
-    border: 1px solid rgba(255, 255, 255, .22) !important;
-    border-radius: 999px;
-    background: rgba(255, 255, 255, .1) !important;
-    color: #ffffff !important;
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: .02em;
-    line-height: 1.4;
-  }
-
   /* Checkmarks: a small filled circle instead of a bare tick. */
   #digivated-root .shop .shop-list li { padding-inline-start: 26px !important; }
   #digivated-root .shop .shop-list li::before {
@@ -223,4 +192,56 @@ html#digivated-root[data-ascii] body .membership-faq p{max-width:70ch;margin:10p
     #digivated-root .shop .shop-card { transition: none; }
     #digivated-root .shop .shop-card:hover { transform: none; }
   }
+}
+@layer clean-first {
+  .shop .shop-details {
+    max-width: 42rem;
+    margin: clamp(26px, 5vw, 48px) 0 0;
+  }
+
+  .shop .shop-details p {
+    color: var(--fl-muted) !important;
+    font-size: 14px;
+    line-height: 1.55;
+  }
+
+  .shop .shop-details > p { margin: 0 0 14px; }
+
+  .shop .shop-details details {
+    border-top: 1px solid var(--fl-line) !important;
+  }
+
+  .shop .shop-details details:last-child {
+    border-bottom: 1px solid var(--fl-line) !important;
+  }
+
+  .shop .shop-details summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    min-height: 44px;
+    cursor: pointer;
+    color: var(--fl-ink) !important;
+    list-style: none;
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .shop .shop-details summary::-webkit-details-marker { display: none; }
+
+  .shop .shop-details summary::after {
+    content: '';
+    width: 7px;
+    height: 7px;
+    margin-inline-end: 3px;
+    border: solid currentColor !important;
+    border-width: 0 1.5px 1.5px 0 !important;
+    transform: rotate(45deg);
+  }
+
+  .shop .shop-details summary:focus-visible { outline-color: var(--fl-ink) !important; }
+
+  .shop .shop-details details[open] summary::after { transform: rotate(225deg); }
+  .shop .shop-details details p { margin: 0 0 14px; }
 }

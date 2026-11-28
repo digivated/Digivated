@@ -3,7 +3,6 @@ import resources from '../data/resources.json';
 import { resourcePathInfo } from '../data/learning-paths.mjs';
 import UiIcon from './UiIcon.astro';
 const index = resources.filter(r => r.status === 'published').map(r => ({type:'resource',title:r.title,description:r.description,category:r.category,keywords:resourcePathInfo(r).keywords,href:`/resources/read?slug=${encodeURIComponent(r.slug)}`}));
-index.unshift({type:'resource',title:'UI/UX Prompt Packet',description:'75 practical prompts, workflows, and checklists.',category:'Design & UX',href:'/ui-ux-prompt-packet'});
 const pages = [
   ['/discover','Projects','Discover independent projects and their builders.','directory explore builders'],
   ['/news','News','Verified reporting on AI, technology, markets and security.','breaking latest AI tech markets security news'],

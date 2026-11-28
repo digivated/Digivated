@@ -160,5 +160,5 @@ test('the Plans page offers Starter and Pro through Stripe and never links to Gu
   assert.match(page, /data-checkout-plan="starter"/);
   assert.match(page, /data-checkout-plan="member"/);
   assert.doesNotMatch(page, /gumroad|founding-access|member-status/i);
-  assert.match(page, /previous purchase/i);
+  assert.doesNotMatch(page, /previous purchase|license key|prompt packet/i);
 });

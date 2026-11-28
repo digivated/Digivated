@@ -20,7 +20,7 @@ test('withdrawn articles and images cannot be retrieved through public or saved 
   assert.equal((await get(saved,'/api/saved-item?type=resource&id=make-sense-of-new-tech')).status,404);
   assert.equal((await get(saved,'/api/saved-item?type=resource&id=dashboard-article')).status,404);
   const packet=await get(saved,'/api/saved-item?type=resource&id=builtin-ui-ux-prompt-packet');
-  assert.equal(packet.status,200);assert.equal(packet.body.item.url,'/ui-ux-prompt-packet');
+  assert.equal(packet.status,404);
   assert.equal(reads,0);
 });
 test('all original articles remain archived outside the active catalog',()=>{
