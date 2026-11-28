@@ -8,6 +8,33 @@ const labels = {
   creator_reply_publish: 'Creator replies',
 };
 let csrf = '';
+let report;
+let reportDays = 28;
+let detailRequest = 0;
+let sourceLimit = 8;
+let sourceButton;
+
+const dateLabel = value => new Date(value + 'T12:00:00Z').toLocaleDateString(undefined, {
+  month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC',
+});
+const signed = new Intl.NumberFormat(undefined, { signDisplay: 'always' });
+const percent = new Intl.NumberFormat(undefined, { style: 'percent', signDisplay: 'always', maximumFractionDigits: 1 });
+
+function changeLabel(value, previous) {
+  const node = document.createElement('small');
+  node.className = 'analytics-change';
+  if (previous == null) {
+    node.textContent = 'Comparison unavailable';
+    return node;
+  }
+  const delta = value - previous;
+  node.dataset.direction = delta > 0 ? 'up' : delta < 0 ? 'down' : 'flat';
+  node.textContent = delta === 0 ? 'No change' : previous === 0 ? `${signed.format(delta)} · New` :
+    `${signed.format(delta)} (${percent.format(delta / previous)})`;
+  node.title = `${format(previous)} in the previous period`;
+  return node;
+}
+
 
 async function request(path = '') {
   const response = await fetch('/api/admin' + path, { credentials: 'same-origin', cache: 'no-store', signal: AbortSignal.timeout(20000) });
@@ -15,28 +42,91 @@ async function request(path = '') {
   if (!response.ok) throw new Error(data.error || 'Analytics could not be loaded.');
   return data;
 }
-function row(label, value) {
+function row(label, value, previous, onSelect, share) {
   const item = document.createElement('div'); item.className = 'analytics-row';
-  const name = document.createElement('span'); name.textContent = label;
+  const name = document.createElement(onSelect ? 'button' : 'span');
+  name.textContent = label;
+  if (onSelect) {
+    name.type = 'button';
+    name.className = 'analytics-source-link';
+    name.addEventListener('click', () => onSelect(name));
+  }
   const number = document.createElement('strong'); number.textContent = format(value);
-  item.append(name, number); return item;
+  const values = document.createElement('div');
+  values.className = 'analytics-row-values';
+  values.append(number);
+  if (previous !== undefined) values.append(changeLabel(value, previous));
+  item.append(name, values);
+  if (Number.isFinite(share)) {
+    const bar = document.createElement('div');
+    bar.className = 'analytics-source-share';
+    bar.style.setProperty('--share', Math.max(0, Math.min(100, share)) + '%');
+    bar.setAttribute('aria-label', `${share.toFixed(1)}% of sessions`);
+    bar.title = bar.getAttribute('aria-label');
+    item.append(bar);
+  }
+  return item;
 }
 function list(id, items, key, value, empty) {
   const container = $(id); container.replaceChildren();
   if (!items.length) { const note = document.createElement('p'); note.className = 'analytics-empty'; note.textContent = empty; container.append(note); return; }
-  for (const item of items) container.append(row(item[key], item[value]));
+  for (const item of items) container.append(row(item[key], item[value], item.previous));
 }
+function renderSources() {
+  const items = [...(report?.sources || [])];
+  if ($('analytics-source-order').value === 'change') {
+    const movement = item => item.previous == null ? -1 : Math.abs(item.sessions - item.previous);
+    items.sort((a, b) => movement(b) - movement(a));
+  }
+  const container = $('analytics-sources');
+  if (!items.length) list('analytics-sources', [], '', '', 'No traffic-source data in this period.');
+  else container.replaceChildren(...items.slice(0, sourceLimit).map(item => row(
+    item.label, item.sessions, item.previous, button => openSource(item.label, button),
+    report.totals.sessions ? 100 * item.sessions / report.totals.sessions : 0,
+  )));
+  $('analytics-more-sources').hidden = sourceLimit >= items.length;
+}
+
+function closeSource(restoreFocus = false) {
+  detailRequest++;
+  $('analytics-source-detail').hidden = true;
+  if (restoreFocus) sourceButton?.focus();
+}
+
+async function openSource(source, button) {
+  const current = ++detailRequest;
+  sourceButton = button;
+  $('analytics-source-detail').hidden = false;
+  $('analytics-source-title').textContent = source;
+  $('analytics-source-title').focus();
+  $('analytics-source-status').textContent = 'Loading source details…';
+  $('analytics-landing-pages').replaceChildren();
+  $('analytics-source-events').replaceChildren();
+  try {
+    const data = await request('?action=analytics&' + new URLSearchParams({ days: reportDays, source }));
+    if (current !== detailRequest) return;
+    if (data.status !== 'ready') throw new Error('Source details are temporarily unavailable.');
+    list('analytics-landing-pages', data.landingPages, 'path', 'sessions', 'No landing pages recorded for this source.');
+    list('analytics-source-events', data.actions.map(item => ({...item, label: labels[item.name]})), 'label', 'count', 'No tracked actions recorded for this source.');
+    $('analytics-source-status').textContent = '';
+  } catch (error) {
+    if (current === detailRequest) $('analytics-source-status').textContent = error.message;
+  }
+}
+
 function render(data) {
   const actions = data.actions || [];
   const metrics = $('analytics-metrics'); metrics.replaceChildren();
-  for (const [name, value] of [
-    ['Active users', data.totals.activeUsers], ['Sessions', data.totals.sessions],
-    ['Page views', data.totals.pageViews], ['Tracked actions', actions.reduce((sum, item) => sum + item.count, 0)],
+  for (const [name, value, previous] of [
+    ['Active users', data.totals.activeUsers, data.previousTotals?.activeUsers ?? null], ['Sessions', data.totals.sessions, data.previousTotals?.sessions ?? null],
+    ['Page views', data.totals.pageViews, data.previousTotals?.pageViews ?? null], ['Tracked actions', actions.reduce((sum, item) => sum + item.count, 0)],
   ]) {
     const card = document.createElement('div'); card.className = 'analytics-metric';
     const label = document.createElement('span'); label.textContent = name;
     const number = document.createElement('strong'); number.textContent = format(value);
-    card.append(label, number); metrics.append(card);
+    card.append(label, number);
+    if (previous !== undefined) card.append(changeLabel(value, previous));
+    metrics.append(card);
   }
   const trend = $('analytics-trend'); trend.replaceChildren();
   const days = data.trend || [], max = Math.max(1, ...days.map(day => day.users));
@@ -49,27 +139,46 @@ function render(data) {
     item.append(bar); trend.append(item);
   }
   list('analytics-events', actions.map(item => ({...item, label: labels[item.name] || item.name})), 'label', 'count', 'No product actions recorded in this period.');
-  list('analytics-sources', data.sources || [], 'label', 'sessions', 'No traffic-source data yet.');
+  renderSources();
   list('analytics-pages', data.pages || [], 'path', 'views', 'No page-view data yet.');
-  $('analytics-period').textContent = `${data.period} · Google Analytics 4 · Updated ${new Date(data.updatedAt).toLocaleString()}`;
+  const dates = data.dates;
+  $('analytics-period').textContent = dates
+    ? `${dateLabel(dates.start)} to ${dateLabel(dates.end)} vs. ${dateLabel(dates.previousStart)} to ${dateLabel(dates.previousEnd)} · GA4`
+    : `${data.period} vs. preceding period · GA4`;
 }
 async function load() {
-  const button = $('analytics-refresh'); button.disabled = true;
+  const button = $('analytics-refresh');
+  if (button.disabled) return;
+  const days = $('analytics-days');
+  button.disabled = days.disabled = true;
+  closeSource();
+  $('analytics-metrics').hidden = true;
+  $('analytics-reports').hidden = true;
   $('analytics-status').textContent = 'Loading Google Analytics…';
   try {
-    const data = await request('?action=analytics');
+    const data = await request('?action=analytics&days=' + days.value);
     if (data.status !== 'ready') {
       $('analytics-status').textContent = data.status === 'unconfigured'
         ? 'GA4 reporting credentials are not configured for this deployment.'
         : 'Google Analytics is temporarily unavailable. Try refreshing shortly.';
       return;
     }
-    render(data); $('analytics-status').textContent = '';
+    report = data;
+    reportDays = Number(days.value);
+    sourceLimit = 8;
+    render(data);
+    $('analytics-metrics').hidden = false;
+    $('analytics-reports').hidden = false;
+    $('analytics-status').textContent = '';
   } catch (error) { $('analytics-status').textContent = error.name === 'TimeoutError' ? 'Google Analytics timed out. Try again.' : error.message; }
-  finally { button.disabled = false; }
+  finally { button.disabled = days.disabled = false; }
 }
 
 $('analytics-refresh').addEventListener('click', load);
+$('analytics-days').addEventListener('change', load);
+$('analytics-close-source').addEventListener('click', () => closeSource(true));
+$('analytics-source-order').addEventListener('change', () => { closeSource(); sourceLimit = 8; renderSources(); });
+$('analytics-more-sources').addEventListener('click', () => { closeSource(); sourceLimit += 12; renderSources(); });
 $('owner-logout').addEventListener('click', async () => {
   try {
     await fetch('/api/admin', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-Admin-CSRF': csrf }, body: JSON.stringify({action: 'logout'}) });

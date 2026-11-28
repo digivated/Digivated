@@ -43,3 +43,27 @@ html#digivated-root body.owner .analytics-footnote { max-width:80ch; margin:24px
  html#digivated-root body.owner .analytics-panel { padding:18px; }
  html#digivated-root body.owner .analytics-actions { flex-wrap:wrap; }
 }
+
+html#digivated-root body.owner .analytics-page [hidden] { display:none !important; }
+html#digivated-root body.owner :is(.analytics-period-controls,.analytics-source-controls) {
+  display:flex; align-items:center; gap:10px; margin:12px 0; font-size:13px;
+}
+html#digivated-root body.owner .analytics-page select { width:auto; max-width:100%; }
+html#digivated-root body.owner .analytics-row { flex-wrap:wrap; gap:6px 12px; }
+html#digivated-root body.owner .analytics-row-values { flex:none; text-align:right; }
+html#digivated-root body.owner .analytics-change { display:block; font-size:11px; font-variant-numeric:tabular-nums; color:var(--dg-muted); }
+html#digivated-root body.owner .analytics-change[data-direction="up"] { color:#236440; }
+html#digivated-root body.owner .analytics-change[data-direction="down"] { color:#a7343d; }
+html#digivated-root body.owner .analytics-source-link {
+  flex:1; min-width:0; padding:4px 0; border:0; background:none; color:var(--dg-ink);
+  font:inherit; text-align:left; text-decoration:underline; text-underline-offset:3px; overflow-wrap:anywhere; cursor:pointer;
+}
+html#digivated-root body.owner .analytics-source-share {
+  flex:0 0 100%; height:3px; border-radius:3px;
+  background:linear-gradient(to right, var(--dg-accent) var(--share), var(--dg-line) var(--share));
+}
+html#digivated-root body.owner .analytics-source-detail { border-top:1px solid var(--dg-line); margin-top:20px; padding-top:16px; }
+html#digivated-root body.owner .analytics-source-detail header { align-items:center; margin-bottom:8px; }
+html#digivated-root body.owner .analytics-source-detail h3 { min-width:0; overflow-wrap:anywhere; }
+html#digivated-root body.owner .analytics-source-detail h4 { margin:12px 0 0; }
+html#digivated-root body.owner .analytics-source-detail small { color:var(--dg-muted); }
