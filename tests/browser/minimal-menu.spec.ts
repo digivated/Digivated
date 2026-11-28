@@ -20,7 +20,7 @@ for (const width of [320, 390, 768, 920, 921, 1119]) {
     await trigger.click();
     await expect(menu).toBeVisible();
     await expect(menu).toHaveCSS('background-color', 'rgb(255, 255, 255)');
-    await expect(menu.getByRole('link')).toHaveText(['Home', 'Categories', 'Dashboard', 'Plans', 'News', 'Threads', 'Tools', 'New Launch']);
+    await expect(menu.getByRole('link')).toHaveText(['Home', 'Categories', 'Dashboard', 'Pricing', 'News', 'Threads', 'Tools', 'New Launch']);
     const current = menu.getByRole('link', { name: 'Home', exact: true });
     await expect(current).toHaveAttribute('aria-current','page');
     await expect(current).toHaveCSS('background-color','rgb(11, 11, 12)');
@@ -64,7 +64,7 @@ test('the menu opens without JavaScript', async ({ browser }) => {
     await page.locator('.site-menu-trigger').click();
     const menu = page.locator('#explore-navigation');
     await expect(menu.getByRole('link', { name: 'Categories', exact: true })).toHaveAttribute('href', '/categories');
-    await expect(menu.getByRole('link', { name: 'Plans', exact: true })).toHaveAttribute('href', '/shop');
+    await expect(menu.getByRole('link', { name: 'Pricing', exact: true })).toHaveAttribute('href', '/shop');
   } finally {
     await context.close();
   }
