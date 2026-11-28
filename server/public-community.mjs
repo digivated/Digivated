@@ -1,4 +1,4 @@
-import { rankingPeriodStarts } from '../src/lib/launch-calendar.mjs';
+import { fairStart, inLaunchBatch, rankingPeriodStarts } from '../src/lib/launch-calendar.mjs';
 import { resourceArticlesVisible } from '../src/data/resource-publication.mjs';
 import { withProjectViews } from './project-views.mjs';
 import { withResourceViews } from './resource-views.mjs';
@@ -34,6 +34,37 @@ export async function rankingCounts(redis, ids, starts, now) {
   ])));
 }
 
+async function publicLaunchTotals(redis, now) {
+  const total = Number(await redis(['ZCARD', 'digivated:public:submissions']));
+  if (!Number.isSafeInteger(total) || total < 0) throw new Error('Invalid project index count.');
+  const fair = fairStart(now).active;
+  const projects = new Set();
+  const makers = new Set();
+  let upvotes = 0;
+
+  for (let offset = 0; offset < total; offset += 100) {
+    const page = await publicRecords(redis, 'submission', offset, 100);
+    const visibleVotes = [];
+    for (const item of page) {
+      if (projects.has(item.id)) continue;
+      projects.add(item.id);
+      const maker = item.creator?.normalize('NFKC').trim().replace(/\s+/g, ' ').toLowerCase();
+      if (maker) makers.add(maker);
+      if (!fair || !inLaunchBatch(item, 'current', now)) visibleVotes.push(item.id);
+    }
+    if (visibleVotes.length) {
+      const counts = await redis(['MGET', ...visibleVotes.map(id => 'digivated:card:likes:project:' + id)]);
+      if (!Array.isArray(counts) || counts.length !== visibleVotes.length) throw new Error('Invalid upvote totals.');
+      for (const count of counts) {
+        const value = Number(count ?? 0);
+        if (!Number.isSafeInteger(value) || value < 0) throw new Error('Invalid upvote count.');
+        upvotes += value;
+      }
+    }
+  }
+  return { launches: projects.size, makers: makers.size, upvotes };
+}
+
 export function makePublicHandler(type, deps = {}) {
   return async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
@@ -47,11 +78,20 @@ export function makePublicHandler(type, deps = {}) {
       const kind = type === 'projects' ? 'submission' : url.searchParams.get('type') || 'resource';
       if (!['submission', 'resource', 'product'].includes(kind) || (type !== 'projects' && kind === 'submission')) return send(400, { error: 'Invalid content type.' });
       if (kind === 'resource' && !resourceArticlesVisible) return url.searchParams.has('id') || url.searchParams.has('image') ? send(404, { error: 'Not found.' }) : send(200, { items: [], next: null });
+      const totalsView = type === 'projects' && url.searchParams.get('view') === 'totals' &&
+        !url.searchParams.has('id') && !url.searchParams.has('image');
       if (!deps.redis && (!env.SUBMISSIONS_REDIS_REST_URL || !env.SUBMISSIONS_REDIS_REST_TOKEN)) {
+        if (totalsView) return send(503, { error: 'Launch totals are temporarily unavailable.' });
         if (url.searchParams.has('image') || url.searchParams.has('id')) return send(404, { error: 'Not found.' });
         return send(200, { items: [], next: null });
       }
       const redis = deps.redis || redisClient(env);
+      if (totalsView) {
+        const totals = await publicLaunchTotals(redis, (deps.now || Date.now)());
+        res.setHeader('Cache-Control', 'public, max-age=60');
+        res.setHeader('Vercel-CDN-Cache-Control', 'public, s-maxage=60');
+        return send(200, { totals });
+      }
       const id = url.searchParams.get('image') || url.searchParams.get('id');
       if (id) {
         if (!validId(id)) return send(404, { error: 'Not found.' });

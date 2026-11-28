@@ -10,10 +10,10 @@ import '../styles/about.css';
       <p>A launch board and directory for products made by independent builders.</p>
     </header>
 
-    <dl class="about-facts" aria-label="Launch board at a glance">
-      <div><dt>Free launch day</dt><dd>Mondays</dd></div>
-      <div><dt>Time</dt><dd>9 AM Eastern</dd></div>
-      <div><dt>Free plan</dt><dd>1 product</dd></div>
+    <dl class="about-facts" data-about-totals aria-label="Launch board at a glance">
+      <div><dt>Launches</dt><dd data-total="launches">—</dd></div>
+      <div><dt>Makers</dt><dd data-total="makers">—</dd></div>
+      <div><dt>Upvotes</dt><dd data-total="upvotes">—</dd></div>
     </dl>
 
     <div class="about-sections">
@@ -24,7 +24,7 @@ import '../styles/about.css';
 
       <section aria-labelledby="about-how">
         <h2 id="about-how"><span class="about-icon"><UiIcon name="layers" size={16}/></span>How launches work</h2>
-        <p><a href="/new-launch">Submit your product</a> and add its <a href="/badges">Digivated badge</a> to your site. Once the badge is verified, you’ll see the scheduled Monday in your <a href="/dashboard">dashboard</a>. <a href="/shop">Paid plans</a> offer instant publishing.</p>
+        <p><a href="/new-launch">Submit your product</a> and add its <a href="/badges">Digivated badge</a> to your site. Free launches go live Mondays at 9 AM Eastern after badge verification. Your <a href="/dashboard">dashboard</a> shows your date. <a href="/shop">Paid plans</a> offer instant publishing.</p>
         <p>The <a href="/">launch board</a> groups products by week. Top voted ranks by all-time votes once the weekly fair-start window ends.</p>
       </section>
 
@@ -37,3 +37,23 @@ import '../styles/about.css';
     <p class="about-more">Also on Digivated: <a href="/news">source-linked news</a> on technology, markets, security, and indie building.</p>
   </article>
 </Platform>
+
+<script>
+  const stats = document.querySelector<HTMLElement>('[data-about-totals]');
+  if (stats) {
+    const counters = [...stats.querySelectorAll<HTMLElement>('[data-total]')];
+    const formatter = new Intl.NumberFormat();
+
+    fetch('/api/projects?view=totals', { signal: AbortSignal.timeout(8000) })
+      .then(response => {
+        if (!response.ok) throw new Error('Launch totals unavailable');
+        return response.json();
+      })
+      .then(({ totals }) => {
+        const values = counters.map(counter => totals?.[counter.dataset.total ?? '']);
+        if (values.some(value => !Number.isSafeInteger(value) || value < 0)) throw new Error('Invalid launch totals');
+        counters.forEach((counter, index) => { counter.textContent = formatter.format(values[index]); });
+      })
+      .catch(() => { stats.setAttribute('aria-label', 'Launch board totals temporarily unavailable'); });
+  }
+</script>

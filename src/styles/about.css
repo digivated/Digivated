@@ -48,7 +48,10 @@
 
   #digivated-root .about-facts dd {
     margin: 4px 0 0 !important;
-    font-size: clamp(14px, 2vw, 19px);
+    font-size: clamp(20px, 2.4vw, 25px);
+    line-height: 1.25;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
     font-weight: 650;
     letter-spacing: -.02em;
   }
@@ -99,6 +102,6 @@
   @media (max-width: 420px) {
     #digivated-root .about-facts { gap: 6px; }
     #digivated-root .about-facts dt { font-size: 11px; }
-    #digivated-root .about-facts dd { font-size: 14px; }
+    #digivated-root .about-facts dd { font-size: 20px; }
   }
 }
