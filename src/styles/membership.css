@@ -87,6 +87,12 @@
     text-align: center;
   }
 
+  .shop .shop-cta .dg-glass-action-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
   #digivated-root .shop .shop-free .shop-cta {
     color: var(--fl-ink) !important;
   }
@@ -194,7 +200,7 @@
   }
 
   .shop .shop-details p {
-    color: var(--fl-muted);
+    color: var(--fl-muted) !important;
     font-size: 14px;
     line-height: 1.55;
   }
@@ -202,11 +208,11 @@
   .shop .shop-details > p { margin: 0 0 14px; }
 
   .shop .shop-details details {
-    border-top: 1px solid var(--fl-line);
+    border-top: 1px solid var(--fl-line) !important;
   }
 
   .shop .shop-details details:last-child {
-    border-bottom: 1px solid var(--fl-line);
+    border-bottom: 1px solid var(--fl-line) !important;
   }
 
   .shop .shop-details summary {
@@ -216,6 +222,7 @@
     gap: 14px;
     min-height: 44px;
     cursor: pointer;
+    color: var(--fl-ink) !important;
     list-style: none;
     font-size: 14px;
     font-weight: 600;
@@ -228,10 +235,12 @@
     width: 7px;
     height: 7px;
     margin-inline-end: 3px;
-    border: solid currentColor;
-    border-width: 0 1.5px 1.5px 0;
+    border: solid currentColor !important;
+    border-width: 0 1.5px 1.5px 0 !important;
     transform: rotate(45deg);
   }
+
+  .shop .shop-details summary:focus-visible { outline-color: var(--fl-ink) !important; }
 
   .shop .shop-details details[open] summary::after { transform: rotate(225deg); }
   .shop .shop-details details p { margin: 0 0 14px; }
