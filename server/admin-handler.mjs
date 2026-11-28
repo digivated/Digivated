@@ -1,7 +1,7 @@
 import { moderateThread, listThreadsForAdmin } from './threads.mjs';
 import {listNewsRecords,getNewsRecord,saveNewsRecord,newsStatus,setNewsPaused} from './news-store.mjs';
 import {adminOverview} from './admin-overview.mjs';
-import {adminAnalytics} from './admin-analytics.mjs';
+import {adminAnalytics, analyticsPeriods} from './admin-analytics.mjs';
 import { remapGumroadMembership, SETUP_DIAGNOSTIC_KEY } from './gumroad-membership.mjs';
 import { checkoutStatus } from './membership-checkout.mjs';
 import { ownerCarouselList, ownerCarouselPreview } from './owner-carousels.mjs';
@@ -99,7 +99,12 @@ export function makeAdminHandler(deps = {}) {
       if(action==='news-status')return send(200,{...await newsStatus(redis),enabled:env.NEWS_AUTO_PUBLISH_ENABLED==='true'});
       if (action === 'session') return send(200, { authenticated: true, csrf: session.csrf });
       if (action === 'overview') return send(200, await adminOverview(redis));
-      if (action === 'analytics') return send(200, await (deps.adminAnalytics || adminAnalytics)({env,fetcher:deps.fetcher||fetch}));
+      if (action === 'analytics') {
+        const days = Number(url.searchParams.get('days') || 28);
+        const source = url.searchParams.get('source') || '';
+        if (!analyticsPeriods.includes(days) || source.length > 200) throw new AdminError(400, 'Choose a valid analytics period or source.');
+        return send(200, await (deps.adminAnalytics || adminAnalytics)({env, fetcher:deps.fetcher || fetch, days, source}));
+      }
       if (action === 'gumroad-status') {
         let lastAttempt=null;try{lastAttempt=JSON.parse(await redis(['GET',SETUP_DIAGNOSTIC_KEY]));}catch{}
         return send(200,{...await checkoutStatus(redis),lastAttempt});
