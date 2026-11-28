@@ -7,7 +7,7 @@ export function publicIPv4(address) {
  const [a,b]=address.split('.').map(Number);
  return !(a===0||a===10||a===127||a>=224||a===169&&b===254||a===172&&b>=16&&b<=31||a===192&&(b===168||b===0||b===2)||a===100&&b>=64&&b<=127||a===198&&(b===18||b===19||b===51)||a===203&&b===0);
 }
-export async function readProjectSite(value, { resolve=lookup, transport=request }={}) {
+export async function readProjectSite(value, { resolve=lookup, transport=request, maxBytes=512*1024 }={}) {
  let url=new URL(value);const siteHost=url.hostname.replace(/^www\./i,'').toLowerCase(),deadline=Date.now()+24000;
  for(let hop=0;hop<4;hop++){
   if(url.protocol!=='https:'||url.username||url.password||url.port&&url.port!=='443'||isIP(url.hostname)||url.hostname.replace(/^www\./i,'').toLowerCase()!==siteHost)throw Error('Use a public HTTPS project URL without redirects to another site.');
@@ -20,7 +20,7 @@ export async function readProjectSite(value, { resolve=lookup, transport=request
     if([401,403,429,503].includes(res.statusCode)){res.resume();reject(Error(`Your site blocked our checker (status ${res.statusCode}). If you use Cloudflare or other bot protection, allow the “Digivated project verifier” user agent, then try again.`));return;}
     if(res.statusCode!==200||!/^text\/html\b/i.test(res.headers['content-type']||'')){res.resume();reject(Error('The project page must return a public HTML page.'));return;}
     let size=0;const chunks=[];
-    res.on('data',chunk=>{size+=chunk.length;if(size>512*1024){req.destroy(Error('The page is too large to check automatically.'));return;}chunks.push(chunk);});
+    res.on('data',chunk=>{size+=chunk.length;if(size>maxBytes){req.destroy(Error('The page is too large to check automatically.'));return;}chunks.push(chunk);});
     res.on('end',()=>resolve({html:Buffer.concat(chunks).toString('utf8'),url:url.href}));res.on('error',reject);
    });
    const timer=setTimeout(()=>req.destroy(Error('The project website took too long to respond.')),Math.min(7000,Math.max(1,deadline-Date.now())));

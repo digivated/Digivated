@@ -8,6 +8,7 @@ import { finalizeLastWeek } from './launch-score.mjs';
 import { sendProjectUpdate, sendBadgeEmail } from './account-mail.mjs';
 import { freeLaunchTime, freeLaunchSchedule, freeLaunchApproved, launchBounds, freeLaunchAtDate, novemberBatchTime, skippedNovemberBatch } from '../src/lib/launch-calendar.mjs';
 export const QUEUE='digivated:launch:free';
+const LEGACY_BADGE_PAGE_BYTES = 2_000_000;
 export { nextFreeLaunch, freeLaunchOptions } from '../src/lib/launch-calendar.mjs';
 export { badgeSnippet, badgeSnippets } from './badge-snippets.mjs';
 export async function publishQueued(redis,record,now=Date.now(),{quiet=false}={}){
@@ -44,7 +45,7 @@ export async function verifyProjectBadge(redis,account,id,readSite=readProjectSi
   const project=await publishQueued(redis,record);
   return {verified:true,scheduledAt,...(project?{pageUrl:project.pageUrl}:{})};
  }
- const {html}=await readSite(record.url);
+ const {html}=await readSite(record.url, record.badgeHold ? { maxBytes: LEGACY_BADGE_PAGE_BYTES } : undefined);
  if(!hasProjectBadge(html,id))throw Error(badgeProblem(html,id));
  const {updated,project}=await saveVerified(redis,record,{accountId:legacyOwner?account.id:undefined});
  return {verified:true,scheduledAt:updated.launch.scheduledAt,...(project?{pageUrl:project.pageUrl}:{})};
@@ -79,7 +80,7 @@ export async function holdLegacyProjectForBadge(redis, { id, revision, readSite 
     throw new AdminError(409, 'This project is outside the legacy badge cleanup.');
   }
   let html;
-  try { ({ html } = await readSite(previous.url)); }
+  try { ({ html } = await readSite(previous.url, { maxBytes: LEGACY_BADGE_PAGE_BYTES })); }
   catch { return { status: 'inconclusive' }; }
   if (hasProjectBadge(html, id)) return { status: 'badge-found' };
 
@@ -101,7 +102,7 @@ export async function checkOwnerProjectBadge(redis, id, readSite = readProjectSi
   const record = JSON.parse(await redis(['GET', `digivated:submission:${id}`]));
   if (!awaitingBadge(record)) throw new AdminError(409, 'This project is no longer waiting for a badge. Reopen it for the latest status.');
   let html;
-  try { ({ html } = await readSite(record.url)); }
+  try { ({ html } = await readSite(record.url, record.badgeHold ? { maxBytes: LEGACY_BADGE_PAGE_BYTES } : undefined)); }
   catch { throw new AdminError(422, 'The project website could not be checked. Confirm the URL and try again.'); }
   if (!hasProjectBadge(html, id)) return { verified: false, message: badgeProblem(html, id) };
   const { updated, project } = await saveVerified(redis, record, { quiet: true });
@@ -153,7 +154,7 @@ export async function checkPendingBadges(redis,{now=Date.now(),readSite=readProj
  const one=async record=>{
   try{
    let found=false;
-   try{const {html}=await readSite(record.url);found=hasProjectBadge(html,record.id);}catch{/* Site unreachable today; remind below and retry tomorrow. */}
+   try{const {html}=await readSite(record.url, record.badgeHold ? { maxBytes: LEGACY_BADGE_PAGE_BYTES } : undefined);found=hasProjectBadge(html,record.id);}catch{/* Site unreachable today; remind below and retry tomorrow. */}
    if(found){
     const {updated,project}=await saveVerified(redis,record,{quiet:silent,now});
     result.verified++;
