@@ -15,13 +15,14 @@ export function isNavigationCurrent(path, href) {
     (href === '/shop' && ['/membership', '/products', '/promote', '/founding-members'].includes(path))
   );
 }
-// Footer shortcuts and account, help, and social links.
+// Essential footer shortcuts.
 export const footerGroups = [
-  { title: 'Explore', links: [['/', 'Latest launches'], ['/categories', 'Categories'], ['/news', 'News'], ['/threads', 'Threads'], ['/tools', 'Tools']] },
-  { title: 'For makers', links: [['/new-launch', 'New Launch'], ['/dashboard', 'Dashboard'], ['/badges', 'Embed badges'], ['/dashboard?tab=settings', 'Email settings']] },
+  { title: 'Explore', links: [['/', 'All launches'], ['/categories', 'Categories'], ['/shop', 'Pricing']] },
+  { title: 'Makers', links: [['/new-launch', 'Submit a product'], ['/badges', 'Embed badges'], ['/dashboard?tab=settings', 'Email settings']] },
   { title: 'Company', links: [['/about', 'About'], ['/privacy', 'Privacy'], ['/terms', 'Terms']] },
-  { title: 'Follow', links: [
-    ['https://x.com/digivatedx', 'X'],
-    ['https://www.pinterest.com/digivated/', 'Pinterest'],
-  ] },
+];
+
+export const socialProfiles = [
+  'https://x.com/digivatedx',
+  'https://www.pinterest.com/digivated/',
 ];
