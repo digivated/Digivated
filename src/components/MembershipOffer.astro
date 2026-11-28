@@ -18,20 +18,20 @@ import '../styles/membership.css';
       <h2 id="shop-free-title">Free</h2>
       <div class="shop-price"><strong>${PLANS.free.priceUSD}</strong></div>
       <ul class="shop-list">
-        <li>{PLANS.free.limit} project</li>
-        <li>Publishes Monday at 9 AM ET</li>
-        <li>Digivated badge required</li>
+        <li>{PLANS.free.limit} project at a time</li>
+        <li>Monday launches at 9 AM ET</li>
+        <li>Badge required</li>
       </ul>
       <a class="button shop-cta" href="/new-launch#project-form"><span class="dg-glass-action-label"><span>Start free</span><UiIcon name="arrow" size={16}/></span></a>
     </article>
 
     <article class="shop-card shop-spot" aria-labelledby="shop-spot-title">
       <h2 id="shop-spot-title">Starter</h2>
-      <div class="shop-price"><strong data-shop-price>${PLANS.starter.priceUSD}</strong><span>once</span></div>
+      <div class="shop-price"><strong data-shop-price>${PLANS.starter.priceUSD}</strong><span>one-time payment</span></div>
       <ul class="shop-list">
-        <li>Up to {PLANS.starter.limit} projects</li>
-        <li>Publish instantly</li>
-        <li>Publish without a badge</li>
+        <li>{PLANS.starter.limit} projects at a time</li>
+        <li>Instant launches</li>
+        <li>No badge required</li>
       </ul>
       <button type="button" class="button primary shop-cta" data-checkout-plan="starter"><span class="dg-glass-action-label"><span data-shop-label>Get Starter</span><UiIcon name="arrow" size={16}/></span></button>
       <p class="shop-note" role="status" hidden></p>
@@ -39,11 +39,11 @@ import '../styles/membership.css';
 
     <article class="shop-card membership-offer" aria-labelledby="shop-member-title">
       <h2 id="shop-member-title">Pro</h2>
-      <div class="shop-price membership-price"><strong data-shop-price>${PLANS.member.priceUSD}</strong><span>once</span></div>
+      <div class="shop-price membership-price"><strong data-shop-price>${PLANS.member.priceUSD}</strong><span>one-time payment</span></div>
       <ul class="shop-list membership-benefits">
         <li>Unlimited projects</li>
-        <li>Publish instantly</li>
-        <li>Publish without a badge</li>
+        <li>Instant launches</li>
+        <li>No badge required</li>
       </ul>
       <button type="button" class="button primary shop-cta" data-checkout-plan="member"><span class="dg-glass-action-label"><span data-shop-label>Get Pro</span><UiIcon name="arrow" size={16}/></span></button>
       <p class="shop-note" role="status" hidden></p>
