@@ -59,7 +59,7 @@ const actionsFrom = report => rows(report, 20).map(row => ({
 })).filter(row => productEvents.includes(row.name));
 
 // Aggregated GA4 reporting for the authenticated owner dashboard only.
-export async function adminAnalytics({ env = process.env, fetcher = fetch, now = new Date(), days = 28, source = '' } = {}) {
+export async function adminAnalytics({ env = process.env, fetcher = fetch, now = new Date(), days = 28, source = '', campaigns = false } = {}) {
   const token = await analyticsToken({ env, fetcher, now });
   if (!token) return { status: 'unconfigured' };
 
@@ -70,7 +70,11 @@ export async function adminAnalytics({ env = process.env, fetcher = fetch, now =
   ];
   const actions = { dateRanges, dimensions: [dimension('eventName')], metrics: [metric('eventCount')], dimensionFilter: eventFilter, limit: '20' };
   const sourceFilter = { filter: { fieldName: 'sessionSourceMedium', stringFilter: { matchType: 'EXACT', value: source, caseSensitive: true } } };
-  const requests = source ? [
+  const campaignDimensions = ['sessionManualCampaignName', 'sessionManualSource', 'sessionManualMedium', 'sessionManualAdContent'].map(dimension);
+  const campaignFilter = { notExpression: { filter: { fieldName: 'sessionManualCampaignName', inListFilter: { values: ['(not set)', '(direct)', ''] } } } };
+  const requests = campaigns ? [{
+    dateRanges, dimensions: campaignDimensions, metrics: [metric('sessions')], dimensionFilter: campaignFilter, orderBys: ranked('sessions'), limit: '25',
+  }] : source ? [
     { dateRanges, dimensions: [dimension('landingPage')], metrics: [metric('sessions')], dimensionFilter: sourceFilter, orderBys: ranked('sessions'), limit: '10' },
     { ...actions, dimensionFilter: { andGroup: { expressions: [sourceFilter, eventFilter] } } },
   ] : [
@@ -89,6 +93,15 @@ export async function adminAnalytics({ env = process.env, fetcher = fetch, now =
   if (!response.ok) return { status: 'unavailable' };
   const data = await response.json();
   if (!Array.isArray(data.reports) || data.reports.length !== requests.length) return { status: 'unavailable' };
+  if (campaigns) {
+    return { status: 'ready', campaigns: rows(data.reports[0], 25).map(row => ({
+      campaign: String(row.dimensionValues?.[0]?.value || '').slice(0, 100),
+      source: String(row.dimensionValues?.[1]?.value || '').slice(0, 100),
+      medium: String(row.dimensionValues?.[2]?.value || '').slice(0, 100),
+      placement: String(row.dimensionValues?.[3]?.value || '').slice(0, 100),
+      sessions: count(row.metricValues?.[0]?.value),
+    })).filter(row => row.campaign && row.campaign !== '(not set)') };
+  }
   if (source) {
     const [landingPages, events] = data.reports;
     return { status: 'ready', source, landingPages: rows(landingPages, 10).map(row => ({

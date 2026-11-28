@@ -8,6 +8,10 @@ test('owner can compare traffic and inspect one source on mobile', async ({page}
     const params = new URL(route.request().url()).searchParams;
     if (!params.has('action')) return route.fulfill({json:{csrf:'fixture'}});
     const days = params.get('days');
+    if (params.get('view') === 'campaigns') {
+      expect(days).toBe('7');
+      return route.fulfill({json:{status:'ready',campaigns:[{campaign:'weekly_launches',source:'invstr',medium:'referral',sessions:14}]}});
+    }
     const source = params.get('source');
     if (source) {
       expect(source).toBe('invstr.app / referral');
@@ -39,5 +43,13 @@ test('owner can compare traffic and inspect one source on mobile', async ({page}
   await page.getByRole('button',{name:'Close details'}).click();
   await expect(source).toBeFocused();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.getByText('Campaign tracking',{exact:true}).click();
+  await page.getByLabel('Destination').selectOption('/news?category=indie-building');
+  await page.getByLabel('Source',{exact:true}).fill('Invstr');
+  await page.getByLabel('Campaign',{exact:true}).fill('weekly_launches');
+  await page.getByRole('button',{name:'Build link'}).click();
+  await expect(page.getByLabel('Tagged link')).toHaveValue('https://digivated.com/news?category=indie-building&utm_source=invstr&utm_medium=referral&utm_campaign=weekly_launches');
+  await page.getByRole('button',{name:'Load campaign sessions'}).click();
+  await expect(page.locator('#analytics-campaign-rows')).toContainText('weekly_launches · invstr / referral');
   expect(errors).toEqual([]);
 });

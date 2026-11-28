@@ -9,9 +9,18 @@
     try { const url = new URL(value); return url.origin + url.pathname; }
     catch { return ''; }
   };
+  const campaignLocation = () => {
+    const url = new URL(window.location.href);
+    const location = new URL(url.origin + url.pathname);
+    for (const name of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content']) {
+      const value = url.searchParams.get(name);
+      if (value && /^[a-z0-9][a-z0-9_.-]{0,79}$/i.test(value)) location.searchParams.set(name, value);
+    }
+    return location.href;
+  };
   window.gtag('js', new Date());
   window.gtag('config', measurementId, {
-    page_location: safeUrl(window.location.href),
+    page_location: campaignLocation(),
     page_referrer: safeUrl(document.referrer),
     allow_google_signals: false,
     allow_ad_personalization_signals: false
@@ -20,7 +29,7 @@
   const events = new Set(['project_open', 'project_site_visit', 'project_feedback_open', 'project_submit',
     'membership_checkout', 'membership_verified', 'news_category_select',
     'creator_post_publish', 'creator_reply_publish']);
-  const categories = new Set(['all', 'ai-tech', 'markets', 'security']);
+  const categories = new Set(['all', 'ai-tech', 'markets', 'security', 'indie-building']);
   window.digivatedTrack = (name, details = {}) => {
     if (!events.has(name)) return;
     const parameters = {};
@@ -37,9 +46,9 @@
     if (target.matches('a.membership-checkout')) window.digivatedTrack('membership_checkout');
     const card = target.closest('[data-project]');
     if (!card) return;
-    const project_category = card.querySelector('.wall-tile-caption small, .wall-focus-category')?.textContent?.trim();
-    if (target.matches('.wall-card-open')) window.digivatedTrack('project_open', { project_category });
-    if (target.matches('.wall-focus-actions a[target="_blank"]')) window.digivatedTrack('project_site_visit', { project_category });
+    const project_category = card.querySelector('.wall-tile-caption small, .wall-focus-category, .dg-meta > span:first-child')?.textContent?.trim();
+    if (target.matches('.wall-card-open, [data-launch-id] h3 a, [data-launch-id] .dg-logo-link')) window.digivatedTrack('project_open', { project_category });
+    if (target.matches('.wall-focus-actions a[target="_blank"], [data-launch-id] .dg-visit')) window.digivatedTrack('project_site_visit', { project_category });
     if (target.matches('[data-comment-type="project"]')) window.digivatedTrack('project_feedback_open', { project_category });
   }, { capture: true, passive: true });
   const tag = document.createElement('script');

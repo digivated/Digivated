@@ -67,3 +67,10 @@ html#digivated-root body.owner .analytics-source-detail header { align-items:cen
 html#digivated-root body.owner .analytics-source-detail h3 { min-width:0; overflow-wrap:anywhere; }
 html#digivated-root body.owner .analytics-source-detail h4 { margin:12px 0 0; }
 html#digivated-root body.owner .analytics-source-detail small { color:var(--dg-muted); }
+
+html#digivated-root body.owner .analytics-campaigns { margin-top:16px; }
+html#digivated-root body.owner .analytics-campaigns summary { font-weight:600; cursor:pointer; }
+html#digivated-root body.owner #analytics-campaign-builder { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr)); align-items:end; gap:12px; margin:16px 0; }
+html#digivated-root body.owner #analytics-campaign-builder label { display:grid; gap:5px; }
+html#digivated-root body.owner #analytics-campaign-builder select { width:100%; }
+html#digivated-root body.owner .analytics-campaign-output { grid-column:1/-1; }
