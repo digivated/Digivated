@@ -6,14 +6,17 @@ import { redisClient } from './submissions.mjs';
 import { readProjectSite, hasProjectBadge, badgeProblem } from './project-site.mjs';
 import { finalizeLastWeek } from './launch-score.mjs';
 import { sendProjectUpdate, sendBadgeEmail } from './account-mail.mjs';
-import { freeLaunchTime, freeLaunchSchedule, freeLaunchApproved, novemberBatchTime, skippedNovemberBatch } from '../src/lib/launch-calendar.mjs';
+import { freeLaunchTime, freeLaunchSchedule, freeLaunchApproved, launchBounds, freeLaunchAtDate, novemberBatchTime, skippedNovemberBatch } from '../src/lib/launch-calendar.mjs';
 export const QUEUE='digivated:launch:free';
 export { nextFreeLaunch, freeLaunchOptions } from '../src/lib/launch-calendar.mjs';
 export { badgeSnippet, badgeSnippets } from './badge-snippets.mjs';
 export async function publishQueued(redis,record,now=Date.now(),{quiet=false}={}){
  const scheduled = freeLaunchSchedule(record);
  if(record.status!=='pending'||!freeLaunchApproved(record)||!scheduled.scheduledAt||scheduled.scheduledTimestamp>now)return null;
- const updated={...record,launch:{...record.launch,...scheduled},status:'approved',publishedAt:new Date(now).toISOString(),revision:(record.revision||0)+1};
+ const hold = record.badgeHold;
+ const status = hold?.previousStatus === 'featured' ? 'featured' : 'approved';
+ const updated={...record,launch:{...record.launch,...scheduled},status,publishedAt:hold?.publishedAt || new Date(now).toISOString(),revision:(record.revision||0)+1};
+ delete updated.badgeHold;
  const projection=projectPublic(updated);if(!projection)return null;
  const saved=await redis(['EVAL',SAVE_EDIT,4,`digivated:submission:${record.id}`,'digivated:submissions',`digivated:public:submission:${record.id}`,'digivated:public:submissions',record.revision||0,JSON.stringify(updated),JSON.stringify(projection),Date.parse(record.date),'submission']);
  if(saved!==1)return null;
@@ -27,7 +30,9 @@ export async function publishQueued(redis,record,now=Date.now(),{quiet=false}={}
 export async function verifyProjectBadge(redis,account,id,readSite=readProjectSite){
  if(!validId(id))throw Error('Choose one of your saved projects.');
  const record=JSON.parse(await redis(['GET',`digivated:submission:${id}`]));
- if(record?.accountId!==account.id||record?.launch?.kind!=='free')throw Error('This project is not awaiting badge verification.');
+ const matchingEmail = record?.email?.trim().toLowerCase() === account.email?.trim().toLowerCase();
+ const legacyOwner = record?.badgeHold && !record.accountId && account.mailboxVerified !== false && matchingEmail;
+ if ((!record || (record.accountId !== account.id && !legacyOwner) || (record.badgeHold && !matchingEmail)) || record?.launch?.kind!=='free')throw Error('This project is not awaiting badge verification.');
  const ready=freeLaunchApproved(record);
  const {scheduledAt,scheduledTimestamp}=freeLaunchSchedule(record);
  if(ready&&['approved','featured'].includes(record.status)){
@@ -41,12 +46,12 @@ export async function verifyProjectBadge(redis,account,id,readSite=readProjectSi
  }
  const {html}=await readSite(record.url);
  if(!hasProjectBadge(html,id))throw Error(badgeProblem(html,id));
- const {updated,project}=await saveVerified(redis,record);
+ const {updated,project}=await saveVerified(redis,record,{accountId:legacyOwner?account.id:undefined});
  return {verified:true,scheduledAt:updated.launch.scheduledAt,...(project?{pageUrl:project.pageUrl}:{})};
 }
-async function saveVerified(redis,record,{quiet=false,now=Date.now()}={}){
+async function saveVerified(redis,record,{quiet=false,now=Date.now(),accountId}={}){
  const id=record.id;
- const updated={...record,revision:(record.revision||0)+1,launch:{...record.launch,...freeLaunchSchedule(record),badgeVerifiedAt:new Date(now).toISOString()}};
+ const updated={...record,...(accountId?{accountId}:{}),revision:(record.revision||0)+1,launch:{...record.launch,...freeLaunchSchedule(record),badgeVerifiedAt:new Date(now).toISOString()}};
  const saved=await redis(['EVAL',SAVE_EDIT,4,`digivated:submission:${id}`,'digivated:submissions',`digivated:public:submission:${id}`,'digivated:public:submissions',record.revision||0,JSON.stringify(updated),'',Date.parse(record.date),'submission']);
  if(saved!==1)throw Error('The project changed. Refresh Your Projects and try again.');
  const project=await publishQueued(redis,updated,now,{quiet});
@@ -59,6 +64,38 @@ async function saveVerified(redis,record,{quiet=false,now=Date.now()}={}){
 // badge is still missing (once a day after saving, once more before launch day).
 const DAY=86_400_000;
 const awaitingBadge=record=>record&&record.status==='pending'&&record.launch?.kind==='free'&&!freeLaunchApproved(record)&&record.consent===true&&record.accountId&&Number.isFinite(Date.parse(record.launch.scheduledAt));
+// One audited record at a time. A revision check makes the hold reversible and
+// keeps a concurrent owner edit or verification from being overwritten.
+export async function holdLegacyProjectForBadge(redis, { id, revision, readSite = readProjectSite, now = Date.now() }) {
+  if (!validId(id) || !Number.isSafeInteger(revision) || revision < 0) throw new AdminError(400, 'Invalid project or revision.');
+  const key = `digivated:submission:${id}`;
+  const previous = JSON.parse(await redis(['GET', key]));
+  if (!previous || !projectPublic(previous)) throw new AdminError(409, 'This project is no longer public.');
+  if ((previous.revision || 0) !== revision) throw new AdminError(409, 'This project changed since the badge audit.');
+  const publishedAt = Date.parse(previous.publishedAt || previous.date);
+  if (!Number.isFinite(publishedAt) || previous.name.toLowerCase().replace(/[^a-z]/g, '') === 'kinetixseo' ||
+      ['starter', 'member'].includes(previous.plan) || previous.promotion ||
+      publishedAt >= Date.parse('2026-11-23T14:00:00Z')) {
+    throw new AdminError(409, 'This project is outside the legacy badge cleanup.');
+  }
+  let html;
+  try { ({ html } = await readSite(previous.url)); }
+  catch { return { status: 'inconclusive' }; }
+  if (hasProjectBadge(html, id)) return { status: 'badge-found' };
+
+  const monday = new Date(launchBounds('current', now).start).toISOString().slice(0, 10);
+  const scheduledAt = freeLaunchAtDate(monday);
+  const record = {
+    ...previous, status: 'pending', revision: revision + 1,
+    badgeHold: { previousStatus: previous.status, publishedAt: previous.publishedAt || previous.date, heldAt: new Date(now).toISOString() },
+    launch: { kind: 'free', version: 1, scheduledAt, scheduledTimestamp: Date.parse(scheduledAt) },
+  };
+  const saved = await redis(['EVAL', SAVE_EDIT, 4, key, 'digivated:submissions',
+    `digivated:public:submission:${id}`, 'digivated:public:submissions', revision, JSON.stringify(record), '', Date.parse(record.date), 'submission']);
+  if (saved !== 1) throw new AdminError(409, 'This project changed during the badge check.');
+  return { status: 'held', previous, record };
+}
+
 export async function checkOwnerProjectBadge(redis, id, readSite = readProjectSite) {
   if (!validId(id)) throw new AdminError(400, 'Choose a project.');
   const record = JSON.parse(await redis(['GET', `digivated:submission:${id}`]));
@@ -128,6 +165,7 @@ export async function checkPendingBadges(redis,{now=Date.now(),readSite=readProj
     return;
    }
    if(silent){result.missing.push(record.name||record.id);await redis(['SADD','digivated:badge-scan:silent',record.id]);await redis(['EXPIRE','digivated:badge-scan:silent',6*3600]);return;}
+   if (record.badgeHold) return; // A paused legacy listing gets the one hold email.
    // One finish note per project. The day-after and last-call notes wait until
    // the next day, so an early run does not send two emails the same morning.
    const finishKey=`digivated:badge-mail:${record.id}:finish`;
