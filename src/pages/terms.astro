@@ -1,7 +1,34 @@
 ---
 import Platform from '../layouts/Platform.astro';
+import UiIcon from '../components/UiIcon.astro';
+import { PLANS } from '../lib/plans.mjs';
+import '../styles/about.css';
 ---
-<Platform title="Terms of Use" description="Using Digivated, submitting projects, and choosing a launch plan.">
-<header class="page-intro"><p class="eyebrow">Digivated</p><h1>Terms of Use</h1><p class="lede">The short version of how Digivated works.</p></header>
-<article class="article-body"><h2>Sharing your work</h2><p>Only submit work you’re allowed to share, and keep the details accurate. Every account can have 1 project on Digivated for free. A free launch goes live on its launch date once your badge is verified. Starter ($3, paid once) lets you have up to 3 projects on the site at a time, and each one goes live as soon as you publish it. Plans count the projects you have on the site now, live or waiting; archiving or deleting one frees a slot.</p><h2>Digivated Pro</h2><p><a href="/membership">Digivated Pro</a> costs $5 USD, paid once. It’s not a subscription. It includes unlimited projects that go live as soon as you publish them. News is free for everyone.</p><p>Paid plans use the email on your Digivated account, and one purchase upgrades one account. Projects on any plan must follow the listing rules, and we remove ones that don’t. Paying doesn’t guarantee traffic, engagement, or sales. Refunded, charged-back, or revoked purchases lose their access. Stripe handles checkout and receipts, and the terms shown at checkout apply.</p><h2>Independent projects</h2><p>Listed projects are run by other people. Check their terms and privacy practices before you use or buy anything. A listing isn’t a guarantee of how a project performs.</p><h2>Questions</h2><p>Contact <a href="https://x.com/digivatedx" target="_blank" rel="noopener noreferrer">Digivated on X</a> for help with the site or a listing.</p></article>
+<Platform title="Terms of Use" description="How launches, pricing, and independent listings work on Digivated.">
+  <article class="about-page" aria-labelledby="terms-title">
+    <header class="about-intro">
+      <h1 id="terms-title">Terms of Use</h1>
+      <p>What to expect when you share a project or use Digivated.</p>
+    </header>
+
+    <div class="about-sections">
+      <section aria-labelledby="terms-listings">
+        <h2 id="terms-listings"><span class="about-icon"><UiIcon name="layers" size={16}/></span>Sharing your work</h2>
+        <p>Submit work you have permission to share and keep your listing accurate. The same listing rules apply to all plans. We may remove listings that break them.</p>
+      </section>
+
+      <section aria-labelledby="terms-plans">
+        <h2 id="terms-plans"><span class="about-icon"><UiIcon name="sparkle" size={16}/></span>Launch plans and payments</h2>
+        <p>Free includes {PLANS.free.limit} project. It goes live on your chosen Monday at 9 AM Eastern once your badge is verified. Starter costs ${PLANS.starter.priceUSD} USD once for up to {PLANS.starter.limit} projects, and Pro costs ${PLANS.member.priceUSD} USD once for unlimited projects. Both paid plans publish instantly without a badge. Live and pending projects count toward your limit. Archive or delete a project to free a slot.</p>
+        <p>Stripe handles checkout and receipts. The terms shown at checkout apply. A payment upgrades the Digivated account that started checkout, and access ends if the payment is refunded, charged back, or revoked. Paid plans cover publishing features. Traffic, engagement, and sales vary by project. <a href="/shop">See Pricing</a>.</p>
+      </section>
+
+      <section aria-labelledby="terms-projects">
+        <h2 id="terms-projects"><span class="about-icon"><UiIcon name="layers" size={16}/></span>Independent projects</h2>
+        <p>Makers run the projects listed on Digivated. Check the project’s own terms and privacy policy before using it or making a purchase. Listings carry no performance guarantee. <a href="/news">News</a> is free for everyone.</p>
+      </section>
+    </div>
+
+    <p class="about-more">For help with the site or a listing, <a href="https://x.com/digivatedx" target="_blank" rel="noopener noreferrer">contact Digivated on X</a>. See <a href="/privacy">Privacy &amp; Data</a> for how we handle your information.</p>
+  </article>
 </Platform>
