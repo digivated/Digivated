@@ -9,7 +9,7 @@ Use Inter Variable, self-hosted from Fontsource 5.3.0 with its OFL license; no r
 The reference's centered hero, single prominent action, restrained line illustration, and white browser-style product surface are the structural base. The product panel is a working directory using existing project APIs and search/filter behavior. It contains no invented project data.
 
 ## Digivated-specific adaptations
-The user's latest site-wide dark liquid-glass request supersedes the earlier light palette. Canvas #020304, panels #080b10, ink #edf3fc, copy #b7c5d8, muted #8c9db3, restrained cyan highlights and translucent cool borders. Preserve the current Digivated logo. Increase contrast where the reference's muted values would impair readability.
+The user's latest site-wide dark liquid-glass request supersedes the earlier light palette. Canvas #020304, panels #080b10, ink #edf3fc, copy #b7c5d8, muted #8c9db3, restrained cyan highlights and translucent cool borders. Brand mark updated November 28, 2026 (see Logo update below); preserve the new logo. Increase contrast where the reference's muted values would impair readability.
 
 Original generated illustration: monochrome editorial pen drawing of a curious maker examining a browser window at a laptop; transparent background, no words, logos, emojis, color, or decorative sparkles. Built-in image generation; WebP delivery asset is optimized for its small rendered size. Original PNG retained separately from the repository.
 
@@ -146,3 +146,8 @@ Owner direction: the utmost simplicity, with a flow as smooth as Product Hunt, L
   - *Money never buys rank*: featured and paid spots are labelled placements in the rails; nothing paid enters the score.
 - **Ranking API:** `/api/projects?ranking=1` adds `comments`, `score`, `commenters`, `boost` (this week), `rising`, and `fairStart` (with `fresh` rows during fair start).
 - **Styling:** `public/dg-board.css`, in the `flow` layer, `dg-*` classes and `--dgb-*` variables (the ASCII theme already overrides `--dg-*`). All motion stops under reduced motion.
+
+
+## Logo update — November 28, 2026
+
+The owner approved a new Digivated logo: a bold "D" with a tapered growth-arrow swoosh woven through it (gap-separated, single colour). Header, sidebar, login/admin marks, favicons, Apple touch icon, avatar/logo files, email logo, social/share cards and Gumroad covers all use it. Mark files keep their original filenames so existing references continue to work: `digivated-new-mark.svg` (ink on transparent, header/sidebar), `digivated-mark.svg` (CSS mask source), `digivated-dark-mark.svg` (white), `favicon.svg`/`digivated-favicon.png`/`apple-touch-icon.png` (ink tile with white mark), and `digivated-logo.*` (square tile). The wordmark beside the mark remains live Inter text on the site and Poppins Bold inside raster cards. The decorative ASCII-theme art and `dg-member.svg` UI icon are unchanged. Source vectors and print-ready exports (SVG, PDF, 600 DPI PNG) are in `docs/logo/`.
