@@ -59,6 +59,7 @@ for (const width of [320, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto(base + '/');
     const footer = page.getByRole('contentinfo');
+    await page.evaluate(() => document.fonts.ready);
     const layout = await footer.evaluate(node => {
       const box = (selector: string) => node.querySelector(selector)!.getBoundingClientRect();
       const signup = box('.dg-footer-signup');
@@ -67,6 +68,11 @@ for (const width of [320, 768, 1440]) {
       const input = box('#footer-digest-email');
       const button = box('[data-footer-digest] button');
       const credits = box('.dg-footer-bottom');
+      const wordmark = node.querySelector('.dg-footer-wordmark')!;
+      const text = document.createRange();
+      text.selectNodeContents(wordmark);
+      const wordmarkText = text.getBoundingClientRect();
+      const inner = box('.dg-footer-inner');
       const groups = [...node.querySelectorAll('.dg-footer-group')].map(group => group.getBoundingClientRect());
       return {
         sideBySide: links.left > signup.right && Math.abs(links.top - title.top) < 2,
@@ -74,14 +80,16 @@ for (const width of [320, 768, 1440]) {
         controlsFit: input.width >= 128 && input.right <= button.left + 1 && button.right <= signup.right,
         creditsBelow: credits.top > Math.max(signup.bottom, links.bottom),
         groupsAligned: Math.abs(groups[1].top - groups[0].top) < 2,
+        wordmarkFits: wordmarkText.left >= inner.left - 1 && wordmarkText.right <= inner.right + 1 && wordmarkText.width >= inner.width * .8,
+        footerVisible: getComputedStyle(node.querySelector('.dg-footer-inner')!).opacity === '1',
         height: node.getBoundingClientRect().height,
         dimensions: { signup: signup.height, links: links.height, credits: credits.height },
       };
     });
-    expect(layout).toMatchObject({ sideBySide: width === 1440, stacked: width !== 1440, controlsFit: true, creditsBelow: true, groupsAligned: true });
+    expect(layout).toMatchObject({ sideBySide: width === 1440, stacked: width !== 1440, controlsFit: true, creditsBelow: true, groupsAligned: true, wordmarkFits: true, footerVisible: true });
     expect(layout.height, JSON.stringify(layout.dimensions)).toBeLessThan(width === 320 ? 820 : 740);
     await expect(footer.getByRole('navigation', { name: 'Footer', exact: true }).getByRole('link')).toHaveText([
-      'All launches', 'Categories', 'Pricing', 'Submit a product', 'Embed badges', 'Email settings', 'About', 'Privacy', 'Terms',
+      'All launches', 'Categories', 'Plans', 'Submit a product', 'Embed badges', 'Email settings', 'About', 'Privacy', 'Terms',
     ]);
     await expect(footer).toHaveCSS('background-color', 'rgb(23, 24, 28)');
     await expect(footer.getByRole('link', { name: 'Report a bug' })).toBeVisible();
@@ -237,7 +245,7 @@ test('workspace navigation and homepage search work on desktop and mobile', asyn
   await expect(rail).toHaveCSS('background-image', 'none');
   const workspace = rail.getByRole('navigation', { name: 'Workspace navigation' });
   await expect(workspace.locator('a')).toHaveText([
-    'Home', 'Categories', 'Dashboard', 'Shop', 'News', 'Threads', 'Tools', 'New Launch',
+    'Home', 'Categories', 'Dashboard', 'Plans', 'News', 'Threads', 'Tools', 'New Launch',
   ]);
   await expect(workspace.getByRole('link', { name: 'News', exact: true })).toBeVisible();
   const login = rail.getByRole('link', { name: 'Log In', exact: true });
@@ -347,7 +355,7 @@ test('the desktop menu keeps New Launch reachable in a short viewport', async ({
   await page.goto(base + '/badges');
   const rail = page.getByRole('complementary', { name: 'Digivated sidebar' });
   const nav = rail.getByRole('navigation', { name: 'Workspace navigation' });
-  await expect(nav.getByRole('link', { name: 'Shop', exact:true })).toHaveAttribute('href', '/shop');
+  await expect(nav.getByRole('link', { name: 'Plans', exact:true })).toHaveAttribute('href', '/shop');
   const action = rail.getByRole('link', { name: 'New Launch' });
   await action.scrollIntoViewIfNeeded();
   await expect(action).toBeInViewport();

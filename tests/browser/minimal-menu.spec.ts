@@ -20,10 +20,10 @@ for (const width of [320, 390, 768, 920, 921, 1119]) {
     await trigger.click();
     await expect(menu).toBeVisible();
     await expect(menu).toHaveCSS('background-color', 'rgb(255, 255, 255)');
-    await expect(menu.getByRole('link')).toHaveText(['Home', 'Categories', 'Dashboard', 'Shop', 'News', 'Threads', 'Tools', 'New Launch']);
+    await expect(menu.getByRole('link')).toHaveText(['Home', 'Categories', 'Dashboard', 'Plans', 'News', 'Threads', 'Tools', 'New Launch']);
     const current = menu.getByRole('link', { name: 'Home', exact: true });
     await expect(current).toHaveAttribute('aria-current','page');
-    await expect(current).toHaveCSS('background-color','rgb(23, 23, 23)');
+    await expect(current).toHaveCSS('background-color','rgb(11, 11, 12)');
     await expect(menu.getByRole('button', { name: 'Close menu' })).toBeVisible();
     const bounds = (await menu.boundingBox())!;
     expect(bounds.x).toBeGreaterThanOrEqual(0);
@@ -64,7 +64,7 @@ test('the menu opens without JavaScript', async ({ browser }) => {
     await page.locator('.site-menu-trigger').click();
     const menu = page.locator('#explore-navigation');
     await expect(menu.getByRole('link', { name: 'Categories', exact: true })).toHaveAttribute('href', '/categories');
-    await expect(menu.getByRole('link', { name: 'Shop', exact: true })).toHaveAttribute('href', '/shop');
+    await expect(menu.getByRole('link', { name: 'Plans', exact: true })).toHaveAttribute('href', '/shop');
   } finally {
     await context.close();
   }
@@ -95,20 +95,20 @@ test('the phone menu stays inside a short viewport', async ({ page }) => {
 });
 
 
-test('navigation surfaces stay opaque over a bright backdrop', async ({ page }) => {
+test('the docked header stays frosted and its menu stays opaque', async ({ page }) => {
   await page.setViewportSize({ width: 1000, height: 850 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto(base + '/');
   const bar = page.locator('.dg-shell-material');
   const trigger = page.locator('.site-menu-trigger');
   await page.addStyleTag({ content: 'body.platform::before{content:"";position:absolute;inset:0 0 auto;height:100px;z-index:-1;background:repeating-linear-gradient(120deg, #fff 0 5px,#171817 5px 10px)!important}' });
-  await expect(bar).toHaveCSS('background-color', 'rgb(255, 255, 255)');
-  await expect(bar).toHaveCSS('backdrop-filter', 'none');
+  await expect(bar).toHaveCSS('background-color', 'rgba(247, 247, 250, 0.86)');
+  await expect(bar).toHaveCSS('backdrop-filter', 'saturate(1.6) blur(14px)');
   await trigger.click();
   const menu = page.locator('#explore-navigation');
   await expect(menu).toHaveCSS('background-color', 'rgb(255, 255, 255)');
   await expect(menu).toHaveCSS('backdrop-filter', 'none');
-  await expect(menu.getByRole('link', { name: 'Categories' })).toHaveCSS('color', 'rgb(51, 51, 51)');
+  await expect(menu.getByRole('link', { name: 'Categories' })).toHaveCSS('color', 'rgb(63, 63, 70)');
   await page.keyboard.press('Escape');
   await expect(trigger).toBeFocused();
 });

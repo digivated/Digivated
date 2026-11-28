@@ -3,7 +3,7 @@ export const primaryLinks = [
   ['/', 'Home'],
   ['/categories', 'Categories'],
   ['/dashboard', 'Dashboard'],
-  ['/shop', 'Shop'],
+  ['/shop', 'Plans'],
   ['/news', 'News'],
   ['/threads', 'Threads'],
   ['/tools', 'Tools'],
@@ -17,7 +17,7 @@ export function isNavigationCurrent(path, href) {
 }
 // Essential footer shortcuts.
 export const footerGroups = [
-  { title: 'Explore', links: [['/', 'All launches'], ['/categories', 'Categories'], ['/shop', 'Pricing']] },
+  { title: 'Explore', links: [['/', 'All launches'], ['/categories', 'Categories'], ['/shop', 'Plans']] },
   { title: 'Makers', links: [['/new-launch', 'Submit a product'], ['/badges', 'Embed badges'], ['/dashboard?tab=settings', 'Email settings']] },
   { title: 'Company', links: [['/about', 'About'], ['/privacy', 'Privacy'], ['/terms', 'Terms']] },
 ];

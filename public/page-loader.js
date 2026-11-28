@@ -52,6 +52,11 @@
   // Back/forward cache restores the page as it was left: make sure no loader is left over.
   addEventListener('pageshow', (event) => { if (event.persisted) hide(); });
 
+  // A component may handle this action later in the same event dispatch.
+  const armForNavigation = event => {
+    setTimeout(() => { if (!event.defaultPrevented) arm(); }, 0);
+  };
+
   // Navigating to another page of the site: start the clock; the page unloads when the next one arrives.
   document.addEventListener('click', (event) => {
     if (event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -60,11 +65,11 @@
     let url; try { url = new URL(link.href, location.href); } catch { return; }
     if (url.origin !== location.origin || !/^https?:$/.test(url.protocol)) return;
     if (url.pathname === location.pathname && url.search === location.search) return;
-    arm();
+    armForNavigation(event);
   });
   document.addEventListener('submit', (event) => {
     if (event.defaultPrevented) return;
     const form = event.target;
-    if (form instanceof HTMLFormElement && (!form.target || form.target === '_self')) arm();
+    if (form instanceof HTMLFormElement && (!form.target || form.target === '_self')) armForNavigation(event);
   });
 })();

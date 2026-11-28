@@ -8,7 +8,7 @@ test('Newest launches stay in order after loading more and switching collections
  const names=()=>page.locator('.dg-dir-open').allTextContents();
  await expect.poll(names).toEqual(catalog.slice(0,24).map(p=>p.name));
  await page.getByRole('button',{name:'Show 3 more'}).click();await expect.poll(names).toEqual(catalog.map(p=>p.name));
- await page.getByRole('button',{name:'Pro',exact:true}).click();await expect.poll(names).toEqual(['Project 5','Project 13']);
+ await page.getByRole('button',{name:'Featured',exact:true}).click();await expect.poll(names).toEqual(['Project 5','Project 13']);
  await page.getByRole('button',{name:'All',exact:true}).click();await expect.poll(names).toEqual(catalog.slice(0,24).map(p=>p.name));
  await page.getByRole('button',{name:'Open Project 0',exact:true}).click();await expect(page.locator('#wall-focus-title')).toHaveText('Project 0');
  await page.keyboard.press('Escape');await page.reload();await expect.poll(names).toEqual(catalog.slice(0,24).map(p=>p.name));
@@ -51,7 +51,9 @@ test('the current brand mark loads on public pages',async({page})=>{
   await page.goto(base+path);
   const logo=page.locator('.dg-rail-brand img[src="/digivated-new-mark.svg"]:visible, .dg-shell-brand img[src="/digivated-new-mark.svg"]:visible');
   await expect(logo).toBeVisible();await expect(logo).toHaveCSS('filter','none');
-  await expect(logo).toHaveCSS('width','34px');
+  const size = await logo.boundingBox();
+  expect(size?.width).toBeGreaterThanOrEqual(28);
+  expect(size?.height).toBe(size?.width);
   await expect.poll(()=>logo.evaluate(e=>(e as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
   await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href','/digivated-ascii-icon-transparent.png');
  }

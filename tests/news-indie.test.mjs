@@ -132,3 +132,15 @@ test('SSR fallback boot insertion preserves dollar replacement tokens too',()=>{
  const html=renderNewsIndex('<head></head><body></body>',{boot});
  assert.deepEqual(JSON.parse(html.match(/<script[^>]*id="news-boot"[^>]*>([\s\S]*?)<\/script>/)[1]),boot);
 });
+
+test('news category metadata uses the same URL in the page head and structured data', () => {
+ const data={'@graph':[{'@type':'WebSite',url:'https://digivated.com/'},{'@type':'CollectionPage',url:'https://digivated.com/news'}]};
+ const html=renderNewsIndex(`<title>News</title><link rel="canonical" href="https://digivated.com/news"><script type="application/ld+json">${JSON.stringify(data)}</script>`,{category:'indie-building'});
+ const canonical='https://digivated.com/news?category=indie-building';
+ const graph=JSON.parse(html.match(/<script type="application\/ld\+json">(.+?)<\/script>/)[1])['@graph'];
+ assert.ok(html.includes(`href="${canonical}"`));
+ assert.equal(graph[1].url,canonical);
+ assert.equal(graph[1]['@id'],`${canonical}#webpage`);
+ assert.equal(graph[1].name,'Indie Building news · Digivated');
+ assert.deepEqual(graph[0],data['@graph'][0]);
+});

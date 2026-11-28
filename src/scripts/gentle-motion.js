@@ -10,10 +10,9 @@ const enabled = () => !reduce.matches && !navigator.connection?.saveData && 'Int
 // Cards and rows across the site. Headings keep their own entrance in experience-motion.js.
 const REVEAL = [
   '.dg-row:not(.is-loading):not(.dg-row-empty)', '.dg-list-head', '.dg-list-note', '.dg-rising', '.dg-dir-divider',
-  '.shop-card', '.membership-access', '.membership-faq details',
+  '.shop-card',
   '.news-card', '.resource-card', '.rl-grid > *', '.category-index li', '.dg-thread-row',
   '.maker-card', '.project-account-card', '.settings-card', '.account-card',
-  '.site-footer', '.dg-footer', 'footer > *',
 ].join(',');
 const STAGGER = 30, MAX_STAGGER = 5;
 
