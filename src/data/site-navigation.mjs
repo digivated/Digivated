@@ -2,11 +2,11 @@
 export const primaryLinks = [
   ['/', 'Home'],
   ['/categories', 'Categories'],
-  ['/dashboard', 'Dashboard'],
-  ['/shop', 'Pricing'],
   ['/news', 'News'],
   ['/threads', 'Threads'],
   ['/tools', 'Tools'],
+  ['/shop', 'Pricing'],
+  ['/dashboard', 'Dashboard'],
 ];
 export function isNavigationCurrent(path, href) {
   return !href.includes('?') && (

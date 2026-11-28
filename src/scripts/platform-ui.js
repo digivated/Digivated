@@ -33,7 +33,7 @@ if (menu) {
       event.preventDefault();
       menu.open = true;
       sync();
-      panel.querySelector('.navigation-tree a')?.focus();
+      panel.querySelector('a[href]')?.focus();
     }
   });
   document.addEventListener('keydown', event => {

@@ -245,7 +245,7 @@ test('workspace navigation and homepage search work on desktop and mobile', asyn
   await expect(rail).toHaveCSS('background-image', 'none');
   const workspace = rail.getByRole('navigation', { name: 'Workspace navigation' });
   await expect(workspace.locator('a')).toHaveText([
-    'Home', 'Categories', 'Dashboard', 'Pricing', 'News', 'Threads', 'Tools', 'New Launch',
+    'New Launch', 'Home', 'Categories', 'News', 'Threads', 'Tools', 'Pricing', 'Dashboard',
   ]);
   await expect(workspace.getByRole('link', { name: 'News', exact: true })).toBeVisible();
   const login = rail.getByRole('link', { name: 'Log In', exact: true });

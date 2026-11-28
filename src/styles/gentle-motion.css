@@ -59,7 +59,6 @@
       background: #fff !important; box-shadow: 0 24px 60px -18px rgba(17, 17, 26, .28), 0 2px 6px rgba(17, 17, 26, .06) !important;
       overflow: auto !important;
     }
-    #digivated-root .dg-shell-disclosure[open] > .site-menu-panel .navigation-launch { margin-top: auto !important; }
     @media (prefers-reduced-motion: no-preference) {
       #digivated-root .dg-shell-disclosure[open]::before { animation: gm-fade-in 260ms var(--gm-ease) both !important; }
       #digivated-root .dg-shell-disclosure[open] > .site-menu-panel { animation: gm-drawer-in 420ms var(--gm-drawer-ease) both !important; }
@@ -69,7 +68,7 @@
       #digivated-root .dg-shell-disclosure[open] > .site-menu-panel .navigation-tree > li:nth-child(3) { animation-delay: 130ms !important; }
       #digivated-root .dg-shell-disclosure[open] > .site-menu-panel .navigation-tree > li:nth-child(4) { animation-delay: 165ms !important; }
       #digivated-root .dg-shell-disclosure[open] > .site-menu-panel .navigation-tree > li:nth-child(n+5) { animation-delay: 200ms !important; }
-      #digivated-root .dg-shell-disclosure[open] > .site-menu-panel .navigation-launch { animation-delay: 220ms !important; }
+      #digivated-root .dg-shell-disclosure[open] > .site-menu-panel .navigation-launch { animation-delay: 25ms !important; }
       /* Closing plays the same motion backwards before the menu is put away. */
       #digivated-root .dg-shell-disclosure[data-closing]::before { animation: gm-fade-out 220ms ease-out both !important; }
       #digivated-root .dg-shell-disclosure[data-closing] > .site-menu-panel { animation: gm-drawer-out 240ms cubic-bezier(.4, 0, 1, 1) both !important; }
