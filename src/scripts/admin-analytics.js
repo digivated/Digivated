@@ -13,6 +13,7 @@ let reportDays = 28;
 let detailRequest = 0;
 let sourceLimit = 8;
 let sourceButton;
+let campaignRequest = 0;
 
 const dateLabel = value => new Date(value + 'T12:00:00Z').toLocaleDateString(undefined, {
   month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC',
@@ -174,8 +175,47 @@ async function load() {
   finally { button.disabled = days.disabled = false; }
 }
 
+$('analytics-campaign-builder').addEventListener('submit', event => {
+  event.preventDefault();
+  const form = new FormData(event.currentTarget);
+  const url = new URL(form.get('destination'), 'https://digivated.com');
+  for (const field of ['source', 'medium', 'campaign', 'content']) {
+    const value = String(form.get(field) || '').toLowerCase();
+    if (value) url.searchParams.set('utm_' + field, value);
+  }
+  const output = $('analytics-campaign-url');
+  output.value = url.href;
+  $('analytics-campaign-output').hidden = false;
+  output.focus();
+  output.select();
+});
+$('analytics-load-campaigns').addEventListener('click', async () => {
+  const button = $('analytics-load-campaigns');
+  const current = ++campaignRequest;
+  const status = $('analytics-campaign-status');
+  button.disabled = true;
+  status.textContent = 'Loading campaign sessions…';
+  $('analytics-campaign-rows').replaceChildren();
+  try {
+    const data = await request('?action=analytics&view=campaigns&days=' + $('analytics-days').value);
+    if (current !== campaignRequest) return;
+    if (data.status !== 'ready') throw new Error('Campaign reporting is temporarily unavailable.');
+    const campaigns = data.campaigns.map(item => ({...item, label: [item.campaign, item.source + ' / ' + item.medium, item.placement].filter(value => value && value !== '(not set)').join(' · ')}));
+    list('analytics-campaign-rows', campaigns, 'label', 'sessions', 'No tagged campaign sessions in this period.');
+    status.textContent = 'Sessions in the selected date range';
+  } catch (error) {
+    if (current === campaignRequest) status.textContent = error.message;
+  } finally { if (current === campaignRequest) button.disabled = false; }
+});
+
 $('analytics-refresh').addEventListener('click', load);
-$('analytics-days').addEventListener('change', load);
+$('analytics-days').addEventListener('change', () => {
+  campaignRequest++;
+  $('analytics-campaign-status').textContent = '';
+  $('analytics-campaign-rows').replaceChildren();
+  $('analytics-load-campaigns').disabled = false;
+  load();
+});
 $('analytics-close-source').addEventListener('click', () => closeSource(true));
 $('analytics-source-order').addEventListener('change', () => { closeSource(); sourceLimit = 8; renderSources(); });
 $('analytics-more-sources').addEventListener('click', () => { closeSource(); sourceLimit += 12; renderSources(); });

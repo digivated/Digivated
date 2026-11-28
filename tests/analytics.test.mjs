@@ -5,7 +5,7 @@ import test from 'node:test';
 
 const source = readFileSync(new URL('../public/analytics.js', import.meta.url), 'utf8');
 
-function load(hostname) {
+function load(hostname, path = '/news?q=private#story') {
   const calls = [];
   const listeners = new Map();
   const head = { appendChild: node => { head.tag = node; } };
@@ -17,7 +17,7 @@ function load(hostname) {
     head,
   };
   const window = {
-    location: { hostname, href: `https://${hostname}/news?q=private#story` },
+    location: { hostname, href: `https://${hostname}${path}` },
     gtag: (...args) => calls.push(args),
   };
   runInNewContext(source, { window, document, URL, Date, Element: class {} });
@@ -45,4 +45,12 @@ test('product events discard private and unknown details', () => {
     ['news_category_select', { news_category: 'markets' }],
     ['project_open', { project_category: 'AI & Tech' }],
   ]);
+});
+
+
+test('GA4 receives validated campaign tags without private queries, email or fragments', () => {
+  const { calls } = load('digivated.com', '/discover?utm_source=invstr&utm_medium=referral&utm_campaign=weekly_launches&utm_content=partner_card&utm_term=private&email=maker@example.com#private');
+  assert.equal(calls[1][2].page_location, 'https://digivated.com/discover?utm_source=invstr&utm_medium=referral&utm_campaign=weekly_launches&utm_content=partner_card');
+  const dirty = load('digivated.com', '/?utm_source=private%40example.com&utm_campaign=%3Cscript%3E');
+  assert.equal(dirty.calls[1][2].page_location, 'https://digivated.com/');
 });

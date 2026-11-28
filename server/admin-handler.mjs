@@ -102,8 +102,9 @@ export function makeAdminHandler(deps = {}) {
       if (action === 'analytics') {
         const days = Number(url.searchParams.get('days') || 28);
         const source = url.searchParams.get('source') || '';
+        const campaigns = url.searchParams.get('view') === 'campaigns';
         if (!analyticsPeriods.includes(days) || source.length > 200) throw new AdminError(400, 'Choose a valid analytics period or source.');
-        return send(200, await (deps.adminAnalytics || adminAnalytics)({env, fetcher:deps.fetcher || fetch, days, source}));
+        return send(200, await (deps.adminAnalytics || adminAnalytics)({env, fetcher:deps.fetcher || fetch, days, source, campaigns}));
       }
       if (action === 'gumroad-status') {
         let lastAttempt=null;try{lastAttempt=JSON.parse(await redis(['GET',SETUP_DIAGNOSTIC_KEY]));}catch{}

@@ -93,3 +93,19 @@ test('thresholded comparisons do not turn a missing previous count into zero', a
   assert.equal(data.previousTotals,null);
   assert.deepEqual(data.sources,[{label:'bing / organic',sessions:9,previous:null}]);
 });
+
+
+test('campaign reporting returns only aggregated manual campaign sessions', async () => {
+  const fetcher = async (url, options) => {
+    if (url.includes('oauth2')) return {ok:true,json:async()=>({access_token:'fixture'})};
+    const {requests} = JSON.parse(options.body);
+    assert.deepEqual(requests[0].dimensions.map(dimension=>dimension.name),['sessionManualCampaignName','sessionManualSource','sessionManualMedium','sessionManualAdContent']);
+    assert.equal(requests[0].dateRanges[0].startDate,'7daysAgo');
+    return {ok:true,json:async()=>({reports:[report([{
+      dimensionValues:['weekly_launches','invstr','referral','editorial_mention'].map(value=>({value})),
+      metricValues:[{value:'14'}],
+    }])]})};
+  };
+  const data = await adminAnalytics({env,fetcher,days:7,campaigns:true});
+  assert.deepEqual(data,{status:'ready',campaigns:[{campaign:'weekly_launches',source:'invstr',medium:'referral',placement:'editorial_mention',sessions:14}]});
+});

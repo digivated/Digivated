@@ -1,6 +1,6 @@
 # Digivated
 
-> Digivated is a launch site and directory for products from independent makers. New products launch free every Monday at 9 AM Eastern; visitors browse, upvote and discuss launches, and makers get feedback and traffic.
+> Digivated is a launch site and directory for products from independent makers. Verified free launches go live on Mondays at 9 AM Eastern; visitors browse, upvote and discuss launches, and makers get feedback and traffic.
 
 Digivated (https://digivated.com) publishes this site. Launch pages are written by the makers who submit them. News items summarize and link to their original publishers.
 
@@ -12,7 +12,7 @@ Digivated (https://digivated.com) publishes this site. Launch pages are written 
 - [All projects](https://digivated.com/projects): every published product as a plain list by category, with maker and description
 - [New Launch](https://digivated.com/new-launch): submit a product; free launches go live on Mondays at 9 AM Eastern
 - [Shop](https://digivated.com/shop): plans for instant publishing and featured placement
-- [News](https://digivated.com/news): AI, tech, markets and security news, each item linked to its source
+- [News](https://digivated.com/news): AI, tech, markets, security and indie building news, each item linked to its source
 - [Threads](https://digivated.com/threads): community discussions for makers
 - [Tools](https://digivated.com/tools): a curated, upvoted list of tools and sites for designers, makers and founders
 - [Guides](https://digivated.com/resources/guides): step-by-step guides for makers

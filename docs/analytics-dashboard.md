@@ -1,6 +1,6 @@
 # Digivated analytics workspace
 
-Use one GA4 property for `digivated.com`. The production site sends page views and the product events below. The owner-only `/admin/analytics` page uses the existing GA4 read-only connection for a 28-day overview of audience, traffic sources, top pages, and product actions. Keep the reporting timezone consistent with the property timezone, and use a 28-day default comparison with the preceding 28 days. Exclude internal traffic in GA4 before judging acquisition or conversion trends.
+Use one GA4 property for `digivated.com`. The production site sends page views and the product events below. The owner-only `/admin/analytics` page uses the existing GA4 read-only connection for audience, traffic sources, top pages, and product actions. Choose 7, 28, 30, or 90 complete days and compare with the preceding period. Campaign tracking builds tagged links and reports tagged sessions for the selected period. Keep the reporting timezone consistent with the property timezone, and use a 28-day default comparison with the preceding 28 days. Exclude internal traffic in GA4 before judging acquisition or conversion trends.
 
 ## Reports Library
 
@@ -36,3 +36,5 @@ Register event-scoped custom dimensions named **Project category** (`project_cat
 Use GA4 DebugView or Realtime on the production domain to confirm one event per successful action. Verify that checkout clicks are counted only when the verified Gumroad link is available and that membership verification does not count as a new purchase. Compare project-open events against the site’s project-view counters for direction only: the counters and GA4 use different collection rules, so exact totals need not match.
 
 The existing service account has read-only reporting scope in Digivated's visitor counter. It cannot configure the GA4 Reports Library from this repository. A GA4 property Editor must create or edit those collections and custom dimensions in the Google Analytics interface.
+
+Use lowercase campaign labels in the Campaign tracking builder. Accepted parameters are utm_source, utm_medium, utm_campaign and utm_content. Keep those tags on external campaign links only, and never put personal information in a tag. GA4 data can lag, and campaign attribution starts when the tagged traffic is collected.
