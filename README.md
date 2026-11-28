@@ -1,5 +1,10 @@
 # Digivated
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/logo/svg/digivated_horizontal_white.svg">
+  <img src="docs/logo/svg/digivated_horizontal_black.svg" alt="Digivated wordmark" width="280">
+</picture>
+
 Digivated is a home for independent projects and the people building them. Visitors can discover projects and AI tools, give feedback, explore rankings, and read sourced news. Creators can submit projects, maintain a profile, post updates, and message one another. The public site is [digivated.com](https://digivated.com).
 
 ## Project structure
