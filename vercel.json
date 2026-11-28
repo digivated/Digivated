@@ -16,7 +16,7 @@
       "maxDuration": 120
     },
     "api/admin.js": {
-      "includeFiles": "{server/**,gumroad/**}",
+      "includeFiles": "server/**",
       "maxDuration": 120
     },
     "api/submissions.js": {

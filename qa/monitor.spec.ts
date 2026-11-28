@@ -92,7 +92,7 @@ for (const viewport of viewports) {
       await page.locator('[data-news-category="markets"]').click();
       await expect(page.locator('[data-news-category="markets"]')).toHaveAttribute('aria-pressed', 'true');
       await page.goto('/membership');
-      await expect(page.locator('a[href^="https://digivated.gumroad.com/"]').first()).toBeVisible();
+      await expect(page.locator('button[data-checkout-plan="member"]').first()).toBeVisible();
       await page.goto('/submit-project');
       await expect(page.locator('#project-form')).toHaveAttribute('method', 'post');
       await expect(page.locator('#project-form')).toHaveAttribute('action', '/api/submissions');

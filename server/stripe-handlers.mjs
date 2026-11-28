@@ -1,0 +1,91 @@
+// HTTP entry points for Stripe: the checkout starter and the signed webhook.
+import { redisClient } from './submissions.mjs';
+import { verifiedAccount } from './project-account.mjs';
+import { resolvePlan } from './plans.mjs';
+import { planRank } from '../src/lib/plans.mjs';
+import { BillingError, PAID_PLANS, applyStripeEvent, createCheckoutSession, stripeConfig, verifyStripeSignature } from './stripe-billing.mjs';
+
+const MAX_WEBHOOK_BYTES = 512 * 1024;
+
+function jsonResponse(res) {
+  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  res.setHeader('Cache-Control', 'private, no-store');
+  res.setHeader('CDN-Cache-Control', 'no-store');
+  res.setHeader('Vercel-CDN-Cache-Control', 'no-store');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  return (status, data) => { res.statusCode = status; res.end(JSON.stringify(data)); };
+}
+
+// POST /api/stripe-checkout { plan } with the signed-in account's bearer token.
+// Answers { url } for the hosted Checkout page.
+export function makeStripeCheckoutHandler(deps = {}) {
+  return async (req, res) => {
+    const send = jsonResponse(res);
+    try {
+      if (req.method !== 'POST') { res.setHeader('Allow', 'POST'); throw new BillingError(405, 'Use the plan buttons to check out.'); }
+      const env = deps.env || process.env;
+      const cfg = stripeConfig(env);
+      const origin = env.SUBMISSIONS_ORIGIN || 'https://digivated.com';
+      if (req.headers.origin !== origin || req.headers['sec-fetch-site'] === 'cross-site') throw new BillingError(403, 'Open Digivated and try again.');
+      if (!/^application\/json(?:;|$)/i.test(req.headers['content-type'] || '')) throw new BillingError(415, 'Use the plan buttons to check out.');
+      let body = req.body;
+      if (typeof body === 'string') { try { body = JSON.parse(body); } catch { body = null; } }
+      if (Buffer.isBuffer(body)) { try { body = JSON.parse(body.toString('utf8')); } catch { body = null; } }
+      if (!body || typeof body !== 'object' || !PAID_PLANS.includes(body.plan)) throw new BillingError(400, 'Choose Starter or Pro.');
+      if (!cfg.enabled) throw new BillingError(503, 'Checkout is temporarily unavailable. Please try again shortly.');
+      const account = await (deps.verifyAccount || verifiedAccount)(req, env, deps.fetcher || fetch);
+      if (!account) throw new BillingError(401, 'Sign in to your Digivated account, then choose a plan.');
+      const redis = deps.redis || redisClient(env);
+      const key = `digivated:stripe:checkout:${account.id}`;
+      const attempts = Number(await redis(['INCR', key]));
+      if (attempts === 1) await redis(['EXPIRE', key, 3600]);
+      if (!Number.isFinite(attempts) || attempts > 20) throw new BillingError(429, 'Too many checkout attempts. Try again in an hour.');
+      const current = await resolvePlan({ env, account, redis, fresh: true });
+      if (planRank(current.plan) >= planRank(body.plan)) throw new BillingError(409, current.plan === body.plan ? 'You already have this plan.' : 'You already have a higher plan.');
+      return send(200, await createCheckoutSession({ cfg, account, plan: body.plan, fetcher: deps.stripeFetcher || deps.fetcher || fetch }));
+    } catch (error) {
+      if (error instanceof BillingError) return send(error.status, { error: error.message });
+      return send(503, { error: 'Checkout is temporarily unavailable. Please try again shortly.' });
+    }
+  };
+}
+
+async function rawBody(req) {
+  if (typeof req.body === 'string') return req.body;
+  if (Buffer.isBuffer(req.body)) return req.body.toString('utf8');
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of req) {
+    size += Buffer.byteLength(chunk);
+    if (size > MAX_WEBHOOK_BYTES) throw new BillingError(413, 'Too large.');
+    chunks.push(Buffer.from(chunk));
+  }
+  return Buffer.concat(chunks).toString('utf8');
+}
+
+// POST /api/stripe-webhook. The body must stay raw: the signature covers its exact bytes.
+export function makeStripeWebhookHandler(deps = {}) {
+  return async (req, res) => {
+    const send = jsonResponse(res);
+    try {
+      if (req.method !== 'POST') { res.setHeader('Allow', 'POST'); return send(405, { error: 'Method not allowed.' }); }
+      const env = deps.env || process.env;
+      const cfg = stripeConfig(env);
+      if (!cfg.enabled) return send(503, { error: 'Not configured.' });
+      const body = await rawBody(req);
+      if (!verifyStripeSignature(body, req.headers['stripe-signature'], cfg.webhookSecret, deps.now)) return send(400, { error: 'Invalid signature.' });
+      let event;
+      try { event = JSON.parse(body); } catch { return send(400, { error: 'Invalid payload.' }); }
+      const redis = deps.redis || redisClient(env);
+      const result = await applyStripeEvent(event, redis);
+      console.info(JSON.stringify({ event: 'stripe_webhook', type: String(event?.type || '').slice(0, 80), handled: result.handled }));
+      // Unhandled event types still get 200 so Stripe does not keep retrying them.
+      return send(200, { received: true });
+    } catch (error) {
+      if (error instanceof BillingError) return send(error.status, { error: error.message });
+      // A storage failure must return an error so Stripe retries the event.
+      console.warn(JSON.stringify({ event: 'stripe_webhook', outcome: 'error' }));
+      return send(500, { error: 'Temporary failure.' });
+    }
+  };
+}

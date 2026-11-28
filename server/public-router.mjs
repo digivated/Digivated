@@ -6,7 +6,7 @@ import {makeNewsHandler} from './news-handler.mjs';
 import { makeNewsStoryPageHandler } from './news-story-page.mjs';
 import { makeNewsFeedHandler, makeNewsPageHandler } from './news-feed-page.mjs';
 import { newsIdFromPath } from '../src/lib/news-story.mjs';
-import { makeMembershipCheckoutHandler } from './membership-checkout.mjs';
+import { makeStripeCheckoutHandler } from './stripe-handlers.mjs';
 import { makePublicHandler } from './public-community.mjs';
 import { makeSavedItemHandler } from './saved-items.mjs';
 import { makeProjectViewHandler } from './project-views.mjs';
@@ -19,14 +19,12 @@ import { makeThreadsHandler } from './threads.mjs';
 import { makeLaunchesHandler } from './launches.mjs';
 import { makeMakerStatsHandler } from './maker-stats.mjs';
 import { makeCarouselHandler, makeCarouselPublishHandler } from './carousels.mjs';
-import { makeFoundingAccessHandler, makeFoundingLogoutHandler } from './founding-access.mjs';
 import { makeProjectAccountHandler } from './project-account.mjs';
 import { makeCreatorProfileHandler } from './creator-profile.mjs';
 import { makeCreatorInboxHandler } from './creator-inbox.mjs';
 import { makeNotificationsHandler } from './notifications-handler.mjs';
 import { makeReturnEmailHandler } from './return-emails.mjs';
 import { makeSiteActivityHandler } from './site-activity.mjs';
-import { makeMemberStatusHandler } from './member-status.mjs';
 import { makeBadgeHandler } from './badge.mjs';
 
 // Share one deployment entry point; each handler retains its validation and response.
@@ -41,8 +39,7 @@ export function defaultPublicHandlers(overrides = {}) {
     'news-story-page': makeNewsStoryPageHandler(),
     'site-activity': makeSiteActivityHandler(),
     'invstr-activity': makeSiteActivityHandler({}, 'invstr'),
-    'membership-checkout': makeMembershipCheckoutHandler(),
-    'member-status': makeMemberStatusHandler(),
+    'stripe-checkout': makeStripeCheckoutHandler(),
     content: makePublicHandler('content'),
     'saved-item': makeSavedItemHandler(),
     'project-views': makeProjectViewHandler(),
@@ -56,8 +53,6 @@ export function defaultPublicHandlers(overrides = {}) {
     threads: makeThreadsHandler(),
     carousels: makeCarouselHandler(),
     'carousel-publish': makeCarouselPublishHandler(),
-    'founding-access': makeFoundingAccessHandler(),
-    'founding-logout': makeFoundingLogoutHandler(),
     'project-account': makeProjectAccountHandler(),
     'creator-profile': makeCreatorProfileHandler(),
     'creator-page': makeCreatorPageHandler(),

@@ -1,8 +1,9 @@
 import { redisClient } from './submissions.mjs';
 import { safeUrl } from '../src/data/community.mjs';
-import {
-  FOUNDING_HREF, FoundingError, foundingConfig, publishAuthorized, readMember,
-} from './founding-access.mjs';
+import { FOUNDING_HREF, publishAuthorized } from './founding-access.mjs';
+import { verifiedAccount } from './project-account.mjs';
+import { resolvePlan } from './plans.mjs';
+import { stripeConfig } from './stripe-billing.mjs';
 
 export const PREVIEW_COUNT = 4;
 export const MIN_SLIDES = 7;
@@ -59,7 +60,11 @@ function parseImage(value) {
   return { mime: match[1], image: match[2] };
 }
 
-function fail(message) { throw new FoundingError(400, message); }
+class CarouselError extends Error {
+  constructor(status, message) { super(message); this.status = status; }
+}
+
+function fail(message) { throw new CarouselError(400, message); }
 
 export function validateCarousel(body, now = new Date()) {
   if (!body || typeof body !== 'object' || Array.isArray(body)) fail('Invalid carousel.');
@@ -144,15 +149,19 @@ function lockedMessage(access) {
   return { locked: true, message: LOCKED_COPY[access.state] || LOCKED_COPY.prelaunch, href: FOUNDING_HREF, memberAccess: access.state === 'open' ? 'open' : access.state };
 }
 
-async function memberFor(req, env, deps) {
-  const access = foundingConfig(env);
-  if (!access.enabled) return { access, member: false };
+// Full carousels belong to Pro accounts. The signed-in account's plan comes from
+// the Stripe sale record; nobody can unlock slides with a license key or email.
+async function memberFor(req, env, deps, redis) {
+  const enabled = stripeConfig(env).enabled;
+  const access = { enabled, state: enabled ? 'open' : 'prelaunch' };
+  if (!enabled || !redis || !req.headers.authorization) return { access, member: false };
   try {
-    const member = await readMember(req, access, deps.fetcher || fetch);
-    return { access, member: !!member };
-  } catch (error) {
-    if (error instanceof FoundingError && error.status === 503) return { access: { ...access, enabled: false, state: 'unavailable' }, member: false };
-    return { access, member: false };
+    const account = await (deps.verifyAccount || verifiedAccount)(req, env, deps.fetcher || fetch);
+    if (!account) return { access, member: false };
+    const { plan } = await resolvePlan({ account, redis });
+    return { access, member: plan === 'member' };
+  } catch {
+    return { access: { ...access, enabled: false, state: 'unavailable' }, member: false };
   }
 }
 
@@ -163,7 +172,7 @@ export function makeCarouselHandler(deps = {}) {
       const env = deps.env || process.env;
       const url = new URL(req.url, 'https://digivated.invalid');
       const redis = storage(env, deps);
-      const { access, member } = await memberFor(req, env, deps);
+      const { access, member } = await memberFor(req, env, deps, redis);
       const slug = url.searchParams.get('slug') || '';
       const slideParam = url.searchParams.get('slide');
       const media = url.searchParams.get('media') === '1';
@@ -212,22 +221,22 @@ export function makeCarouselHandler(deps = {}) {
 }
 
 async function readPublishBody(req) {
-  if (!/^application\/json(?:;|$)/i.test(req.headers['content-type'] || '')) throw new FoundingError(415, 'Send the carousel as JSON.');
-  if (Number(req.headers['content-length'] || 0) > MAX_PUBLISH_BYTES) throw new FoundingError(413, 'The carousel is too large.');
+  if (!/^application\/json(?:;|$)/i.test(req.headers['content-type'] || '')) throw new CarouselError(415, 'Send the carousel as JSON.');
+  if (Number(req.headers['content-length'] || 0) > MAX_PUBLISH_BYTES) throw new CarouselError(413, 'The carousel is too large.');
   let body = req.body;
   if (body === undefined) {
     const chunks = []; let size = 0;
     for await (const chunk of req) {
       size += Buffer.byteLength(chunk);
-      if (size > MAX_PUBLISH_BYTES) throw new FoundingError(413, 'The carousel is too large.');
+      if (size > MAX_PUBLISH_BYTES) throw new CarouselError(413, 'The carousel is too large.');
       chunks.push(Buffer.from(chunk));
     }
     body = Buffer.concat(chunks).toString('utf8');
   }
   if (Buffer.isBuffer(body)) body = body.toString('utf8');
   if (typeof body === 'string') {
-    if (Buffer.byteLength(body) > MAX_PUBLISH_BYTES) throw new FoundingError(413, 'The carousel is too large.');
-    try { body = JSON.parse(body); } catch { throw new FoundingError(400, 'Invalid carousel JSON.'); }
+    if (Buffer.byteLength(body) > MAX_PUBLISH_BYTES) throw new CarouselError(413, 'The carousel is too large.');
+    try { body = JSON.parse(body); } catch { throw new CarouselError(400, 'Invalid carousel JSON.'); }
   }
   return body;
 }
@@ -245,8 +254,8 @@ export function makeCarouselPublishHandler(deps = {}) {
       await redis(['ZADD', INDEX_KEY, Date.parse(record.created), record.slug]);
       return json(res, 201, { ok: true, slug: record.slug, slideCount: record.slides.length });
     } catch (error) {
-      const status = error instanceof FoundingError ? error.status : 503;
-      const message = error instanceof FoundingError ? error.message : 'The carousel could not be saved.';
+      const status = error instanceof CarouselError ? error.status : 503;
+      const message = error instanceof CarouselError ? error.message : 'The carousel could not be saved.';
       return json(res, status, { error: message });
     }
   };
