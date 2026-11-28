@@ -27,13 +27,11 @@ function storyHtml(story) {
   return `<article class="news-story" data-news-cat="${escapeHtml(story.category)}"><span class="news-story-icon" aria-hidden="true">${icon}</span><div class="news-story-main"><div class="news-story-head"><span class="news-story-category">${escapeHtml(category)}</span></div><h3><a class="news-story-link" href="${escapeHtml(newsStoryPath(story))}">${escapeHtml(story.headline)}</a></h3>${summary ? `<p class="news-summary">${escapeHtml(summary)}</p>` : ''}<p class="news-story-meta">${escapeHtml(story.sourceName || '')}</p></div><span class="news-story-go" aria-hidden="true">${cardIconMarkup('arrow')}</span></article>`;
 }
 
-export function renderNewsIndex(template, { items = [], featured = null, indie = [], category = 'all', boot = null } = {}) {
-  const showIndie=category==='all'&&!boot?.q&&!boot?.stock&&indie.length>0;
-  const indieIds=new Set(showIndie?indie.map(item=>item.id):[]);
-  const list = (featured ? [featured, ...items.filter(item => item?.id !== featured.id)] : items).filter(item => item?.headline && item.id&&!indieIds.has(item.id));
+export function renderNewsIndex(template, { items = [], featured = null, category = 'all', boot = null } = {}) {
+  const list = (featured ? [featured, ...items.filter(item => item?.id !== featured.id)] : items).filter(item => item?.headline && item.id);
   const feed = list.map(storyHtml).join('');
   let html = template;
-  if (list.length||showIndie) {
+  if (list.length) {
     html = html.replace(/(<p\b[^>]*data-news-access-status[^>]*)>/, '$1 hidden>');
     html = html.replace(/(<p\b[^>]*data-news-access-status[^>]*>)[\s\S]*?(<\/p>)/, '$1$2');
     html = html.replace(/(<p\b[^>]*data-news-status[^>]*)>/, '$1 hidden>');
@@ -63,10 +61,6 @@ export function renderNewsIndex(template, { items = [], featured = null, indie =
     if (html.includes('id="news-boot"')) html = html.replace(/(<script\b[^>]*id="news-boot"[^>]*>)[\s\S]*?(<\/script>)/, (_,open,close)=>open+json+close);
     else html = html.replace('</head>', () => `<script type="application/json" id="news-boot">${json}</script></head>`);
   }
-  if(showIndie){
-    html=html.replace(/(<section\b[^>]*data-news-indie\b[^>]*)\shidden\b/,'$1');
-    html=html.replace(/(<div\b[^>]*data-news-indie-feed[^>]*>)[\s\S]*?(<\/div>)/,(_,open,close)=>open+indie.map(storyHtml).join('')+close);
-  }
   return html;
 }
 
@@ -94,8 +88,8 @@ export function makeNewsPageHandler(deps = {}) {
       if (stock) params.set('stock', stock);
       const payload = await readJson(handler, `/api/news${params.size ? `?${params}` : ''}`);
       if (!payload?.items) return finish(template);
-      const boot = { items: payload.items, indie: payload.indie || [], featured: payload.featured || null, stocks: payload.stocks || [], next: payload.next || null, pipeline: payload.pipeline || null, updatedAt: payload.updatedAt || null, category, q, stock };
-      return finish(renderNewsIndex(template, { items: payload.items, indie: payload.indie || [], featured: payload.featured, category, boot }));
+      const boot = { items: payload.items, featured: payload.featured || null, stocks: payload.stocks || [], next: payload.next || null, pipeline: payload.pipeline || null, updatedAt: payload.updatedAt || null, category, q, stock };
+      return finish(renderNewsIndex(template, { items: payload.items, featured: payload.featured, category, boot }));
     } catch {
       res.setHeader('Cache-Control', 'no-store');
       return finish(template);
