@@ -33,7 +33,7 @@ for(const width of [375,768,1440])test(`owner lifecycle with real Redis and prot
  await page.screenshot({path:test.info().outputPath(`dashboard-${width}.png`),fullPage:true});
  await page.getByRole('button',{name:'Review project',exact:true}).click();await expect(page.locator('#owner-private-details')).toContainText('private@example.com');await expect(page.getByRole('button',{name:'Make Featured Build'})).toBeDisabled();
  await page.screenshot({path:test.info().outputPath(`review-${width}.png`),fullPage:true});
- if(width===1440){await expect(page.locator('#owner-private-details')).toContainText('ADMIN-PRIVATE-ORDER');await page.getByRole('button',{name:'Approve & publish'}).click();await expect(page.locator('#owner-editor-status')).toContainText('Verify this Digivated promo');await page.getByLabel('I verified the Digivated promo purchase in Gumroad').check();}
+ if(width===1440){await expect(page.locator('#owner-private-details')).toContainText('ADMIN-PRIVATE-ORDER');await page.getByRole('button',{name:'Approve & publish'}).click();await expect(page.locator('#owner-editor-status')).toContainText('Verify this Digivated promo');await page.getByLabel('I verified the Digivated promo purchase in Stripe').check();}
  await page.getByRole('button',{name:'Approve & publish'}).click();await expect(page.locator('#owner-editor-status')).toContainText('now public');await page.getByLabel('Digivated Pick',{exact:true}).check();await page.getByRole('button',{name:'Make Featured Build'}).click();await expect(page.locator('#owner-editor-status')).toContainText('now public');
  await page.getByRole('button',{name:'Close',exact:true}).click();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
