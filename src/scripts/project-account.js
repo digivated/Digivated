@@ -183,7 +183,9 @@ if(state){
    meta.textContent='Submitted '+new Date(item.date).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});
    if(item.url){try{const host=new URL(item.url).hostname.replace(/^www\./,'');meta.append(' · ');const link=Object.assign(document.createElement('a'),{href:item.url,target:'_blank',rel:'noopener noreferrer',textContent:host});meta.append(link);}catch{}}
    const titleWrap=document.createElement('div');titleWrap.append(title,meta);
-   head.append(titleWrap,pill);card.append(head,trackerElement(stage));
+   const avatar=document.createElement('span');avatar.className='fl-project-avatar';avatar.setAttribute('aria-hidden','true');avatar.textContent=(String(item.name||'?').trim()[0]||'?').toUpperCase();
+   const ident=document.createElement('div');ident.className='fl-project-ident';ident.append(avatar,titleWrap);
+   head.append(ident,pill);card.append(head,trackerElement(stage));
    const message=nextStepCopy(stage,item);
    if(stage.key==='badge')card.append(badgeSteps(item,{onVerify:verifyBadge}));
    else if(message){const next=document.createElement('p');next.className='fl-next-copy'+(stage.key==='scheduled'?' account-launch':'');next.textContent=message;card.append(next);}
