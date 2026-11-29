@@ -187,3 +187,7 @@
   #digivated-root body #main .creator-public--v2 .creator-profile-actions #creator-follow[hidden],
   #digivated-root body #main .creator-public--v2 .creator-profile-links a[hidden] { display: none !important; }
 }
+@layer clean-first {
+  #digivated-root body #main .creator-public--v2 .creator-post-delete { color: #b42318 !important; }
+  #digivated-root body #main .creator-public--v2 .creator-post-delete.is-armed { background: #fef3f2 !important; border-color: #fecdca !important; color: #b42318 !important; font-weight: 650 !important; }
+}
