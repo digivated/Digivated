@@ -204,3 +204,28 @@
   margin: 0;
   font-variant-numeric: tabular-nums;
 }
+
+.reputation-achievements {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: .75rem;
+  padding: 0;
+  list-style: none;
+}
+
+.reputation-achievements > li {
+  padding: 1rem;
+  border: 1px solid color-mix(in srgb, currentColor 15%, transparent);
+  border-radius: .75rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .reputation-achievements > li { transition: border-color 180ms ease, transform 180ms ease; }
+  .reputation-achievements > li:hover { transform: translateY(-2px); border-color: currentColor; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .points-page[data-reputation] .points-track > span {
+    box-shadow: 0 0 .65rem color-mix(in srgb, currentColor 22%, transparent);
+  }
+}

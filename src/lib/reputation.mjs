@@ -32,3 +32,19 @@ export function reputationDiscoveryScore(votes, percent) {
   const boost = Math.min(30, Math.max(0, Number(percent) || 0));
   return organic + Math.min(5, organic * boost / 100);
 }
+
+export const REPUTATION_ACHIEVEMENTS = [
+  { id: 'bug', name: 'Bug Hunter', target: 10, description: 'Submit 10 verified bug reports.' },
+  { id: 'helpful-design', name: 'Design Eye', target: 25, description: 'Share 25 helpful design suggestions.' },
+  { id: 'implemented', name: 'Impact Maker', target: 10, description: 'Have 10 suggestions implemented.' },
+  { id: 'projects', name: 'Builder’s Ally', target: 50, description: 'Help 50 unique projects.' },
+  { id: 'streak', name: 'Consistent Contributor', target: 4, description: 'Give feedback in four consecutive weeks.' },
+  { id: 'helpful', name: 'Community Favorite', target: 100, description: 'Earn 100 helpful feedback votes.' },
+  { id: 'launch', name: 'Launch Supporter', target: 25, description: 'Review 25 newly launched projects.' },
+];
+
+export function publicReputation(total, label) {
+  const { current } = communityProgress(Number(total) || 0);
+  return { status: current.name, emblem: current.emblem,
+    label: REPUTATION_ACHIEVEMENTS.find(item => item.id === label)?.name || '' };
+}

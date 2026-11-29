@@ -117,8 +117,14 @@ export function mountDiscussion(root, { type = 'project', id, onCount, helpful }
     const body = el('div', null, 'dg-d-body');
     const meta = el('p', null, 'dg-d-meta');
     meta.append(personName(c.author));
+    if (c.author?.reputation) {
+      const { emblem, status, label } = c.author.reputation;
+      const recognition = el('span', `${emblem} ${status}`, 'dg-reputation');
+      if (label) recognition.title = label;
+      meta.append(recognition);
+    }
     if (c.badge) meta.append(el('span', c.badge, 'dg-d-badge'));
-    if (c.id === helpfulId) meta.append(el('span', 'Most helpful', 'dg-d-badge'));
+    if (c.id === helpfulId || c.reputationHelpful) meta.append(el('span', 'Most helpful', 'dg-d-badge'));
     const time = el('time', timeAgo(c.date)); time.dateTime = c.date; time.title = new Date(c.date).toLocaleString(); meta.append(time);
     const text = el('p', null, 'dg-d-text');
     if (isReply && c.replyTo) text.append(el('span', '@' + c.replyTo + ' ', 'dg-d-mention'));
@@ -157,6 +163,24 @@ export function mountDiscussion(root, { type = 'project', id, onCount, helpful }
         } catch (error) { mark.disabled = false; status.hidden = false; status.textContent = error.message; }
       });
       actions.append(mark);
+    }
+    if (c.canEndorse) {
+      const endorse = el('button', 'Mark helpful', 'dg-d-action');
+      endorse.type = 'button';
+      endorse.addEventListener('click', async () => {
+        endorse.disabled = true;
+        try {
+          await api('/api/discussions', { action: 'helpful', type, id, commentId: c.id });
+          c.reputationHelpful = true;
+          c.canEndorse = false;
+          render();
+        } catch (error) {
+          endorse.disabled = false;
+          status.hidden = false;
+          status.textContent = error.message;
+        }
+      });
+      actions.append(endorse);
     }
     if (c.mine) {
       const remove = el('button', 'Delete', 'dg-d-action dg-d-danger'); remove.type = 'button';

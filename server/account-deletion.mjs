@@ -7,7 +7,7 @@ import { accountIndex, ownedSubmissions } from './project-account.mjs';
 import { accountPlanKey } from './plans.mjs';
 import { accountSalesKey } from './stripe-billing.mjs';
 import { clearNotifications, launchWatchersKey, launchWatchingKey } from './notifications.mjs';
-import { pointsLedgerKey, pointsTotalKey } from './feedback-points.mjs';
+import { pointsLedgerKey, pointsTotalKey, removeReputation } from './reputation-store.mjs';
 import { commentKey } from './card-interactions.mjs';
 import { emailSubscriberId, stopWeeklyEmail } from './weekly-subscriptions.mjs';
 
@@ -90,6 +90,7 @@ async function clearPersonalData(redis, account, secret) {
   // Notifications, alert settings, the weekly email and feedback points.
   await clearNotifications(redis, id);
   await redis(['DEL', `digivated:notifications:preferences:${id}`, `digivated:weekly:request:${id}`, pointsTotalKey(id), pointsLedgerKey(id)]);
+  await removeReputation(redis, id);
   await stopWeeklyEmail(redis,id,account.mailboxVerified===false?null:emailSubscriberId(account.email,secret));
   // Plan purchases: drop the account's link to its sales. The sale records themselves hold no
   // email or name (only an opaque account id, plan and amount) and stay for refunds and tax records.

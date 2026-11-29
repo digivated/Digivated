@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { makeFeedbackPointsHandler, visitToken, visitSeconds, withProjectBoosts } from '../server/feedback-points.mjs';
 import { makeDiscussionHandler } from '../server/discussions.mjs';
+import { verifyContribution } from '../server/reputation-verification.mjs';
 import { listNotifications } from '../server/notifications.mjs';
 import { scoreReview, boostVotes } from '../src/lib/feedback-score.mjs';
 import { caller, people, project, seed, verifyAccount } from './helpers/discussion-fixture.mjs';
@@ -67,4 +68,64 @@ test('real Redis: a post-visit comment lands in the discussion, notifies the mak
   assert.deepEqual(await withProjectBoosts(redis, items, clock), [{ ...items[0], directoryBoost: 1 }, items[1]]);
   assert.deepEqual(await withProjectBoosts(redis, items, clock, true), items);
   assert.deepEqual(await withProjectBoosts(redis, [{ id: 'sam-project' }], clock + 8 * 86_400_000), [{ id: 'sam-project' }]);
+});
+
+test('real Redis: reputation retains older balances and atomically deduplicates concurrent reviews', real, async () => {
+  const { testRedis } = await import('./helpers/redis.mjs');
+  const redis = testRedis(7);
+  await seed(redis);
+  await redis(['SET', `digivated:points:total:${people.sam.id}`, '95']);
+  const clock = Date.parse('2026-11-19T12:00:00Z');
+  let now = clock;
+  const env = { SUBMISSIONS_ORIGIN: 'https://digivated.com', DIGIVATED_REPUTATION: '1' };
+  const call = caller(makeFeedbackPointsHandler({ redis, env, verifyAccount, now: () => now }));
+  const { data: { token } } = await call('POST', '/api/feedback-points', { action: 'visit', id: 'project-one' });
+  now += 45_000;
+
+  const review = { action: 'review', id: 'project-one', token, comment: useful, displayName: 'Sam' };
+  const results = await Promise.all([
+    call('POST', '/api/feedback-points', review, { as: 'sam' }),
+    call('POST', '/api/feedback-points', review, { as: 'sam' }),
+  ]);
+  assert.deepEqual(results.map(result => result.status), [201, 201]);
+  assert.deepEqual(results.map(result => result.data.points).sort((a, b) => a - b), [0, 10]);
+  const me = await call('GET', '/api/feedback-points?action=me', undefined, { as: 'sam' });
+  assert.equal(me.data.total, 105);
+  assert.equal(me.data.week, 10);
+  assert.equal(me.data.projects, 1);
+  assert.equal(me.data.reputation.status, 'Contributor');
+  assert.equal(me.data.achievements.length, 7);
+  assert.ok(me.data.activity.some(row => row.points === 10 && row.label === 'Meaningful feedback'));
+  assert.ok(me.data.activity.some(row => row.type === 'status' && row.label === 'Contributor'));
+  const commentId = results.find(result => result.data.points === 10).data.commentId;
+  const discuss = caller(makeDiscussionHandler({ redis, env, verifyAccount, now: () => now }));
+  const action = { action: 'helpful', type: 'project', id: 'project-one', commentId };
+  assert.equal((await discuss('POST', '/api/discussions', action, { as: 'sam' })).status, 403);
+  assert.equal((await discuss('POST', '/api/discussions', action, { as: 'maker' })).status, 200);
+  assert.equal((await discuss('POST', '/api/discussions', action, { as: 'maker' })).status, 409);
+  assert.equal(results.find(result => result.data.points === 10).data.upgrade.status, 'Contributor');
+  await redis(['HSET', `digivated:reputation:stats:${people.sam.id}`, 'bug', 9]);
+  const proof = { reason: 'bug', commentId, evidence: 'Reproduced independently and confirmed by the maker.' };
+  assert.deepEqual(await verifyContribution(redis, proof, now), { awarded: 25, total: 145 });
+  await assert.rejects(verifyContribution(redis, proof, now), { status: 409 });
+  const equip = await call('POST', '/api/feedback-points', { action: 'equip-achievement', label: 'implemented' }, { as: 'sam' });
+  assert.equal(equip.status, 400);
+  const unlocked = await call('POST', '/api/feedback-points', { action: 'equip-achievement', label: 'bug' }, { as: 'sam' });
+  assert.equal(unlocked.status, 200);
+  const afterAward = await call('GET', '/api/feedback-points?action=me', undefined, { as: 'sam' });
+  assert.equal(afterAward.data.label, 'bug');
+  assert.ok(afterAward.data.activity.some(row => row.type === 'achievement' && row.label === 'Bug Hunter'));
+  await redis(['SET', `digivated:creator:profile:${people.sam.id}`, JSON.stringify({ name: 'Sam', public: true })]);
+  const leaders = await call('GET', '/api/feedback-points?action=leaders&period=weekly');
+  assert.equal(leaders.data.items[0].points, 50);
+  assert.equal(leaders.data.items[0].name, 'Sam');
+  assert.equal(leaders.data.items[0].label, 'Bug Hunter');
+  for (const period of ['monthly', 'all']) {
+    const board = await call('GET', `/api/feedback-points?action=leaders&period=${period}`);
+    assert.equal(board.data.items[0].points, period === 'all' ? 145 : 50);
+  }
+  await redis(['SET', 'digivated:submission:sam-project', JSON.stringify({ ...project, id: 'sam-project', accountId: people.sam.id })]);
+  const items = [{ id: 'sam-project', publishedAt: new Date(now).toISOString() }];
+  assert.deepEqual(await withProjectBoosts(redis, items, now, false, true), [{ ...items[0], reputationBoost: 5 }]);
+  assert.deepEqual(await withProjectBoosts(redis, items, now, true, true), items);
 });

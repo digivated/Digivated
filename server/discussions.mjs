@@ -5,6 +5,8 @@ import { commentIndex, commentKey } from './card-interactions.mjs';
 import { addNotification, notifyUpvoteDigest } from './notifications.mjs';
 import { verifiedAccount } from './project-account.mjs';
 import { bumpStat, notePost } from './launch-score.mjs';
+import { awardReputation, helpfulMarkKey, periods, readPublicReputations, verifiedAwardKey } from './reputation-store.mjs';
+import { scoreReview } from '../src/lib/feedback-score.mjs';
 import { COMMENT_MAX } from '../src/data/forums.mjs';
 
 // Product Hunt-style discussions shared by project pages and forum threads.
@@ -53,7 +55,8 @@ export async function resolveSubject(redis, type, id) {
   if (type === 'project') {
     const record = parse(await redis(['GET', storageKey('submission', id)]));
     const project = record && projectPublic(record);
-    return project ? { type, id, title: project.name, href: project.pageUrl, ownerId: UUID.test(record.accountId || '') ? record.accountId : null, ownerLabel: 'Maker' } : null;
+    return project ? { type, id, title: project.name, href: project.pageUrl, ownerId: UUID.test(record.accountId || '') ? record.accountId : null, ownerLabel: 'Maker', ownerEmail: typeof record.email === 'string' ? record.email.trim().toLowerCase() : '',
+        publishedAt: project.publishedAt || project.date } : null;
   }
   if (type === 'thread') {
     const thread = parse(await redis(['GET', threadKey(id)]));
@@ -62,7 +65,7 @@ export async function resolveSubject(redis, type, id) {
   return null;
 }
 
-export async function readComments(redis, subject, viewerId) {
+export async function readComments(redis, subject, viewerId, reputation = false) {
   const ids = await redis(['ZREVRANGE', commentIndex(subject.type, subject.id), 0, MAX_COMMENTS - 1]);
   if (!ids.length) return [];
   const [raws, likes, liked] = await Promise.all([
@@ -70,16 +73,24 @@ export async function readComments(redis, subject, viewerId) {
     redis(['MGET', ...ids.map(likesKey)]),
     viewerId ? redis(['MGET', ...ids.map(id => likedKey(viewerId, id))]) : Promise.resolve([]),
   ]);
-  const entries = raws.map((raw, index) => {
-    const entry = parse(raw);
+  const parsed = raws.map(parse);
+  const [statuses, marks] = reputation ? await Promise.all([
+    readPublicReputations(redis, parsed.map(entry => entry?.accountId)).catch(() => new Map()),
+    redis(['MGET', ...ids.map(helpfulMarkKey)]).catch(() => []),
+  ]) : [new Map(), []];
+  const entries = parsed.map((entry, index) => {
     if (!entry || entry.status !== 'approved' || entry.itemId !== subject.id || entry.type !== subject.type) return null;
+    const status = statuses.get(entry.accountId);
     const owner = entry.maker || (entry.accountId && entry.accountId === subject.ownerId);
     return {
       id: entry.id, ...(entry.parentId ? { parentId: entry.parentId } : {}), ...(entry.replyTo ? { replyTo: entry.replyTo } : {}),
-      author: { name: entry.name || 'Member', avatar: entry.avatar || '', profileUrl: entry.profileUrl || '' },
+      author: { name: entry.name || 'Member', avatar: entry.avatar || '', profileUrl: entry.profileUrl || '', ...(status && status.status !== 'Newcomer' ? { reputation: status } : {}) },
       ...(owner ? { badge: subject.ownerLabel } : {}), body: entry.body, date: entry.date,
       likes: Math.max(0, Number(likes[index]) || 0), ...(liked[index] ? { liked: true } : {}),
       ...(viewerId && entry.accountId === viewerId ? { mine: true } : {}),
+      ...(reputation && marks?.[index] ? { reputationHelpful: true } : {}),
+      ...(reputation && viewerId === subject.ownerId && entry.accountId && !owner && entry.visitReview
+        && !marks?.[index] && scoreReview({ comment: entry.body }).useful ? { canEndorse: true } : {}),
     };
   }).filter(Boolean);
   // Replies to a removed comment are hidden with it.
@@ -136,6 +147,23 @@ export async function toggleCommentLike(redis, subject, commentId, account) {
   return { liked: Number(liked) === 1, likes: Math.max(0, Number(likes) || 0) };
 }
 
+async function markProjectFeedbackHelpful(redis, subject, account, commentId, now) {
+  if (subject.ownerId !== account.id) throw new DiscussionError(403, 'Only the project owner can mark feedback helpful.');
+  const entry = UUID.test(commentId || '') ? parse(await redis(['GET', commentKey(commentId)])) : null;
+  if (entry?.status !== 'approved' || entry.type !== 'project' || entry.itemId !== subject.id
+    || !entry.visitReview || !UUID.test(entry.accountId || '') || entry.accountId === account.id
+    || !scoreReview({ comment: entry.body }).useful) throw new DiscussionError(400, 'Choose a qualifying project review.');
+  const { week } = periods(now);
+  const [award] = await awardReputation(redis, { accountId: entry.accountId, projectId: subject.id, commentId, reason: 'helpful', now,
+    marker: verifiedAwardKey(entry.accountId, subject.id, 'helpful'),
+    duplicate: `digivated:reputation:endorsement:${account.id}:${entry.accountId}:${week}`,
+    verification: { verifiedBy: account.id, verifiedAt: new Date(now).toISOString() },
+  });
+  if (Number(award) === -1) throw new DiscussionError(409, 'This contributor reached today’s earning limit. Try again tomorrow.');
+  if (!Number(award)) throw new DiscussionError(409, 'You’ve already rewarded this contributor for this project or this week.');
+  return { helpful: true };
+}
+
 export async function deleteComment(redis, subject, commentId, account) {
   const entry = UUID.test(commentId || '') ? parse(await redis(['GET', commentKey(commentId)])) : null;
   if (!entry || entry.itemId !== subject.id || entry.type !== subject.type || entry.status !== 'approved') throw new DiscussionError(404, 'This comment is not available.');
@@ -185,7 +213,7 @@ export function makeDiscussionHandler(deps = {}) {
       const subject = ['project', 'thread'].includes(type) ? await resolveSubject(redis, type, id) : null;
       if (!subject) return send(404, { error: 'This discussion is not available.' });
       if (req.method === 'GET') {
-        const comments = await readComments(redis, subject, account?.id);
+        const comments = await readComments(redis, subject, account?.id, type === 'project' && env.DIGIVATED_REPUTATION === '1');
         const identity = account ? await memberIdentity(redis, account.id) : null;
         return send(200, { comments, count: comments.length, viewer: account ? { signedIn: true, name: identity?.name || '', avatar: identity?.avatar || '', needsName: !identity } : { signedIn: false } });
       }
@@ -194,8 +222,11 @@ export function makeDiscussionHandler(deps = {}) {
       if (body.action === 'post') {
         const identity = await ensureIdentity(redis, account, body.displayName);
         const entry = await postComment(redis, { subject, account, identity, body: body.body, parentId: body.parentId, now });
-        const [comment] = (await readComments(redis, subject, account.id)).filter(item => item.id === entry.id);
+        const [comment] = (await readComments(redis, subject, account.id, type === 'project' && env.DIGIVATED_REPUTATION === '1')).filter(item => item.id === entry.id);
         return send(201, { comment: comment || null });
+      }
+      if (body.action === 'helpful' && type === 'project' && env.DIGIVATED_REPUTATION === '1') {
+        return send(200, await markProjectFeedbackHelpful(redis, subject, account, body.commentId, now));
       }
       if (body.action === 'like') return send(200, await toggleCommentLike(redis, subject, body.commentId, account));
       if (body.action === 'delete') { await deleteComment(redis, subject, body.commentId, account); return send(200, { ok: true }); }

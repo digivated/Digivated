@@ -1,3 +1,4 @@
+import { accountSession } from './account-session.js';
 import { communityProgress } from '../lib/reputation.mjs';
 import { boostProgress } from '../lib/feedback-score.mjs';
 
@@ -21,6 +22,78 @@ if (page && header) {
   let counterFrame;
   const dates = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
 
+  const achievements = [...page.querySelectorAll('[data-achievement]')];
+  const achievementResult = find('[data-achievement-result]');
+  const board = find('[data-reputation-board]');
+  const period = find('[data-reputation-period]');
+  const boardState = find('[data-reputation-board-state]');
+  let boardRequest = 0;
+
+  function renderAchievements(data = {}) {
+    for (const card of achievements) {
+      const entry = data.achievements?.find(item => item.id === card.dataset.achievement);
+      const button = card.querySelector('button');
+      button.hidden = !entry?.unlocked;
+      const equipped = data.label === card.dataset.achievement;
+      button.textContent = equipped ? 'Remove label' : 'Equip label';
+      button.setAttribute('aria-pressed', String(equipped));
+      card.querySelector('[data-achievement-progress]').textContent = entry?.unlocked ? 'Unlocked'
+        : entry ? `${format.format(entry.count)} completed` : 'Locked';
+    }
+  }
+
+  for (const card of achievements) {
+    const button = card.querySelector('button');
+    button.addEventListener('click', async () => {
+      if (!balanceData) return;
+      const label = balanceData.label === card.dataset.achievement ? '' : card.dataset.achievement;
+      for (const item of achievements) item.querySelector('button').disabled = true;
+      try {
+        const result = await accountSession({ optional: true });
+        if (result.state !== 'signed-in') throw Error('Sign in to equip a label.');
+        const response = await fetch('/api/feedback-points', {
+          method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${result.session.access_token}` },
+          body: JSON.stringify({ action: 'equip-achievement', label }), signal: AbortSignal.timeout(10000),
+        });
+        if (!response.ok || !balanceData) throw Error('Your label could not be updated.');
+        balanceData.label = label;
+        renderAchievements(balanceData);
+        achievementResult.textContent = label ? 'Achievement label equipped.' : 'Achievement label removed.';
+      } catch (error) {
+        achievementResult.textContent = error.message;
+      } finally {
+        for (const item of achievements) item.querySelector('button').disabled = false;
+      }
+    });
+  }
+
+  async function loadBoard() {
+    const request = ++boardRequest;
+    boardState.textContent = 'Loading contributors…';
+    board.replaceChildren();
+    try {
+      const response = await fetch(`/api/feedback-points?action=leaders&period=${encodeURIComponent(period.value)}`, { signal: AbortSignal.timeout(10000) });
+      if (!response.ok) throw Error();
+      const { items } = await response.json();
+      if (request !== boardRequest) return;
+      boardState.textContent = items.length ? '' : 'No public contributors have earned points in this period yet.';
+      board.replaceChildren(...items.map(item => {
+        const row = document.createElement('li');
+        const link = document.createElement('a');
+        link.textContent = item.name;
+        link.href = item.href;
+        row.append(link, ` · ${item.emblem} ${item.status}${item.label ? ` · ${item.label}` : ''} · ${format.format(item.points)} FP`);
+        return row;
+      }));
+    } catch {
+      if (request === boardRequest) boardState.textContent = 'The contributor leaderboard is temporarily unavailable.';
+    }
+  }
+  if (period) {
+    period.addEventListener('change', loadBoard);
+    loadBoard();
+  }
+
   function renderReputation(total, rows) {
     const { current, next, progress } = communityProgress(total);
     find('[data-points-boost]').textContent = `${current.emblem} ${current.name}`;
@@ -34,7 +107,10 @@ if (page && header) {
     activityState.textContent = 'Your earned points will appear here.';
     activity.replaceChildren(...rows.map(row => {
       const item = document.createElement('li');
-      item.textContent = `${dates.format(row.date)} · ${row.label} · +${format.format(row.points)} FP`;
+      const description = row.type === 'status' ? `Status reached · ${row.label}`
+        : row.type === 'achievement' ? `Achievement unlocked · ${row.label}`
+        : `${row.label} · +${format.format(row.points)} FP`;
+      item.textContent = `${dates.format(row.date)} · ${description}`;
       return item;
     }));
     cancelAnimationFrame(counterFrame);
@@ -57,6 +133,8 @@ if (page && header) {
       balanceData = undefined;
       cancelAnimationFrame(counterFrame);
       if (activity) {
+        renderAchievements();
+        achievementResult.textContent = '';
         activity.replaceChildren();
         activityState.hidden = false;
         activityState.textContent = 'Sign in to see your recent Feedback Points.';
@@ -78,6 +156,8 @@ if (page && header) {
     find('[data-points-total]').textContent = format.format(total);
     find('[data-points-recent]').textContent = format.format(week);
     if (reputation) {
+      find('[data-reputation-projects]').textContent = format.format(event.detail.projects || 0);
+      renderAchievements(event.detail);
       renderReputation(total, event.detail.activity || []);
       paint();
       return;

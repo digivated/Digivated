@@ -139,11 +139,11 @@ export function makePublicHandler(type, deps = {}) {
         const [projects, counts, boosted] = await Promise.all([
           withProjectViews(redis, items),
           rankingCounts(redis, items.map(item => item.id), starts, now),
-          directory ? withProjectBoosts(redis, items, now, fairStart(now).active, env.DIGIVATED_REPUTATION_DISCOVERY === '1') : items,
+          directory ? withProjectBoosts(redis, items, now, fairStart(now).active, env.DIGIVATED_REPUTATION_DISCOVERY === '1', env.DIGIVATED_REPUTATION === '1') : items,
         ]);
         items=projects.map((item,i)=>{
           const [total,daily,weekly,monthly,comments]=counts[i];
-          return {...item,...(boosted[i]?.reputationBoost ? { reputationBoost: boosted[i].reputationBoost } : {}),...(boosted[i]?.directoryBoost ? { directoryBoost: boosted[i].directoryBoost } : {}),comments:Number(comments||0),votes:{all:Number(total||0),daily:Number(daily||0),weekly:Number(weekly||0),monthly:Number(monthly||0)}};
+          return {...item,...(boosted[i]?.reputation ? { reputation: boosted[i].reputation } : {}),...(boosted[i]?.reputationBoost ? { reputationBoost: boosted[i].reputationBoost } : {}),...(boosted[i]?.directoryBoost ? { directoryBoost: boosted[i].directoryBoost } : {}),comments:Number(comments||0),votes:{all:Number(total||0),daily:Number(daily||0),weekly:Number(weekly||0),monthly:Number(monthly||0)}};
         });
         ({ items, fair } = await withLaunchScores(redis, items, now));
       } else if (kind === 'submission') {

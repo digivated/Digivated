@@ -3,7 +3,7 @@ import Platform from '../layouts/Platform.astro';
 import UiIcon from '../components/UiIcon.astro';
 import { BOOST_POINTS_PER_VOTE, DAILY_POINT_CAP, REVIEW_MIN_SECONDS } from '../lib/feedback-score.mjs';
 import '../styles/feedback-points.css';
-import { COMMUNITY_STATUSES, REPUTATION_AWARDS } from '../lib/reputation.mjs';
+import { COMMUNITY_STATUSES, REPUTATION_AWARDS, REPUTATION_ACHIEVEMENTS } from '../lib/reputation.mjs';
 const reputation = process.env.DIGIVATED_REPUTATION === '1';
 const discovery = process.env.DIGIVATED_REPUTATION_DISCOVERY === '1';
 ---
@@ -27,6 +27,7 @@ const discovery = process.env.DIGIVATED_REPUTATION_DISCOVERY === '1';
       <div data-points-metrics hidden>
         <dl class="points-stats">
           <div><dt>All time</dt><dd data-points-total></dd></div>
+          {reputation && <div><dt>Projects helped</dt><dd data-reputation-projects></dd></div>}
           <div><dt>Past 7 days</dt><dd data-points-recent></dd></div>
           <div><dt>{reputation ? "Community status" : "Directory boost"}</dt><dd data-points-boost></dd></div>
         </dl>
@@ -44,8 +45,9 @@ const discovery = process.env.DIGIVATED_REPUTATION_DISCOVERY === '1';
         <h2 id="reputation-earning">How to earn</h2>
         <p>Visit a project, try it, and share specific feedback. Earn up to {DAILY_POINT_CAP} FP per day.</p>
         <dl class="reputation-list">
-          <div><dt>{REPUTATION_AWARDS.meaningful.label}</dt><dd>+{REPUTATION_AWARDS.meaningful.points} FP</dd></div>
+          {Object.values(REPUTATION_AWARDS).map(award => <div><dt>{award.label}</dt><dd>+{award.points} FP</dd></div>)}
         </dl>
+        <p class="points-fine">An owner verifies higher-value contributions. The weekly challenge requires qualifying feedback on three different projects in the same week.</p>
       </section>
       <section class="points-guide" aria-labelledby="reputation-statuses">
         <h2 id="reputation-statuses">Statuses</h2>
@@ -58,10 +60,29 @@ const discovery = process.env.DIGIVATED_REPUTATION_DISCOVERY === '1';
         </dl>
         {discovery && <p class="points-fine">Boosts apply in Top after the weekly fair-start window. Each boost is capped at five directory score points.</p>}
       </section>
+      <section class="points-guide" aria-labelledby="reputation-achievements">
+        <h2 id="reputation-achievements">Achievements</h2>
+        <p>Equip one unlocked achievement alongside your community status.</p>
+        <ul class="reputation-achievements">
+          {REPUTATION_ACHIEVEMENTS.map(item => <li data-achievement={item.id}>
+            <h3>{item.name}</h3>
+            <p>{item.description}</p>
+            <p data-achievement-progress>Locked</p>
+            <button class="button" type="button" data-achievement-equip hidden>Equip label</button>
+          </li>)}
+        </ul>
+        <p data-achievement-result role="status"></p>
+      </section>
       <section class="points-guide" aria-labelledby="reputation-activity">
         <h2 id="reputation-activity">Activity</h2>
         <p data-reputation-activity-state>Sign in to see your recent Feedback Points.</p>
         <ul class="reputation-list" data-reputation-activity></ul>
+      </section>
+      <section class="points-guide" aria-labelledby="reputation-contributors">
+        <h2 id="reputation-contributors">Top contributors</h2>
+        <label>Period <select data-reputation-period><option value="weekly">This week</option><option value="monthly">This month</option><option value="all">All time</option></select></label>
+        <p data-reputation-board-state role="status">Loading contributors…</p>
+        <ol class="reputation-list" data-reputation-board></ol>
       </section>
     </> : <>
     <section class="points-guide" aria-labelledby="points-guide-title">

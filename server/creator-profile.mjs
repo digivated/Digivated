@@ -1,3 +1,4 @@
+import { readPublicReputations } from './reputation-store.mjs';
 import {redisClient} from './submissions.mjs';
 import {verifiedAccount} from './project-account.mjs';
 import {projectPublic} from './admin-store.mjs';
@@ -101,7 +102,9 @@ export function makeCreatorProfileHandler(deps={}){
     const followers=Number(await redis(['SCARD',`digivated:creator:followers:${id}`]))||0;
     const viewer=req.headers.authorization?await(deps.verifyAccount||verifiedAccount)(req,env,deps.fetcher||fetch):null;
     const following=viewer&&viewer.id!==id?Number(await redis(['SISMEMBER',`digivated:creator:followers:${id}`,viewer.id]))===1:false;
-    return send(200,{profile:{name:profile.name,bio:profile.bio,website:profile.website,social:profile.social||'',logoUrl:profile.hasLogo?`/api/creator-profile?logo=${id}`:'',id},projects,followers,following,ownProfile:viewer?.id===id});
+    const reputation = env.DIGIVATED_REPUTATION === '1'
+      ? (await readPublicReputations(redis, [id]).catch(() => new Map())).get(id) : null;
+    return send(200,{profile:{...(reputation ? { reputation } : {}),name:profile.name,bio:profile.bio,website:profile.website,social:profile.social||'',logoUrl:profile.hasLogo?`/api/creator-profile?logo=${id}`:'',id},projects,followers,following,ownProfile:viewer?.id===id});
    }
    if(!['GET','POST'].includes(req.method))return send(405,{error:'Method not allowed.'});
    const account=await(deps.verifyAccount||verifiedAccount)(req,env,deps.fetcher||fetch);if(!account)return send(401,{error:'Sign in to manage your profile.'});
