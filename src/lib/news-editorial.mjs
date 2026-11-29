@@ -94,13 +94,47 @@ export function normalizeHeadline(value, sourceName = '') {
   return text.slice(0, 240);
 }
 
+// Cleans the punctuation that feeds leave behind when links and markup are stripped
+// out of a sentence ("Tedeschi writes , citing ..."), and sets proper quotes and apostrophes.
+export function tidyNewsText(value) {
+  let text = String(value ?? '').replace(/\u00a0/g, ' ').replace(/[ \t]+/g, ' ');
+  text = text.replace(/\s+([,.;:!?%)\]’”])/g, '$1')          // no space before closing punctuation
+    .replace(/([(\[“‘])\s+/g, '$1')                        // no space after opening brackets
+    .replace(/([,;:])(?=[A-Za-z])/g, '$1 ')                 // a space after commas and colons
+    .replace(/,\s*,+/g, ',').replace(/,\s*([.;:!?])/g, '$1')  // doubled or clashing punctuation
+    .replace(/\.{4,}/g, '...').replace(/([!?]){2,}/g, '$1')
+    .replace(/(\w)'(\w)/g, '$1’$2')                         // apostrophes
+    .replace(/(^|[\s(\[—-])"(?=\S)/g, '$1“').replace(/"/g, '”') // paired double quotes
+    .replace(/(^|[\s(\[])'(?=\S)/g, '$1‘').replace(/'/g, '’');
+  return text.replace(/ {2,}/g, ' ').trim();
+}
+
 export function normalizeSummary(value) {
-  return String(value ?? '')
+  return tidyNewsText(String(value ?? '')
     .replace(DATELINE, '')
     .replace(/\s*[—–]\s*/g, ', ')
     .replace(/…/g, '...')
     .replace(/[ \t]{2,}/g, ' ')
-    .trim();
+    .trim());
+}
+
+// A fuller excerpt for the story page, from the publisher's own verified summary.
+// Kept to a short, attributed excerpt (about 120 words) that always links to the original.
+export function extendedNewsText(record, maxChars = 760) {
+  if (!record || headlineLocked(record)) return '';
+  const summary = normalizeSummary(record.summary || '');
+  const pick = [record.feedSummary, record.sourceText].map(v => String(v || '')).find(v => v.replace(/<[^>]+>/g, ' ').trim().length > summary.length + 80) || '';
+  if (!pick) return '';
+  const plain = pick.replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, ' ').replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#0?39;|&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+    .replace(/The post .* appeared first on .*$/i, '').replace(/\s+/g, ' ').trim();
+  let text = normalizeSummary(plain);
+  if (text.length > maxChars) {
+    const cut = text.slice(0, maxChars);
+    const end = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf('! '), cut.lastIndexOf('? '), cut.lastIndexOf('.” '));
+    text = end > 200 ? cut.slice(0, end + (cut[end + 1] === '”' ? 2 : 1)) : cut.slice(0, cut.lastIndexOf(' ')) + '...';
+  }
+  return text.length > summary.length + 40 ? text : '';
 }
 
 export function presentHeadline(record) {
