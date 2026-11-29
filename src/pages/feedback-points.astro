@@ -1,17 +1,17 @@
 ---
 import Platform from '../layouts/Platform.astro';
 import UiIcon from '../components/UiIcon.astro';
+import ReputationMark from '../components/ReputationMark.astro';
 import { BOOST_POINTS_PER_VOTE, DAILY_POINT_CAP, REVIEW_MIN_SECONDS } from '../lib/feedback-score.mjs';
 import '../styles/feedback-points.css';
 import '../styles/reputation.css';
 import { COMMUNITY_STATUSES, REPUTATION_AWARDS, REPUTATION_ACHIEVEMENTS } from '../lib/reputation.mjs';
 const reputation = process.env.DIGIVATED_REPUTATION === '1';
 const discovery = process.env.DIGIVATED_REPUTATION_DISCOVERY === '1';
-const tierIcons = ['profile', 'comment', 'shield', 'tool', 'chart', 'layers', 'sparkle'];
 const achievementIcons = ['tool', 'eye', 'sparkle', 'layers', 'calendar', 'like', 'upload'];
 const awardIcons = ['comment', 'like', 'eye', 'cpu', 'tool', 'book', 'calendar', 'sparkle'];
 const sections = [
-  ['reputation-overview', 'Overview', 'grid'], ['reputation-statuses', 'Statuses', 'shield'],
+  ['reputation-overview', 'Points', 'grid'], ['reputation-statuses', 'Statuses', 'shield'],
   ['reputation-achievements', 'Achievements', 'sparkle'], ['reputation-activity', 'Activity', 'clock'],
 ];
 ---
@@ -20,28 +20,27 @@ const sections = [
     {reputation ? <>
       <header class="reputation-hero">
         <div class="reputation-hero-copy">
-          <span class="reputation-kicker"><UiIcon name="sparkle" size={16}/> Digivated Reputation</span>
-          <h1>Good feedback<br/> <em>goes further.</em></h1>
-          <p class="reputation-tagline">Your contribution. Your reputation. Your visibility.</p>
-          <p>Help builders improve, earn Feedback Points, and grow your reputation on Digivated.</p>
+          <h1>Feedback Points</h1>
+          <p>Try a project and share what worked or what could be better. Useful feedback earns points and builds your community status.</p>
           <div class="points-actions">
             <a class="button primary" href="/discover?sort=needs">Find projects to review <UiIcon name="arrow" size={17}/></a>
             <a class="button" href="/login?next=%2Ffeedback-points" data-points-signin>Sign in to track points</a>
           </div>
         </div>
         <div class="reputation-explorer" data-reputation-explorer>
-          <div class="reputation-explorer-head"><span>Explore the statuses</span><UiIcon name="layers" size={17}/></div>
+          <div class="reputation-explorer-head"><span>Community statuses</span></div>
           <div class="reputation-stage" id="reputation-stage">
             {COMMUNITY_STATUSES.map((tier, index) => <div data-tier-preview={index} hidden={index !== 0}>
-              <div class="reputation-orbit" aria-hidden="true"><span></span><span></span></div>
-              <span class="reputation-medallion" aria-hidden="true"><UiIcon name={tierIcons[index]} size={37}/></span>
-              <strong>{tier.name}</strong>
-              <small>{tier.minimum.toLocaleString('en-US')} lifetime FP{discovery && tier.boost ? ` · +${tier.boost}% discovery` : ''}</small>
+              <span class="reputation-medallion"><ReputationMark tier={index} size={29}/></span>
+              <div>
+                <strong>{tier.name}</strong>
+                <small>{tier.minimum.toLocaleString('en-US')} lifetime points{discovery && tier.boost ? ` · +${tier.boost}% discovery boost` : ''}</small>
+              </div>
             </div>)}
           </div>
           <div class="reputation-tier-picker" role="group" aria-label="Preview a community status">
             {COMMUNITY_STATUSES.map((tier, index) => <button type="button" data-tier-option={index} aria-label={tier.name} title={tier.name} aria-controls="reputation-stage" aria-pressed={index === 0}>
-              <UiIcon name={tierIcons[index]} size={19}/>
+              <ReputationMark tier={index} size={21}/>
             </button>)}
           </div>
           <span class="sr-only" data-tier-announcement role="status"></span>
@@ -102,7 +101,7 @@ const sections = [
         </div></div>
         <ol class="reputation-milestones">
           {COMMUNITY_STATUSES.map((tier, index) => <li data-reputation-milestone={tier.name} data-tier-style={index}>
-            <span class="reputation-icon"><UiIcon name={tierIcons[index]} size={23}/></span>
+            <span class="reputation-icon"><ReputationMark tier={index} size={22}/></span>
             <div><strong>{tier.name}</strong><small>{tier.minimum.toLocaleString('en-US')} lifetime FP</small></div>
             {discovery && <span class="reputation-boost-tag">{tier.boost ? `+${tier.boost}% discovery` : 'Standard discovery'}</span>}
           </li>)}
@@ -144,7 +143,7 @@ const sections = [
         </section>
         <section class="reputation-section" aria-labelledby="reputation-contributors">
           <div class="reputation-heading"><span class="reputation-icon"><UiIcon name="chart" size={22}/></span><div>
-            <h2 id="reputation-contributors">Top contributors</h2><p>Builders helping builders.</p>
+            <h2 id="reputation-contributors">Top contributors</h2><p>Ranked by Feedback Points earned.</p>
           </div></div>
           <label class="reputation-period"><span>Period</span><select data-reputation-period><option value="weekly">This week</option><option value="monthly">This month</option><option value="all">All time</option></select></label>
           <div class="reputation-empty" data-reputation-board-empty>

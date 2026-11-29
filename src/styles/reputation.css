@@ -1,10 +1,10 @@
 /* Component surfaces opt into the same important layer as the site theme. */
 @layer clean-first {
 #digivated-root .points-page[data-reputation] {
-  --rep-ink: #20202b;
-  --rep-soft: #f4f2f9;
-  --rep-line: #e8e4ee;
-  --rep-accent: #59479d;
+  --rep-ink: #202024;
+  --rep-soft: #f0f0f2;
+  --rep-line: #e2e2e7;
+  --rep-accent: #343438;
   --rep-ease: cubic-bezier(.2, .75, .25, 1);
   gap: clamp(15px, 2.4vw, 25px);
   width: min(100%, 1060px);
@@ -16,138 +16,68 @@
 .reputation-anchor,
 .reputation-section h2 { scroll-margin-top: 90px; }
 
+/* Keep the tier selector on the page surface, with a single active underline. */
 .reputation-hero {
   display: grid;
-  grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr);
-  gap: clamp(18px, 4vw, 48px);
-  align-items: center;
-  padding: clamp(20px, 4.5vw, 48px);
-  border: 1px solid var(--rep-line) !important;
-  border-radius: 26px !important;
-  background: radial-gradient(ellipse at 92% 8%, #e8e3f6, transparent 65%), #fff !important;
-  box-shadow: 0 12px 38px #30224b08 !important;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: clamp(20px, 5vw, 65px);
+  align-items: end;
+  padding-block: 8px clamp(16px, 3vw, 30px);
+  border-bottom: 1px solid var(--rep-line) !important;
 }
 
 .reputation-hero-copy { min-width: 0; }
-.reputation-kicker {
-  display: inline-flex;
-  gap: 8px;
-  align-items: center;
-  margin-bottom: 18px;
-  padding: 5px 10px;
-  border: 1px solid #e5dff1 !important;
-  border-radius: 999px !important;
-  background: #faf8fd !important;
-  color: var(--rep-accent) !important;
-  font-size: .76rem;
-  font-weight: 650;
-}
+.reputation-hero p { margin: 0; max-width: 43ch; }
+.reputation-hero .points-actions { margin-top: 17px; }
 
-#digivated-root .reputation-hero h1 em {
-  color: var(--rep-accent) !important;
-  font-style: normal;
-}
-
-.reputation-hero p { margin: 0 0 10px; max-width: 42ch; }
-.reputation-hero .reputation-tagline { font-weight: 650; }
-.reputation-hero .points-actions { margin-top: 22px; }
-
-.reputation-explorer {
-  --tier-surface: #514275;
-  position: relative;
-  isolation: isolate;
-  display: grid;
-  min-width: 0;
-  padding: 14px;
-  border: 1px solid #3c354f !important;
-  border-radius: 20px !important;
-  background: radial-gradient(ellipse at 50% 38%, var(--tier-surface), transparent 72%), #222031 !important;
-  color: #fff !important;
-  box-shadow: 0 14px 28px #2e234433, inset 0 1px #ffffff20 !important;
-}
-
-.reputation-explorer-head {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  align-items: center;
-  color: #ded7ed !important;
-  font-size: .78rem;
-  font-weight: 600;
-}
-
-.reputation-stage {
-  position: relative;
-  isolation: isolate;
-  min-width: 0;
-  text-align: center;
-}
+.reputation-explorer { min-width: 0; }
+.reputation-explorer-head { color: #56565e !important; font-size: .79rem; font-weight: 650; }
 
 .reputation-stage > div {
-  display: grid;
-  grid-template-rows: 88px minmax(2.35em, auto) auto;
-  justify-items: center;
+  display: flex;
+  gap: 12px;
   align-items: center;
-  padding-block: 16px 12px;
+  min-height: 76px;
+  padding-block: 9px;
 }
-
-.reputation-stage strong { color: #fff !important; font-size: clamp(1.05rem, 2.35vw, 1.52rem); line-height: 1.15; }
-.reputation-stage small { padding-bottom: 5px; color: #e4ddf1 !important; font-size: .75rem; font-variant-numeric: tabular-nums; }
-.reputation-orbit {
-  position: absolute;
-  z-index: -1;
-  inset: 14px 0 auto;
-  height: 91px;
-  display: grid;
-  place-items: center;
-  pointer-events: none;
-}
-.reputation-orbit span {
-  position: absolute;
-  width: min(75%, 215px);
-  height: 71px;
-  border: 1px solid #ded2ff38 !important;
-  border-radius: 50% !important;
-  transform: rotate(-15deg);
-}
-.reputation-orbit span + span { width: min(62%, 169px); transform: rotate(22deg); opacity: .7; }
+.reputation-stage strong { display: block; color: var(--rep-ink) !important; font-size: clamp(1rem, 2.1vw, 1.2rem); line-height: 1.2; }
+.reputation-stage small { display: block; margin-top: 4px; color: #56565e !important; font-size: .75rem; }
 
 .reputation-medallion {
-  display: grid;
+  display: inline-grid;
+  flex: none;
   place-items: center;
-  width: 69px;
-  aspect-ratio: 1;
-  border: 1px solid #e3d8ffb0 !important;
-  border-radius: 22px !important;
-  color: #f6efff !important;
-  background: linear-gradient(140deg, #bfa7f6a0, #6f53b983 55%, #3a2c627d) !important;
-  box-shadow: 0 0 25px #d3bbff55, inset 0 1px #ffffff83, inset 0 -3px #1a102337 !important;
+  width: 49px;
+  height: 49px;
+  border: 1px solid var(--rep-line) !important;
+  border-radius: 12px !important;
+  background: #fff !important;
+  color: var(--rep-ink) !important;
 }
 
 .reputation-tier-picker {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 4px;
+  border-bottom: 1px solid var(--rep-line) !important;
 }
 .reputation-tier-picker button {
   display: grid;
   place-items: center;
-  min-height: 44px;
   min-width: 0;
   padding: 0;
-  border: 1px solid #ffffff21 !important;
-  border-radius: 9px !important;
-  background: #ffffff0a !important;
-  color: #e3dcee !important;
+  border: 0 !important;
+  border-radius: 6px 6px 0 0 !important;
+  background: transparent !important;
+  color: #676771 !important;
   cursor: pointer;
 }
 .reputation-tier-picker button[aria-pressed="true"] {
-  color: #fff !important;
-  border-color: #d4c1f4 !important;
-  background: #ad89e947 !important;
+  color: #141416 !important;
+  background: #ececee !important;
+  box-shadow: inset 0 -2px #202024 !important;
 }
-.reputation-tier-picker button:hover { background: #ffffff25 !important; }
-.reputation-tier-picker button:focus-visible { outline: 2px solid #e8d9ff; outline-offset: 2px; }
+.reputation-tier-picker button:hover { background: #efeff1 !important; }
+.reputation-tier-picker button:focus-visible { outline: 2px solid #55555e !important; outline-offset: -3px !important; }
 
 .reputation-jump {
   display: grid;
@@ -178,7 +108,6 @@
   border: 1px solid var(--rep-line) !important;
   border-radius: 21px !important;
   background: #fff !important;
-  box-shadow: 0 5px 18px #30224b07 !important;
 }
 
 .reputation-heading { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 18px; }
@@ -190,9 +119,9 @@
   flex: none;
   width: 40px;
   height: 40px;
-  border: 1px solid #e9e2f2 !important;
+  border: 1px solid #e6e6e9 !important;
   border-radius: 12px !important;
-  background: linear-gradient(145deg, #fbf9ff, #efebf6) !important;
+  background: #f2f2f4 !important;
   color: var(--rep-accent) !important;
 }
 
@@ -218,7 +147,7 @@
   margin: 0 !important;
   border: 1px solid var(--rep-line) !important;
   border-radius: 13px !important;
-  background: #fbfafd !important;
+  background: #fafafb !important;
 }
 .reputation-awards > div { grid-template-columns: minmax(0, 1fr) auto; }
 .reputation-awards dt { display: flex; align-items: center; gap: 10px; }
@@ -227,8 +156,8 @@
   margin: 0;
   padding: 4px 7px;
   border-radius: 6px !important;
-  background: #ede8f8 !important;
-  color: #503c88 !important;
+  background: #ededf0 !important;
+  color: #36363c !important;
   font-size: .72rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
@@ -236,13 +165,13 @@
 }
 .reputation-awards dd { white-space: nowrap; }
 .reputation-awards dd span { font-size: .61rem; }
-.reputation-milestones small { display: block; margin-top: 2px; color: #666174 !important; font-size: .73rem; }
-.reputation-milestones > li[data-tier-current] { border-color: #9b86cb !important; background: #f4effb !important; }
-.reputation-milestones > li:last-child { background: linear-gradient(110deg, #f4eefc, #faf7ff) !important; }
+.reputation-milestones small { display: block; margin-top: 2px; color: #606068 !important; font-size: .73rem; }
+.reputation-milestones > li[data-tier-current] { border-color: #74747a !important; background: #f1f1f4 !important; }
+.reputation-milestones > li:last-child { background: #f5f5f7 !important; }
 .reputation-milestones [data-tier-style="2"] .reputation-icon,
-.reputation-milestones [data-tier-style="4"] .reputation-icon { color: #3f5a80 !important; background: #edf2fa !important; border-color: #dce6f5 !important; }
+.reputation-milestones [data-tier-style="4"] .reputation-icon { color: #3c3c43 !important; background: #f2f2f4 !important; border-color: #e6e6e9 !important; }
 .reputation-milestones [data-tier-style="5"] .reputation-icon,
-.reputation-milestones [data-tier-style="6"] .reputation-icon { background: #e7dbf8 !important; border-color: #dac8ed !important; }
+.reputation-milestones [data-tier-style="6"] .reputation-icon { background: #ededf0 !important; border-color: #dddddf !important; }
 .reputation-note { display: flex; gap: 7px; margin-top: 12px; align-items: flex-start; }
 .reputation-note svg { flex: none; margin-top: 2px; color: var(--rep-accent) !important; }
 
@@ -256,46 +185,43 @@
   overflow: hidden;
   border: 1px solid var(--rep-line) !important;
   border-radius: 15px !important;
-  background: radial-gradient(ellipse at 8% 0%, #f4effb, transparent 65%), #fcfbfd !important;
+  background: #fafafb !important;
 }
-.reputation-achievements > li[data-achievement-unlocked] { border-color: #b9a4df !important; background: #f8f4ff !important; }
+.reputation-achievements > li[data-achievement-unlocked] { border-color: #aaaab0 !important; background: #f4f4f6 !important; }
 .reputation-achievement-top,
 .reputation-achievement-foot { display: flex; align-items: center; justify-content: space-between; gap: 5px; }
-.reputation-lock { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50% !important; background: #f1edf6 !important; color: #695f7c !important; }
+.reputation-lock { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50% !important; background: #f0f0f2 !important; color: #63636b !important; }
 #digivated-root .reputation-achievements h3 { margin: 10px 0 3px !important; font-size: .88rem !important; font-weight: 690 !important; line-height: 1.25; }
 .reputation-achievements p { margin: 0 0 12px; font-size: .77rem; }
-.reputation-achievement-foot { margin-top: auto; flex-wrap: wrap; font-size: .71rem; color: #564770 !important; font-weight: 650; }
+.reputation-achievement-foot { margin-top: auto; flex-wrap: wrap; font-size: .71rem; color: #55555d !important; font-weight: 650; }
 .reputation-achievement-foot button { font-size: .72rem !important; padding: 3px 8px !important; min-height: 32px; }
-.reputation-achievement-foot button[aria-pressed="true"] { border-color: #a58ad5 !important; }
-.reputation-achievement-meter { height: 4px; background: #ebe6f1 !important; border-radius: 8px !important; overflow: hidden; margin-top: 8px; }
-.reputation-achievement-meter span { display: block; height: 100%; background: #7458b6 !important; transform: scaleX(var(--achievement-progress, 0)); transform-origin: left; }
+.reputation-achievement-foot button[aria-pressed="true"] { border-color: #88888f !important; }
+.reputation-achievement-meter { height: 4px; background: #e6e6e9 !important; border-radius: 8px !important; overflow: hidden; margin-top: 8px; }
+.reputation-achievement-meter span { display: block; height: 100%; background: #565660 !important; transform: scaleX(var(--achievement-progress, 0)); transform-origin: left; }
 .reputation-result { margin: 0; font-size: .79rem; }
 .reputation-result:not(:empty) { margin-top: 12px; }
 
 .reputation-journey { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; align-items: start; }
-.reputation-empty { display: grid; place-items: center; align-content: center; min-height: 106px; gap: 8px; padding: 12px; text-align: center; border: 1px dashed #ddd4ea !important; border-radius: 13px !important; background: #fbf9fe !important; }
+.reputation-empty { display: grid; place-items: center; align-content: center; min-height: 106px; gap: 8px; padding: 12px; text-align: center; border: 1px dashed #d8d8dd !important; border-radius: 13px !important; background: #fafafb !important; }
 .reputation-empty p { margin: 0; font-size: .8rem; }
 .reputation-period { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 9px; font-size: .8rem; font-weight: 650; }
-.reputation-period select { min-height: 38px; max-width: 100%; padding: 4px 8px; border: 1px solid #dcd4e9 !important; border-radius: 8px !important; background: #fff !important; color: var(--rep-ink) !important; font: inherit; }
+.reputation-period select { min-height: 38px; max-width: 100%; padding: 4px 8px; border: 1px solid #dddddf !important; border-radius: 8px !important; background: #fff !important; color: var(--rep-ink) !important; font: inherit; }
 .reputation-feed { list-style: none !important; padding: 0 !important; margin: 0 !important; }
 .reputation-feed > li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px; margin: 0 !important; padding: 9px 0 !important; border-bottom: 1px solid var(--rep-line) !important; }
 .reputation-feed > li:last-child { border-bottom: 0 !important; }
 .reputation-feed strong, .reputation-feed a { display: block; font-size: .84rem; overflow-wrap: anywhere; }
-.reputation-feed small { display: block; font-size: .74rem; color: #6a6276 !important; overflow-wrap: anywhere; }
+.reputation-feed small { display: block; font-size: .74rem; color: #62626a !important; overflow-wrap: anywhere; }
 .reputation-feed-amount { white-space: nowrap; font-size: .77rem; color: var(--rep-accent) !important; font-weight: 700; }
 
 .points-page[data-reputation] .points-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.points-page[data-reputation] .points-stats > div { background: #f9f6fd !important; border-color: var(--rep-line) !important; }
+.points-page[data-reputation] .points-stats > div { background: #f6f6f8 !important; border-color: var(--rep-line) !important; }
 .points-page[data-reputation] .points-stats dd { font-size: clamp(17px, 2.4vw, 27px); }
 .points-page[data-reputation] .points-stats [data-points-boost] { font-size: clamp(14px, 1.8vw, 20px); overflow-wrap: normal; }
-.points-page[data-reputation] .points-track span { background: linear-gradient(90deg, #9778d6, #684eab) !important; }
+.points-page[data-reputation] .points-track span { background: #36363d !important; }
 
 @media (prefers-reduced-motion: no-preference) {
-  .reputation-hero-copy { animation: reputation-arrive .55s var(--rep-ease) both; }
-  .reputation-explorer { animation: reputation-arrive .65s .08s var(--rep-ease) both; }
-  .reputation-stage > div:not([hidden]) { animation: reputation-arrive .32s var(--rep-ease) both; }
-  .reputation-medallion { animation: reputation-glint 1.8s var(--rep-ease) both; }
-  .reputation-orbit { animation: reputation-orbit-drift 3.6s var(--rep-ease) both; }
+  .reputation-stage > div:not([hidden]) { animation: reputation-arrive .22s var(--rep-ease) both; }
+  .reputation-stage > div:not([hidden]) .reputation-mark { animation: reputation-draw .33s var(--rep-ease) both; }
   .reputation-tier-picker button,
   .reputation-awards > div,
   .reputation-achievements > li,
@@ -306,7 +232,7 @@
 
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .reputation-awards > div:hover,
-  .reputation-achievements > li:hover { transform: translateY(-2px); border-color: #c7b8e1 !important; box-shadow: 0 5px 12px #4b366012 !important; }
+  .reputation-achievements > li:hover { transform: translateY(-2px); border-color: #bdbdc4 !important; box-shadow: 0 5px 12px #20202412 !important; }
 }
 
 @media (max-width: 770px) {
@@ -319,8 +245,6 @@
   .points-page[data-reputation] .points-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 360px) {
-  .reputation-hero { padding: 12px; }
-  .reputation-explorer { padding: 9px; }
   .reputation-achievements > li { padding: 9px !important; }
 }
 
@@ -340,13 +264,8 @@
   from { opacity: .25; transform: translateY(7px); }
   to { opacity: 1; transform: translateY(0); }
 }
-@keyframes reputation-glint {
-  30% { filter: brightness(1.22) drop-shadow(0 0 12px #d3bbff70); }
-}
 
-
-@keyframes reputation-orbit-drift {
-  0% { opacity: .45; transform: rotate(-12deg) scale(.9); }
-  42% { opacity: 1; transform: rotate(9deg) scale(1.06); }
-  100% { opacity: .84; transform: rotate(0) scale(1); }
+@keyframes reputation-draw {
+  from { opacity: .35; transform: translateY(3px) rotate(-12deg) scale(.88); }
+  to { opacity: 1; transform: none; }
 }
