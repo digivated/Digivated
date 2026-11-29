@@ -45,12 +45,13 @@ for (const width of [1100, 390]) {
   await expect(page.locator('#creator-public-status')).toBeVisible();
   // Sample the layout in one frame so entrance motion cannot skew comparisons.
   await page.evaluate(()=>document.fonts.ready);
-  const [avatar, title, tabs, status, intro] = await page.evaluate(() =>
-   ['#creator-avatar', '#creator-title', '.creator-public > .creator-tabs', '#creator-public-status', '.creator-public-intro'].map(selector =>
+  const [avatar, title, tabs, status, cover] = await page.evaluate(() =>
+   ['#creator-avatar', '#creator-title', '.creator-public > .creator-tabs', '#creator-public-status', '.creator-cover'].map(selector =>
     document.querySelector(selector)!.getBoundingClientRect().toJSON()));
-  expect(avatar.top).toBeGreaterThanOrEqual(intro.top);
-  expect(avatar.right).toBeLessThanOrEqual(title.left);
-  expect((await page.locator('.creator-cover').count())).toBe(0);
+  // Profile v2: the avatar overlaps the cover band on purpose; the name and text never do.
+  expect(title.top, 'the name sits below the cover').toBeGreaterThanOrEqual(cover.bottom - 1);
+  if (width > 640) expect(avatar.right).toBeLessThanOrEqual(title.left);
+  else expect(title.top, 'on phones the name sits under the avatar').toBeGreaterThanOrEqual(avatar.bottom - 1);
   expect(status.top,'status text sits under the tabs').toBeGreaterThanOrEqual(tabs.bottom-1);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  });

@@ -868,3 +868,7 @@ html#digivated-root .dg-badge-first .fl-badge-actions { display: flex; flex-wrap
     #digivated-root body #main .submission-workspace .submission-rail { position: static; }
   }
 }
+/* Anything the scripts hide stays hidden, whatever the layout rules above say. */
+@layer clean-first {
+  #digivated-root body #main :is(.fl-dash, .creator-public--v2, .submission-workspace) [hidden] { display: none !important; }
+}

@@ -8,6 +8,31 @@ import {randomUUID,createHash} from 'node:crypto';
 import {createClient} from '@supabase/supabase-js';
 import {addNotification} from './notifications.mjs';
 
+// Optional maker profile details: headline, location, what they are building, skills,
+// what they are open to, and GitHub / LinkedIn links.
+export const OPEN_TO=['feedback','beta-testers','collaborators','work'];
+const clip=(value,max)=>String(value??'').replace(/[\u0000-\u001f\u007f]/g,' ').replace(/\s+/g,' ').trim().slice(0,max);
+export function profileExtras(body){
+ const fields={headline:clip(body?.headline,80),location:clip(body?.location,60),building:clip(body?.building,120)};
+ const rawSkills=Array.isArray(body?.skills)?body.skills:String(body?.skills||'').split(',');
+ const seen=new Set();fields.skills=[];
+ for(const item of rawSkills){const skill=clip(item,24);if(!skill||seen.has(skill.toLowerCase()))continue;seen.add(skill.toLowerCase());fields.skills.push(skill);if(fields.skills.length>=8)break;}
+ fields.openTo=(Array.isArray(body?.openTo)?body.openTo:[]).filter((v,i,a)=>OPEN_TO.includes(v)&&a.indexOf(v)===i);
+ for(const field of ['github','linkedin']){
+  const value=String(body?.[field]||'').trim();
+  if(value.length>300)return {error:'Check your links.'};
+  const href=value?safeLink(value):'';
+  if(value&&!href)return {error:'Check your links.'};
+  fields[field]=href;
+ }
+ return {fields};
+}
+function safeLink(value){try{const url=new URL(value);return ['https:','http:'].includes(url.protocol)&&!url.username&&!url.password?url.href:'';}catch{return '';}}
+export function publicExtras(profile){
+ return {headline:String(profile?.headline||''),location:String(profile?.location||''),building:String(profile?.building||''),skills:Array.isArray(profile?.skills)?profile.skills.slice(0,8):[],openTo:Array.isArray(profile?.openTo)?profile.openTo.filter(v=>OPEN_TO.includes(v)):[],github:String(profile?.github||''),linkedin:String(profile?.linkedin||'')};
+}
+
+
 const UUID=/^[a-f0-9]{8}-[a-f0-9]{4}-[1-5][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
 const key=id=>`digivated:creator:profile:${id}`;
 const logoKey=id=>`digivated:creator:logo:${id}`;
@@ -104,7 +129,8 @@ export function makeCreatorProfileHandler(deps={}){
     const following=viewer&&viewer.id!==id?Number(await redis(['SISMEMBER',`digivated:creator:followers:${id}`,viewer.id]))===1:false;
     const reputation = env.DIGIVATED_REPUTATION === '1'
       ? (await readPublicReputations(redis, [id]).catch(() => new Map())).get(id) : null;
-    return send(200,{profile:{...(reputation ? { reputation } : {}),name:profile.name,bio:profile.bio,website:profile.website,social:profile.social||'',logoUrl:profile.hasLogo?`/api/creator-profile?logo=${id}`:'',id},projects,followers,following,ownProfile:viewer?.id===id});
+    const followingCount=Number(await redis(['SCARD',`digivated:creator:following:${id}`]))||0;
+    return send(200,{profile:{...(reputation ? { reputation } : {}),name:profile.name,bio:profile.bio,website:profile.website,social:profile.social||'',...publicExtras(profile),joinedAt:profile.createdAt||profile.updatedAt||'',logoUrl:profile.hasLogo?`/api/creator-profile?logo=${id}`:'',id},projects,followers,followingCount,following,ownProfile:viewer?.id===id});
    }
    if(!['GET','POST'].includes(req.method))return send(405,{error:'Method not allowed.'});
    const account=await(deps.verifyAccount||verifiedAccount)(req,env,deps.fetcher||fetch);if(!account)return send(401,{error:'Sign in to manage your profile.'});
@@ -195,8 +221,11 @@ export function makeCreatorProfileHandler(deps={}){
    }
    const name=String(body?.name||'').trim(),bio=String(body?.bio||'').trim(),website=String(body?.website||'').trim(),social=String(body?.social||'').trim();
    if(name.length<2||name.length>60||bio.length>240||website.length>300||website&&!safeUrl(website)||social.length>300||social&&!safeUrl(social))return send(400,{error:'Check your name, bio and links.'});
+   // Optional profile details. Missing fields stay empty, so older profiles keep working.
+   const extra=profileExtras(body);if(extra.error)return send(400,{error:extra.error});
    const previous=await redis(['GET',key(account.id)]);
-   const profile={name,bio,website:website?safeUrl(website):'',social:social?safeUrl(social):'',public:body?.public===true,hasLogo:previous?!!JSON.parse(previous).hasLogo:false,updatedAt:new Date().toISOString()};
+   let before={};try{before=previous?JSON.parse(previous):{};}catch{}
+   const profile={name,bio,website:website?safeUrl(website):'',social:social?safeUrl(social):'',...extra.fields,public:body?.public===true,hasLogo:!!before.hasLogo,createdAt:before.createdAt||before.updatedAt||new Date().toISOString(),updatedAt:new Date().toISOString()};
    await redis(['SET',key(account.id),JSON.stringify(profile)]);
    await redis([profile.public?'ZADD':'ZREM',publicIndex,...(profile.public?[Date.now(),account.id]:[account.id])]);
    return send(200,{profile,id:account.id});

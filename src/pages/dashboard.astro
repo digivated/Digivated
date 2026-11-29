@@ -49,21 +49,53 @@ import SettingsMasthead from '../components/SettingsMasthead.astro';
           <h2 id="creator-profile-title">How people see you</h2>
           <p>Shown on your launches and your public profile. Your account email stays private.</p>
         </header>
+        <div class="maker-profile-layout">
         <section class="creator-profile-editor fl-card fl-panel-pad" aria-labelledby="creator-profile-title">
           <form id="creator-profile-form" class="fl-form creator-profile-grid" hidden>
-            <div class="creator-logo-editor">
-              <span class="creator-avatar" id="creator-logo-preview" aria-hidden="true">D</span>
-              <div class="maker-photo-details">
-                <label for="creator-logo-input">Profile logo</label>
-                <small id="creator-logo-help">Square PNG, JPG, or WebP. Up to 2 MB.</small>
-                <input id="creator-logo-input" type="file" accept="image/png,image/jpeg,image/webp" aria-describedby="creator-logo-help"/>
+            <fieldset class="maker-profile-group creator-field-wide">
+              <legend><UiIcon name="user" size={15}/>Basics</legend>
+              <div class="creator-logo-editor">
+                <span class="creator-avatar" id="creator-logo-preview" aria-hidden="true">D</span>
+                <div class="maker-photo-details">
+                  <label for="creator-logo-input">Profile logo</label>
+                  <small id="creator-logo-help">Square PNG, JPG, or WebP. Up to 2 MB.</small>
+                  <input id="creator-logo-input" type="file" accept="image/png,image/jpeg,image/webp" aria-describedby="creator-logo-help"/>
+                </div>
               </div>
-            </div>
-            <label class="creator-field-wide">Display name<input name="name" maxlength="60" required placeholder="Your name or studio" autocomplete="nickname"/></label>
-            <label class="creator-field-wide"><span class="maker-field-label">Short bio <small>Up to 240 characters</small></span><textarea name="bio" maxlength="240" rows="3" placeholder="What do you build?"></textarea></label>
-            <label><span class="maker-field-label">Website <small>Optional</small></span><input name="website" type="url" maxlength="300" placeholder="https://your-site.com"/></label>
-            <label><span class="maker-field-label">Social profile <small>Optional</small></span><input name="social" type="url" maxlength="300" placeholder="https://x.com/yourname"/></label>
-            <label class="creator-profile-visibility creator-field-wide"><input name="public" type="checkbox"/> Show my profile publicly</label>
+              <div class="maker-profile-row">
+                <label>Display name<input name="name" maxlength="60" required placeholder="Your name or studio" autocomplete="nickname"/></label>
+                <label><span class="maker-field-label">Headline <small>Optional</small></span><input name="headline" maxlength="80" placeholder="Founder of Digivated"/></label>
+              </div>
+              <label><span class="maker-field-label">Location <small>Optional</small></span><input name="location" maxlength="60" placeholder="Indianapolis, US" autocomplete="address-level2"/></label>
+            </fieldset>
+            <fieldset class="maker-profile-group creator-field-wide">
+              <legend><UiIcon name="message" size={15}/>About</legend>
+              <label><span class="maker-field-label">Short bio <small data-count-for="bio">Up to 240 characters</small></span><textarea name="bio" maxlength="240" rows="3" placeholder="What do you build?"></textarea></label>
+              <label><span class="maker-field-label">Currently building <small>Optional</small></span><input name="building" maxlength="120" placeholder="A launch platform for indie makers"/></label>
+              <label><span class="maker-field-label">Skills <small>Up to 8, separated by commas</small></span><input name="skills" maxlength="240" placeholder="Design, Astro, Supabase, Growth"/></label>
+              <div class="maker-chip-preview" data-skills-preview aria-hidden="true"></div>
+            </fieldset>
+            <fieldset class="maker-profile-group creator-field-wide maker-open-to">
+              <legend><UiIcon name="sparkle" size={15}/>Open to</legend>
+              <div class="maker-toggle-chips">
+                <label><input type="checkbox" name="openTo" value="feedback"/><span>Feedback</span></label>
+                <label><input type="checkbox" name="openTo" value="beta-testers"/><span>Beta testers</span></label>
+                <label><input type="checkbox" name="openTo" value="collaborators"/><span>Collaborators</span></label>
+                <label><input type="checkbox" name="openTo" value="work"/><span>New work</span></label>
+              </div>
+            </fieldset>
+            <fieldset class="maker-profile-group creator-field-wide">
+              <legend><UiIcon name="external" size={15}/>Links</legend>
+              <div class="maker-profile-row">
+                <label><span class="maker-field-label">Website <small>Optional</small></span><input name="website" type="url" maxlength="300" placeholder="https://your-site.com"/></label>
+                <label><span class="maker-field-label">Social profile <small>Optional</small></span><input name="social" type="url" maxlength="300" placeholder="https://x.com/yourname"/></label>
+              </div>
+              <div class="maker-profile-row">
+                <label><span class="maker-field-label">GitHub <small>Optional</small></span><input name="github" type="url" maxlength="300" placeholder="https://github.com/yourname"/></label>
+                <label><span class="maker-field-label">LinkedIn <small>Optional</small></span><input name="linkedin" type="url" maxlength="300" placeholder="https://linkedin.com/in/yourname"/></label>
+              </div>
+            </fieldset>
+            <label class="creator-profile-visibility creator-field-wide"><input name="public" type="checkbox"/><span><strong>Show my profile publicly</strong><small>Your profile appears on your launches and in Creators.</small></span></label>
             <div class="creator-profile-actions fl-actions creator-field-wide">
               <button class="button primary" type="submit">Save profile</button>
               <a id="creator-profile-link" class="fl-btn" hidden>View public profile</a>
@@ -72,6 +104,19 @@ import SettingsMasthead from '../components/SettingsMasthead.astro';
           <p id="creator-profile-status" class="fl-status" role="status">Loading your profile…</p>
           <button id="creator-profile-retry" class="fl-btn" type="button" hidden>Retry loading profile</button>
         </section>
+        <aside class="maker-profile-preview" aria-label="Profile preview" data-profile-preview hidden>
+          <p class="maker-preview-kicker">Preview</p>
+          <div class="maker-preview-card">
+            <div class="maker-preview-cover" aria-hidden="true"></div>
+            <span class="maker-preview-avatar" data-preview-avatar>D</span>
+            <strong data-preview-name>Your name</strong>
+            <span class="maker-preview-headline" data-preview-headline></span>
+            <span class="maker-preview-meta" data-preview-location></span>
+            <p data-preview-bio></p>
+            <div class="maker-preview-chips" data-preview-chips></div>
+          </div>
+        </aside>
+        </div>
       </section>
       <section id="account-panel-settings" role="tabpanel" aria-labelledby="account-tab-settings" class="fl-tabpanel" hidden>
         <SettingsMasthead title="Account settings"/>
