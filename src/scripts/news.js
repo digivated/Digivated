@@ -1,5 +1,5 @@
 import { cardIconMarkup } from '../lib/card-icons.mjs';
-import { NEWS_CATEGORIES, NEWS_CATEGORY_ICONS, newsStoryPath, relativeTime } from '../lib/news-story.mjs';
+import { NEWS_CATEGORIES, NEWS_CATEGORY_ICONS, NEWS_FEATURE_HEAT, newsStoryPath, relativeTime } from '../lib/news-story.mjs';
 
 const root=document.querySelector('[data-news-page]');
 if(root){
@@ -43,6 +43,7 @@ if(root){
  function featureContents(story){
   const frag=document.createDocumentFragment();
   const head=element('div',null,'news-feature-top');
+  head.innerHTML=NEWS_FEATURE_HEAT;
   const label=element('span','Top story','news-feature-label');label.insertAdjacentHTML('afterbegin',cardIconMarkup('flame'));
   head.append(label,element('span',categories[story.category],'news-story-category'));labels(story,head);
   frag.append(head,headline(story,'h3'));

@@ -4,6 +4,7 @@ import { cardIconMarkup } from './card-icons.mjs';
 
 export const NEWS_CATEGORIES = { 'ai-tech': 'AI & Tech', markets: 'Markets', security: 'Security', 'indie-building': 'Indie Building' };
 export const NEWS_CATEGORY_ICONS = { 'ai-tech': 'cpu', markets: 'chart', security: 'shield', 'indie-building': 'layers' };
+export const NEWS_FEATURE_HEAT = `<span class="news-feature-heat" aria-hidden="true">${cardIconMarkup('flame')}<i></i><i></i><i></i></span>`;
 const ID = /^[a-f0-9]{24}$/;
 
 export const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));

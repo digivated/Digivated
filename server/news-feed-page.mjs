@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { makeNewsHandler } from './news-handler.mjs';
-import { NEWS_CATEGORIES, NEWS_CATEGORY_ICONS, escapeHtml, newsStoryPath } from '../src/lib/news-story.mjs';
+import { NEWS_CATEGORIES, NEWS_CATEGORY_ICONS, NEWS_FEATURE_HEAT, escapeHtml, newsStoryPath } from '../src/lib/news-story.mjs';
 import { cardIconMarkup } from '../src/lib/card-icons.mjs';
 import { renderNewsFeed } from '../src/lib/news-editorial.mjs';
 
@@ -30,7 +30,7 @@ function storyHtml(story) {
 function featureHtml(story) {
   const category = NEWS_CATEGORIES[story.category] || 'News';
   const summary = String(story.summary || '').trim();
-  return `<div class="news-feature-top"><span class="news-feature-label">${cardIconMarkup('flame')}Top story</span><span class="news-story-category">${escapeHtml(category)}</span></div><h3><a class="news-story-link" href="${escapeHtml(newsStoryPath(story))}">${escapeHtml(story.headline)}</a></h3>${summary ? `<p class="news-summary">${escapeHtml(summary)}</p>` : ''}<div class="news-feature-foot"><span class="news-story-meta">${escapeHtml(story.sourceName || '')}</span><span class="news-feature-go" aria-hidden="true">Read story${cardIconMarkup('arrow')}</span></div>`;
+  return `<div class="news-feature-top">${NEWS_FEATURE_HEAT}<span class="news-feature-label">${cardIconMarkup('flame')}Top story</span><span class="news-story-category">${escapeHtml(category)}</span></div><h3><a class="news-story-link" href="${escapeHtml(newsStoryPath(story))}">${escapeHtml(story.headline)}</a></h3>${summary ? `<p class="news-summary">${escapeHtml(summary)}</p>` : ''}<div class="news-feature-foot"><span class="news-story-meta">${escapeHtml(story.sourceName || '')}</span><span class="news-feature-go" aria-hidden="true">Read story${cardIconMarkup('arrow')}</span></div>`;
 }
 
 export function renderNewsIndex(template, { items = [], featured = null, category = 'all', boot = null } = {}) {
