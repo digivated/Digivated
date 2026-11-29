@@ -26,7 +26,9 @@ for(const width of [390,1440])test(`free launch instructions, saved badge and ve
  await expect(page.locator('#submission-details')).toBeVisible();
  await expect(page.getByLabel('Project URL')).toBeVisible();
  const form = page.locator('#project-form');
- await expect(form).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+ // Stripe-style layout: each step is its own white card on the page background.
+ await expect(page.locator('#sub-step-details')).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+ await expect(page.locator('.launch-start')).toHaveCSS('background-color', 'rgb(255, 255, 255)');
  expect((await form.boundingBox())!.width).toBeLessThanOrEqual(Math.min(740,width));
  const sections = page.locator('#submission-details fieldset[id^=sub-step], #launch-editor > .submission-review');
  const boxes = await sections.evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().toJSON()));

@@ -1,46 +1,63 @@
 ---
-// Homepage hero art: a field of small cells that builds up into a rising skyline,
-// with a few loose cells drifting above it and one "point" popping out of the tallest column.
-// Pure SVG + CSS. Static (fully drawn) when the visitor prefers reduced motion.
-const COLS = 34;
-const ROWS = 11;
+// Homepage hero art: a field of small cells that builds up into a rising skyline.
+// After it builds, it keeps moving: a crest rolls across the column tops like an
+// equalizer, some top cells flicker, loose gray cells float up and fade, and one
+// "point" pops out of the tallest column.
+// Two renders of the same idea: a compact block on phones, and a full-width band
+// that runs edge to edge across the top of the page panel from 700px up.
+// Pure SVG + CSS (transform/opacity/fill only). Static when the visitor prefers reduced motion.
 const STEP = 11;
 const SIZE = 8;
 
-// Small deterministic random so the server render is identical on every build.
-let seed = 7;
-const rand = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+type Kind = 'base' | 'tip' | 'dust' | 'crest' | 'crest-soft';
+type Cell = { x: number; y: number; d: number; kind: Kind };
 
-type Cell = { x: number; y: number; d: number; kind: 'base' | 'dust' };
-const cells: Cell[] = [];
-const heights: number[] = [];
-for (let c = 0; c < COLS; c++) {
-  const t = c / (COLS - 1);
-  const h = Math.max(1, Math.min(ROWS - 1, Math.round(1 + 8.4 * Math.pow(t, 1.5) + (rand() - 0.5) * 2.2)));
-  heights.push(h);
-  for (let r = 0; r < h; r++) {
-    cells.push({ x: c * STEP, y: (ROWS - 1 - r) * STEP, d: c * 28 + r * 34, kind: 'base' });
-  }
-  // Loose cells above the skyline, thinning out with height.
-  for (let r = h + 1; r < ROWS; r++) {
-    if (rand() < 0.16 * (1 - (r - h) / ROWS)) {
-      cells.push({ x: c * STEP, y: (ROWS - 1 - r) * STEP, d: Math.round(rand() * 4200), kind: 'dust' });
+function build(cols: number, rows: number, seedStart: number, height: (t: number, r: () => number) => number, crestStep: number) {
+  // Small deterministic random so the server render is identical on every build.
+  let seed = seedStart;
+  const rand = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+  const cells: Cell[] = [];
+  const heights: number[] = [];
+  for (let c = 0; c < cols; c++) {
+    const t = c / (cols - 1);
+    const h = Math.max(1, Math.min(rows - 2, Math.round(height(t, rand))));
+    heights.push(h);
+    for (let r = 0; r < h; r++) {
+      const tip = r === h - 1 && rand() < 0.35;
+      cells.push({ x: c * STEP, y: (rows - 1 - r) * STEP, d: tip ? Math.round(rand() * 5000) : Math.round(c * 28 * (34 / cols)) + r * 34, kind: tip ? 'tip' : 'base' });
+    }
+    cells.push({ x: c * STEP, y: (rows - 1 - h) * STEP, d: c * crestStep, kind: 'crest' });
+    if (h + 1 < rows) cells.push({ x: c * STEP, y: (rows - 2 - h) * STEP, d: c * crestStep, kind: 'crest-soft' });
+    for (let r = h + 2; r < rows; r++) {
+      if (rand() < 0.2 * (1 - (r - h) / rows)) {
+        cells.push({ x: c * STEP, y: (rows - 1 - r) * STEP, d: Math.round(rand() * 6000), kind: 'dust' });
+      }
     }
   }
+  const peak = heights.indexOf(Math.max(...heights));
+  return {
+    cells,
+    point: { x: peak * STEP, y: (rows - heights[peak]) * STEP - STEP * 2 },
+    width: cols * STEP - (STEP - SIZE),
+    height: rows * STEP - (STEP - SIZE),
+  };
 }
-const peak = heights.indexOf(Math.max(...heights));
-const peakTop = (ROWS - heights[peak]) * STEP - STEP;
-const width = COLS * STEP - (STEP - SIZE);
-const height = ROWS * STEP - (STEP - SIZE);
+
+// Phones: one steady climb, left to right.
+const compact = build(34, 11, 7, (t, r) => 1 + 8.2 * Math.pow(t, 1.5) + (r() - 0.5) * 2.2, 95);
+// Desktop and tablet: a wide skyline with rolling hills that still climbs to the right.
+const wide = build(96, 13, 11, (t, r) => 1.2 + 6.4 * Math.pow(t, 1.35) + 1.9 * Math.sin(t * 11 + 0.6) * (0.45 + 0.55 * t) + (r() - 0.5) * 1.8, 55);
 ---
 
 <div class="rise-field" aria-hidden="true">
-  <svg viewBox={`0 0 ${width} ${height}`} width={width} height={height} focusable="false">
-    {cells.map(cell => (
-      <rect class={`rise-cell is-${cell.kind}`} x={cell.x} y={cell.y} width={SIZE} height={SIZE} rx="1.5" style={`--d:${cell.d}ms`} />
-    ))}
-    <rect class="rise-point" x={peak * STEP} y={peakTop} width={SIZE} height={SIZE} rx="1.5" style={`--climb:${STEP * 3}px`} />
-  </svg>
+  {[['is-compact', compact], ['is-wide', wide]].map(([variant, field]: any) => (
+    <svg class={`rise-svg ${variant}`} viewBox={`0 0 ${field.width} ${field.height}`} preserveAspectRatio="xMidYMax meet" focusable="false">
+      {field.cells.map((cell: Cell) => (
+        <rect class={`rise-cell is-${cell.kind}`} x={cell.x} y={cell.y} width={SIZE} height={SIZE} rx="1.5" style={`--d:${cell.d}ms`} />
+      ))}
+      <rect class="rise-point" x={field.point.x} y={field.point.y} width={SIZE} height={SIZE} rx="1.5" style={`--climb:${STEP * 3}px`} />
+    </svg>
+  ))}
 </div>
 
 <style>
@@ -52,34 +69,73 @@ const height = ROWS * STEP - (STEP - SIZE);
     pointer-events: none;
   }
 
-  .rise-field svg {
+  .rise-svg {
     display: block;
     width: 100%;
     height: auto;
     overflow: visible;
   }
+  .rise-svg.is-wide { display: none; }
 
-  .rise-cell {
-    transform-box: fill-box;
-    transform-origin: center;
+  /* Tablet and desktop: the wide band runs edge to edge at the very top of the page. */
+  @media (min-width: 700px) {
+    .rise-field {
+      width: calc(100% + 6vw);
+      max-width: none;
+      margin: -4vw -3vw 18px;
+    }
+    .rise-svg.is-compact { display: none; }
+    .rise-svg.is-wide { display: block; }
   }
 
+  /* From 1120px the page sits in a rounded panel; reach its top and side edges. */
+  @media (min-width: 1120px) and (pointer: fine) {
+    .rise-field {
+      width: calc(100% + 2 * min(3vw, 38px));
+      margin: -64px calc(-1 * min(3vw, 38px)) 22px;
+    }
+  }
+
+  /* 1. Build-up on load. */
   .rise-cell.is-base {
     fill: #141414;
     animation: rise-build .55s cubic-bezier(.2, .8, .2, 1) both;
     animation-delay: var(--d);
   }
 
+  /* 2. Some column tops flicker to gray and back. */
+  .rise-cell.is-tip {
+    fill: #141414;
+    animation:
+      rise-build .55s cubic-bezier(.2, .8, .2, 1) both,
+      rise-flicker 5.5s ease-in-out infinite;
+    animation-delay: 1.2s, calc(1.8s + var(--d));
+  }
+
+  /* 3. A crest rolls left to right across the skyline, over and over. */
+  .rise-cell.is-crest,
+  .rise-cell.is-crest-soft {
+    opacity: 0;
+    animation: rise-crest 3.4s cubic-bezier(.4, 0, .2, 1) infinite;
+    animation-delay: calc(1.6s + var(--d));
+  }
+  .rise-cell.is-crest { fill: #141414; }
+  .rise-cell.is-crest-soft {
+    fill: #c9c9cf;
+    animation-name: rise-crest-soft;
+  }
+
+  /* 4. Loose cells float up and fade. */
   .rise-cell.is-dust {
     fill: #c9c9cf;
-    animation: rise-twinkle 4.8s ease-in-out infinite;
+    opacity: 0;
+    animation: rise-float 6s ease-in-out infinite;
     animation-delay: var(--d);
   }
 
+  /* 5. A point pops out of the tallest column. */
   .rise-point {
     fill: #141414;
-    transform-box: fill-box;
-    transform-origin: center;
     animation: rise-climb 5.2s cubic-bezier(.45, 0, .2, 1) 1.4s infinite both;
   }
 
@@ -88,13 +144,30 @@ const height = ROWS * STEP - (STEP - SIZE);
     to { opacity: 1; transform: none; }
   }
 
-  @keyframes rise-twinkle {
-    0%, 100% { opacity: .35; }
-    45% { opacity: 1; }
-    60% { opacity: .6; }
+  @keyframes rise-flicker {
+    0%, 70%, 100% { fill: #141414; }
+    78%, 86% { fill: #c9c9cf; }
   }
 
-  /* The point rises out of the tallest column, holds at the top, then resets. */
+  @keyframes rise-crest {
+    0%, 62%, 100% { opacity: 0; transform: translateY(4px) scale(.5); }
+    14%, 34% { opacity: 1; transform: none; }
+    50% { opacity: 0; transform: translateY(2px) scale(.7); }
+  }
+
+  @keyframes rise-crest-soft {
+    0%, 8%, 56%, 100% { opacity: 0; transform: translateY(4px) scale(.5); }
+    20%, 30% { opacity: 1; transform: none; }
+    44% { opacity: 0; transform: translateY(2px) scale(.7); }
+  }
+
+  @keyframes rise-float {
+    0% { opacity: 0; transform: translateY(6px); }
+    25% { opacity: .9; }
+    70% { opacity: .5; }
+    100% { opacity: 0; transform: translateY(-16px); }
+  }
+
   @keyframes rise-climb {
     0% { opacity: 0; transform: translateY(var(--climb)); }
     8% { opacity: 1; transform: translateY(var(--climb)); }
@@ -104,10 +177,25 @@ const height = ROWS * STEP - (STEP - SIZE);
     100% { opacity: 0; transform: translateY(0) scale(1); }
   }
 
+  /* Pause the motion while the art is off screen or the tab is hidden (set by the script below). */
+  .rise-field[data-paused] :is(.rise-cell, .rise-point) { animation-play-state: paused; }
+
   @media (prefers-reduced-motion: reduce) {
-    .rise-cell.is-base,
-    .rise-cell.is-dust,
-    .rise-point { animation: none; }
+    .rise-cell,
+    .rise-point { animation: none !important; }
+    .rise-cell.is-crest,
+    .rise-cell.is-crest-soft { display: none; }
     .rise-cell.is-dust { opacity: .6; }
   }
 </style>
+
+<script>
+  // Saves battery: pause the endless motion when the art can't be seen.
+  const field = document.querySelector<HTMLElement>('.rise-field');
+  if (field && 'IntersectionObserver' in window) {
+    let visible = true;
+    const sync = () => field.toggleAttribute('data-paused', !visible || document.hidden);
+    new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; sync(); }).observe(field);
+    document.addEventListener('visibilitychange', sync);
+  }
+</script>
