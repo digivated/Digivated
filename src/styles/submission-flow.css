@@ -751,3 +751,120 @@ html#digivated-root .dg-badge-first .fl-badge-actions { display: flex; flex-wrap
     }
   }
 }
+
+/* New Launch, Stripe-style (Nov 29): centered page, each step in its own clean card,
+   white bordered inputs, quiet side panel. Layout and look only; markup IDs and
+   submission.js are unchanged. */
+@layer clean-first {
+  #digivated-root body #main:has(> .submission-workspace) > :is(.site-breadcrumbs, .submission-intro, .submission-maker-navigation, .submission-workspace) {
+    width: min(100%, 1060px) !important;
+    max-width: none !important;
+    margin-inline: auto !important;
+  }
+  #digivated-root body #main > .submission-intro { padding-top: 8px !important; margin-bottom: 22px !important; }
+  #digivated-root body #main > .submission-intro h1 { font-size: clamp(28px, 3.4vw, 36px) !important; letter-spacing: -.03em !important; margin: 0 0 6px !important; }
+  #digivated-root body #main > .submission-intro .lede { margin: 0 !important; color: #6b6b74 !important; font-size: 15px !important; }
+
+  #digivated-root body #main .submission-workspace.submission-layout {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) 300px !important;
+    align-items: start !important;
+    gap: 24px !important;
+  }
+
+  /* The form itself is just a column; each step is its own card. */
+  #digivated-root body #main .submission-workspace .submission-form {
+    display: grid !important; gap: 16px !important;
+    padding: 0 !important; border: 0 !important; background: transparent !important; box-shadow: none !important;
+  }
+  #digivated-root body #main .submission-workspace #submission-details:not([hidden]),
+  #digivated-root body #main .submission-workspace #launch-editor:not([hidden]),
+  #digivated-root body #main .submission-workspace .submission-project-fields { display: grid !important; gap: 16px !important; }
+
+  #digivated-root body #main .submission-workspace :is(.submission-account-callout, .launch-start, .submission-project-fields > fieldset, .submission-intent, .submission-review, #instant-launch-resume) {
+    margin: 0 !important;
+    padding: clamp(20px, 3vw, 28px) !important;
+    border: 1px solid #e6e6eb !important;
+    border-radius: 14px !important;
+    background: #fff !important;
+    box-shadow: 0 1px 2px rgba(15, 15, 20, .04), 0 8px 24px -14px rgba(15, 15, 20, .12) !important;
+  }
+
+  /* Signed-out prompt. */
+  #digivated-root body #main .submission-workspace .submission-account-callout strong { font-size: 20px !important; font-weight: 680 !important; letter-spacing: -.02em !important; color: #0b0b0c !important; }
+  #digivated-root body #main .submission-workspace .submission-account-copy { margin: 6px 0 18px !important; max-width: 52ch; color: #6b6b74 !important; font-size: 14px !important; line-height: 1.55 !important; }
+  #digivated-root body #main .submission-workspace .submission-account-actions { display: flex !important; flex-wrap: wrap; align-items: center; gap: 10px 16px !important; }
+  #digivated-root body #main .submission-workspace .submission-account-actions > a:not(.button) { color: #0b0b0c !important; font-size: 14px !important; font-weight: 600 !important; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: #c9c9cf; }
+
+  /* Section headers. */
+  #digivated-root body #main .submission-workspace .submission-form fieldset > legend:not(.sr-only) {
+    float: left; width: 100%; margin: 0 0 4px !important; padding: 0 !important;
+    font-size: 16px !important; font-weight: 680 !important; letter-spacing: -.01em !important; color: #0b0b0c !important;
+  }
+  #digivated-root body #main .submission-workspace .submission-form fieldset > legend + * { clear: both; }
+  #digivated-root body #main .submission-workspace .submission-section-help { margin: 0 0 16px !important; color: #6b6b74 !important; font-size: 13.5px !important; }
+
+  /* Labels and fields, matching the login page. */
+  #digivated-root body #main .submission-workspace .submission-form label:not(.consent, .dg-tier, .submission-dropzone-empty, .honeypot) { color: #3a3a40 !important; font-size: 13px !important; font-weight: 600 !important; }
+  #digivated-root body #main .submission-workspace .submission-form :is(input:not([type=checkbox], [type=radio], [type=file]), select, textarea) {
+    min-height: 44px !important; padding: 10px 12px !important;
+    border: 1px solid #dcdce2 !important; border-radius: 8px !important;
+    background: #fff !important; color: #0b0b0c !important; font-size: 16px !important; font-weight: 400 !important;
+    box-shadow: 0 1px 1px rgba(15, 15, 20, .03) !important;
+    transition: border-color .15s, box-shadow .15s !important;
+  }
+  #digivated-root body #main .submission-workspace .submission-form textarea { min-height: 88px !important; line-height: 1.5 !important; }
+  #digivated-root body #main .submission-workspace .submission-form :is(input, select, textarea)::placeholder { color: #a1a1aa !important; }
+  #digivated-root body #main .submission-workspace .submission-form :is(input:not([type=checkbox], [type=radio], [type=file]), select, textarea):focus {
+    outline: none !important; border-color: #141414 !important; box-shadow: 0 0 0 3px rgba(20, 20, 20, .1) !important;
+  }
+  #digivated-root body #main .submission-workspace .submission-form input[readonly] { background: #f7f7f9 !important; color: #52525b !important; }
+  #digivated-root body #main .submission-workspace .field-help { color: #8a8a93 !important; font-size: 12.5px !important; }
+
+  /* Collapsible extras. */
+  #digivated-root body #main .submission-workspace .submission-form .submission-disclosure {
+    margin-top: 14px !important; border: 1px solid #ececf0 !important; border-radius: 10px !important; background: #fafafb !important;
+  }
+  #digivated-root body #main .submission-workspace .submission-form .submission-disclosure > summary { padding: 12px 14px !important; color: #3a3a40 !important; font-size: 13.5px !important; font-weight: 600 !important; }
+
+  /* Logo drop zone. */
+  #digivated-root body #main .submission-workspace .submission-dropzone-empty {
+    border: 1px dashed #cfcfd6 !important; border-radius: 10px !important; background: #fafafb !important;
+    transition: border-color .15s, background-color .15s !important;
+  }
+  #digivated-root body #main .submission-workspace .submission-dropzone-empty:hover { border-color: #141414 !important; background: #fff !important; }
+
+  /* Launch option cards. */
+  #digivated-root body #main .submission-workspace .dg-tier {
+    border: 1px solid #dcdce2 !important; border-radius: 12px !important; background: #fff !important; box-shadow: none !important;
+    transition: border-color .15s, box-shadow .15s !important;
+  }
+  #digivated-root body #main .submission-workspace .dg-tier:hover { border-color: #a1a1aa !important; }
+  #digivated-root body #main .submission-workspace .dg-tier:has(input:checked) { border-color: #141414 !important; box-shadow: 0 0 0 1px #141414 !important; }
+
+  /* Primary buttons. */
+  #digivated-root body #main .submission-workspace :is(.button.primary, .dg-import) {
+    min-height: 44px !important; padding-inline: 18px !important;
+    border: 0 !important; border-radius: 8px !important; background: #141414 !important; color: #fff !important;
+    font-size: 14.5px !important; font-weight: 600 !important; box-shadow: 0 1px 2px rgba(15, 15, 20, .12) !important;
+  }
+  #digivated-root body #main .submission-workspace :is(.button.primary, .dg-import):hover:not(:disabled) { background: #2a2a2e !important; }
+  #digivated-root body #main .submission-workspace .submission-review > button[type=submit] { width: 100% !important; margin-top: 8px !important; }
+  #digivated-root body #main .submission-workspace .submission-review > button[type=submit]:disabled { background: #e9e9ee !important; color: #8a8a93 !important; box-shadow: none !important; }
+  #digivated-root body #main .submission-workspace .manual-launch { color: #3a3a40 !important; font-size: 14px !important; font-weight: 600 !important; }
+
+  /* Side panel. */
+  #digivated-root body #main .submission-workspace .submission-rail { position: sticky; top: 24px; display: grid; gap: 12px; padding: 0 !important; margin: 0 !important; border: 0 !important; background: transparent !important; box-shadow: none !important; width: auto !important; max-width: none !important; min-width: 0 !important; }
+  #digivated-root body #main .submission-workspace .submission-form { width: auto !important; max-width: none !important; }
+  #digivated-root body #main:has(> .submission-workspace) > .site-breadcrumbs { max-width: none !important; width: min(100%, 1060px) !important; margin-inline: auto !important; justify-content: flex-start !important; }
+  #digivated-root body #main .submission-workspace .submission-rail > :is(details, section, div):not([hidden]) {
+    border: 1px solid #e6e6eb !important; border-radius: 14px !important; background: #fff !important;
+    box-shadow: 0 1px 2px rgba(15, 15, 20, .04) !important;
+    margin: 0 !important; width: auto !important; max-width: none !important;
+  }
+
+  @media (max-width: 960px) {
+    #digivated-root body #main .submission-workspace.submission-layout { grid-template-columns: minmax(0, 1fr) !important; }
+    #digivated-root body #main .submission-workspace .submission-rail { position: static; }
+  }
+}
