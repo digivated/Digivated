@@ -387,3 +387,33 @@
   55% { opacity: 1; }
   100% { opacity: .88; }
 }
+
+@layer clean-first {
+  .reputation-icon .reputation-enamel {
+    width: 22px;
+    height: 22px;
+    flex: none;
+  }
+  .points-page[data-reputation] [data-points-boost] {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .points-page[data-reputation] [data-points-boost] .reputation-icon {
+    width: 24px;
+    height: 24px;
+    border: 0 !important;
+    background: transparent !important;
+  }
+  .points-page[data-reputation] [data-points-boost] .reputation-enamel {
+    width: 18px;
+    height: 18px;
+  }
+  .reputation-feed-rank {
+    margin-inline-end: 5px;
+    color: #62626a !important;
+    font-size: .75rem;
+    font-variant-numeric: tabular-nums;
+  }
+  [data-reputation-board] .reputation-feed-rank + a { display: inline; }
+}
