@@ -305,25 +305,6 @@
 }
 
 @layer clean-first {
-  .reputation-explorer-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-  }
-
-  .reputation-shine-control {
-    display: none;
-    align-items: center;
-    gap: 5px;
-    min-height: 32px;
-    padding-inline: 4px;
-    font-size: .72rem;
-    cursor: pointer;
-  }
-
-  .reputation-shine-control input { margin: 0; }
-
   /* Cool metal for early tiers, with warmer finishes as tiers advance. */
   .points-page [data-tier-style] {
     --metal-light: #fafbfc;
@@ -383,13 +364,8 @@
   }
 
   @media (prefers-reduced-motion: no-preference) {
-    .reputation-shine-control { display: inline-flex; }
     .reputation-stage > div:not([hidden]) .reputation-medallion::after {
       animation: reputation-metal-shine 5.6s ease-in-out infinite;
-    }
-    .reputation-explorer:has([data-shine-paused]:checked) .reputation-medallion::after {
-      animation-play-state: paused;
-      opacity: 0 !important;
     }
   }
 }

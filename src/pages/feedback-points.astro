@@ -27,10 +27,7 @@ const sections = [
           </div>
         </div>
         <div class="reputation-explorer" data-reputation-explorer>
-          <div class="reputation-explorer-head">
-            <span>Community statuses</span>
-            <label class="reputation-shine-control"><input type="checkbox" data-shine-paused/> Pause shine</label>
-          </div>
+          <div class="reputation-explorer-head"><span>Community statuses</span></div>
           <div class="reputation-stage" id="reputation-stage">
             {COMMUNITY_STATUSES.map((tier, index) => <div data-tier-preview={index} data-tier-style={index} hidden={index !== 0}>
               <span class="reputation-medallion"><ReputationMark tier={index} size={29}/></span>
