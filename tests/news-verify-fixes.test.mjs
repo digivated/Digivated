@@ -66,11 +66,13 @@ test('Stack Overflow publication time comes from the article header, not related
  assert.equal(verifyArticle(candidate,`<main>${header.replace('2026-11-25T10:00:00Z','2026-11-24T10:00:00Z')}${body}</main>`).evidence.originalPublicationTimeConfirmed,false);
 });
 
-test('Hacker News discovers approved articles using publisher evidence and leaves publisher feeds independent',async()=>{
+test('discovery feeds verify original articles and leave publisher feeds independent',async()=>{
  const source=NEWS_SOURCES.find(s=>s.id==='the-decoder');
  const url='https://the-decoder.com/ai-model-launch/';
  const duplicate='https://the-decoder.com/ai-model-from-publisher-feed/';
  const undated='https://the-decoder.com/ai-model-without-a-date/';
+ const techmemeUrl='https://the-decoder.com/ai-research-on-techmeme/';
+ const lobstersUrl='https://the-decoder.com/ai-research-on-lobsters/';
  const unknown='https://unknown.example/ai-launch/';
  const headline='Researchers launch a new AI model';
  const summary='The model adds support for several new languages and is available to researchers beginning today. This release also includes new evaluation results.';
@@ -82,8 +84,10 @@ test('Hacker News discovers approved articles using publisher evidence and leave
  const makeFetcher=hackerNewsAvailable=>async address=>{
   fetches.push(address);
   if(address==='https://news.ycombinator.com/rss')return hackerNewsAvailable?response(rss(item(`${url}?untrusted=1`,'A different submission title'),item(duplicate,headline),item(undated,headline),item(unknown,headline))):response('',503);
+  if(address==='https://lobste.rs/rss')return response(rss(item(url,'Same story'),item(lobstersUrl,'Lobsters title')));
+  if(address==='https://www.techmeme.com/feed.xml')return response(rss(`<item><title>Techmeme headline</title><link>https://www.techmeme.com/story</link><description><![CDATA[<p><a href="${unknown}">Publisher</a><b><a href="${techmemeUrl}">Story</a></b></p>]]></description></item>`));
   if(address===source.feedUrl)return response(rss(item(duplicate,headline)));
-  if([url,duplicate,undated].includes(address)){
+  if([url,duplicate,undated,techmemeUrl,lobstersUrl].includes(address)){
    const date=address===undated?'':`<meta property="article:published_time" content="${timestamp}">`;
    return response(`<html><head>${date}<meta property="og:title" content="${headline}"></head><body><main><h1>${headline}</h1><p>${summary}</p></main></body></html>`);
   }
@@ -98,9 +102,16 @@ test('Hacker News discovers approved articles using publisher evidence and leave
  assert.equal(discovered.evidence.verified,true);
  assert.equal(result.candidates.filter(candidate=>candidate.sourceUrl===duplicate).length,1);
  assert.equal(result.candidates.some(candidate=>candidate.sourceUrl===undated),false);
+ assert.equal(result.candidates.filter(candidate=>candidate.sourceUrl===url).length,1);
+ assert.equal(result.candidates.find(candidate=>candidate.sourceUrl===techmemeUrl).evidence.feedUrl,'https://www.techmeme.com/feed.xml');
+ assert.equal(result.candidates.find(candidate=>candidate.sourceUrl===lobstersUrl).evidence.feedUrl,'https://lobste.rs/rss');
  assert.equal(fetches.includes(unknown),false);
- assert.deepEqual(result.discovery,{status:'ok',matched:2,checked:2,verified:1});
+ assert.equal(fetches.includes('https://www.techmeme.com/story'),false);
+ assert.deepEqual(result.discovery.hackerNews,{status:'ok',matched:2,checked:2,verified:1});
+ assert.deepEqual(result.discovery.lobsters,{status:'ok',matched:1,checked:1,verified:1});
+ assert.deepEqual(result.discovery.techmeme,{status:'ok',matched:1,checked:1,verified:1});
  const unavailable=await collectCandidates({fetcher:makeFetcher(false),now});
- assert.equal(unavailable.discovery.status,'unavailable');
+ assert.equal(unavailable.discovery.hackerNews.status,'unavailable');
+ assert.equal(unavailable.discovery.techmeme.verified,1);
  assert.ok(unavailable.candidates.some(candidate=>candidate.sourceUrl===duplicate));
 });

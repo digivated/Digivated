@@ -53,7 +53,11 @@ export function extractNewsTickers(text){
 }
 const LIMIT=1600000;
 const TIMEOUT=9000;
-const HACKER_NEWS_FEED='https://news.ycombinator.com/rss';
+const DISCOVERY_FEEDS=[
+ {id:'hackerNews',feedUrl:'https://news.ycombinator.com/rss'},
+ {id:'lobsters',feedUrl:'https://lobste.rs/rss'},
+ {id:'techmeme',feedUrl:'https://www.techmeme.com/feed.xml',itemLink:block=>tag(block,'description').match(/<b>\s*<a\b[^>]*\bhref=["']([^"']+)["']/i)?.[1]||''},
+];
 const USER_AGENT='DigivatedNews/1.0 (+https://digivated.com/news; attributed-source-check)';
 const entities={amp:'&',lt:'<',gt:'>',quot:'"',apos:"'",nbsp:' ',rsquo:'’',lsquo:'‘',ldquo:'“',rdquo:'”',ndash:'–',mdash:'—',hellip:'…'};
 export function decodeEntities(value=''){
@@ -144,7 +148,7 @@ export function parseFeed(xml,source){
  if(!entries.length&&!/<(?:rss|feed)\b/i.test(xml))throw new Error('invalid_feed');
  return entries.flatMap(([,type,block])=>{
   const headline=plainText(tag(block,'title')).slice(0,300);
-  const rawUrl=type.toLowerCase()==='item'?plainText(tag(block,'link')):block.match(/<link\b(?=[^>]*\brel=["']alternate["'])[^>]*\bhref=["']([^"']+)["']/i)?.[1]||block.match(/<link\b[^>]*\bhref=["']([^"']+)["']/i)?.[1];
+  const rawUrl=type.toLowerCase()==='item'?(source.itemLink?source.itemLink(block):plainText(tag(block,'link'))):block.match(/<link\b(?=[^>]*\brel=["']alternate["'])[^>]*\bhref=["']([^"']+)["']/i)?.[1]||block.match(/<link\b[^>]*\bhref=["']([^"']+)["']/i)?.[1];
   const sourceUrl=canonicalNewsUrl(rawUrl,source);if(!headline||!sourceUrl)return [];
   const rawTime=tag(block,type.toLowerCase()==='item'?'pubDate':'published');
   const description=plainText(tag(block,'description')||tag(block,'summary')).replace(/The post .* appeared first on .*$/i,'').trim().slice(0,1800);
@@ -239,9 +243,12 @@ export async function collectCandidates({fetcher=fetch,now=Date.now(),knownUrls=
  // PR Newswire and AlternativeTo reject article requests from production.
  const publishers=NEWS_SOURCES.filter(source=>!source.paused);
  const discoveryPublishers=publishers.filter(source=>source.category==='ai-tech'&&source.sourceType==='independent-reporting');
- const discoverySource={feedUrl:HACKER_NEWS_FEED,hosts:discoveryPublishers.flatMap(source=>source.hosts)};
- const discoveryFeed=getText(HACKER_NEWS_FEED,discoverySource,fetcher,150_000)
-  .then(xml=>parseFeed(xml,discoverySource),()=>null).catch(()=>null);
+ const discoveryHosts=discoveryPublishers.flatMap(source=>source.hosts);
+ const discoveryFeeds=Promise.all(DISCOVERY_FEEDS.map(async feed=>{
+  const source={...feed,hosts:discoveryHosts};
+  try{return {feed,links:parseFeed(await getText(feed.feedUrl,source,fetcher,150_000),source)};}
+  catch{return {feed,links:null};}
+ }));
  await Promise.all(publishers.map(async source=>{
   const status={id:source.id,name:source.name,status:'ok',checkedAt,feedUrl:source.feedUrl,found:0,verified:0,unverified:0,alreadyChecked:0,why:{}};
   const tally=result=>{for(const reason of result.evidence?.verificationReasons||[])status.why[reason]=(status.why[reason]||0)+1;};
@@ -262,33 +269,36 @@ export async function collectCandidates({fetcher=fetch,now=Date.now(),knownUrls=
   }catch(error){status.status='failed';status.error=/^(source_http_\d{3}|source_too_large|source_url_not_allowed|xml_entities_not_allowed|invalid_feed)$/.test(error.message||'')?error.message:'source_fetch_failed';}
   sources.push(status);
  }));
- const links=await discoveryFeed;
- const discovery={status:links?'ok':'unavailable',matched:0,checked:0,verified:0};
- const discovered=new Map();
- for(const link of links||[]){
-  const url=new URL(link.sourceUrl);
-  url.search='';
-  const source=discoveryPublishers.find(publisher=>canonicalNewsUrl(url.href,publisher));
-  if(source&&!known.has(url.href)&&!publisherUrls.has(url.href))discovered.set(url.href,source);
+ const discovery={},discovered=new Map();
+ for(const {feed,links} of await discoveryFeeds){
+  const status={status:links?'ok':'unavailable',matched:0,checked:0,verified:0};
+  discovery[feed.id]=status;
+  for(const link of links||[]){
+   const url=new URL(link.sourceUrl);
+   url.search='';
+   const source=discoveryPublishers.find(publisher=>canonicalNewsUrl(url.href,publisher));
+   if(!source||known.has(url.href)||publisherUrls.has(url.href)||discovered.has(url.href))continue;
+   discovered.set(url.href,{source,feed,status});
+   status.matched++;
+  }
  }
- discovery.matched=discovered.size;
  let checked=new Set();
  if(seen&&discovered.size){try{checked=await seen([...discovered.keys()]);}catch{/* Try the verified publisher page. */}}
  const selected=[...discovered].filter(([url])=>!checked.has(url)).slice(0,5);
- await Promise.all(selected.map(([sourceUrl,source])=>articleTask(async()=>{
-  discovery.checked++;
+ await Promise.all(selected.map(([sourceUrl,{source,feed,status}])=>articleTask(async()=>{
+  status.checked++;
   try{
    const html=await getText(sourceUrl,source,fetcher);
    const metas=metadata(html);
    const headline=plainText(metas.find(meta=>meta.property==='og:title')?.content||tag(html,'h1')).slice(0,300);
-   // Hacker News provides the link. The headline, summary and original time come from the publisher.
+   // Discovery feeds provide links. Display only information verified against the publisher page.
    const candidate=verifyArticle({sourceId:source.id,sourceName:source.name,sourceUrl,headline,category:source.category,sourceType:source.sourceType,sourcePublishedAt:null,feedSummary:''},html,checkedAt);
    if(!candidate.evidence.verified)return;
    const published=Date.parse(candidate.sourcePublishedAt);
    if(published>now||now-published>7*24*3600000)return;
-   candidate.evidence.feedUrl=HACKER_NEWS_FEED;
+   candidate.evidence.feedUrl=feed.feedUrl;
    candidates.push(candidate);
-   discovery.verified++;
+   status.verified++;
   }catch{/* A discovery link can fail while publisher feeds continue. */}
  })));
  return {candidates:candidates.sort((a,b)=>String(b.sourcePublishedAt||'').localeCompare(String(a.sourcePublishedAt||''))||Number(b.category==='indie-building')-Number(a.category==='indie-building')),sources:sources.sort((a,b)=>a.id.localeCompare(b.id)),discovery,checkedAt};
