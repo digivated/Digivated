@@ -38,7 +38,7 @@ export const NEWS_SOURCES=Object.freeze([
  {id:'neon-blog',name:'Neon Blog',feedUrl:'https://neon.com/blog/rss.xml',hosts:['neon.com'],category:'ai-tech'},
  {id:'sentry-changelog',name:'Sentry Changelog',feedUrl:'https://sentry.io/changelog/feed.xml',hosts:['sentry.io'],category:'ai-tech'},
  {id:'the-decoder',name:'The Decoder',feedUrl:'https://the-decoder.com/feed/',hosts:['the-decoder.com'],category:'ai-tech',sourceType:'independent-reporting'},
- {id:'venturebeat',name:'VentureBeat',feedUrl:'https://venturebeat.com/feed',hosts:['venturebeat.com'],category:'ai-tech',sourceType:'independent-reporting'},
+ {id:'venturebeat',name:'VentureBeat',paused:true,feedUrl:'https://venturebeat.com/feed',hosts:['venturebeat.com'],category:'ai-tech',sourceType:'independent-reporting'},
  {id:'geekwire',name:'GeekWire',feedUrl:'https://www.geekwire.com/feed/',hosts:['www.geekwire.com'],category:'ai-tech',sourceType:'independent-reporting'},
  {id:'alternativeto',name:'AlternativeTo News',paused:true,feedUrl:'https://alternativeto.net/feeds/news/',hosts:['alternativeto.net'],category:'indie-building',sourceType:'independent-reporting'},
  {id:'nasdaq-markets',name:'Nasdaq',paused:true,feedUrl:'https://www.nasdaq.com/feed/rssoutbound?category=Markets',hosts:['www.nasdaq.com'],category:'markets',sourceType:'independent-reporting'},
@@ -234,7 +234,8 @@ export async function collectCandidates({fetcher=fetch,now=Date.now(),knownUrls=
  let active=0;const waiting=[];
  const articleTask=async task=>{if(active>=12)await new Promise(resolve=>waiting.push(resolve));else active++;try{return await task();}finally{if(waiting.length)waiting.shift()();else active--;}};
  // Paused sources keep their trusted hosts (earlier stories stay valid) but are not fetched.
- // GlobeNewswire and Nasdaq fail at the feed. PR Newswire and AlternativeTo reject article requests from production.
+ // GlobeNewswire and Nasdaq fail at the feed. VentureBeat rate limits production.
+ // PR Newswire and AlternativeTo reject article requests from production.
  await Promise.all(NEWS_SOURCES.filter(source=>!source.paused).map(async source=>{
   const status={id:source.id,name:source.name,status:'ok',checkedAt,feedUrl:source.feedUrl,found:0,verified:0,unverified:0,alreadyChecked:0,why:{}};
   const tally=result=>{for(const reason of result.evidence?.verificationReasons||[])status.why[reason]=(status.why[reason]||0)+1;};
