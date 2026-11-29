@@ -1,0 +1,113 @@
+---
+// Homepage hero art: a field of small cells that builds up into a rising skyline,
+// with a few loose cells drifting above it and one "point" popping out of the tallest column.
+// Pure SVG + CSS. Static (fully drawn) when the visitor prefers reduced motion.
+const COLS = 34;
+const ROWS = 11;
+const STEP = 11;
+const SIZE = 8;
+
+// Small deterministic random so the server render is identical on every build.
+let seed = 7;
+const rand = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+
+type Cell = { x: number; y: number; d: number; kind: 'base' | 'dust' };
+const cells: Cell[] = [];
+const heights: number[] = [];
+for (let c = 0; c < COLS; c++) {
+  const t = c / (COLS - 1);
+  const h = Math.max(1, Math.min(ROWS - 1, Math.round(1 + 8.4 * Math.pow(t, 1.5) + (rand() - 0.5) * 2.2)));
+  heights.push(h);
+  for (let r = 0; r < h; r++) {
+    cells.push({ x: c * STEP, y: (ROWS - 1 - r) * STEP, d: c * 28 + r * 34, kind: 'base' });
+  }
+  // Loose cells above the skyline, thinning out with height.
+  for (let r = h + 1; r < ROWS; r++) {
+    if (rand() < 0.16 * (1 - (r - h) / ROWS)) {
+      cells.push({ x: c * STEP, y: (ROWS - 1 - r) * STEP, d: Math.round(rand() * 4200), kind: 'dust' });
+    }
+  }
+}
+const peak = heights.indexOf(Math.max(...heights));
+const peakTop = (ROWS - heights[peak]) * STEP - STEP;
+const width = COLS * STEP - (STEP - SIZE);
+const height = ROWS * STEP - (STEP - SIZE);
+---
+
+<div class="rise-field" aria-hidden="true">
+  <svg viewBox={`0 0 ${width} ${height}`} width={width} height={height} focusable="false">
+    {cells.map(cell => (
+      <rect class={`rise-cell is-${cell.kind}`} x={cell.x} y={cell.y} width={SIZE} height={SIZE} rx="1.5" style={`--d:${cell.d}ms`} />
+    ))}
+    <rect class="rise-point" x={peak * STEP} y={peakTop} width={SIZE} height={SIZE} rx="1.5" style={`--climb:${STEP * 3}px`} />
+  </svg>
+</div>
+
+<style>
+  .rise-field {
+    display: flex;
+    justify-content: center;
+    width: min(100%, 420px);
+    margin: 0 auto 6px;
+    pointer-events: none;
+  }
+
+  .rise-field svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+
+  .rise-cell {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+
+  .rise-cell.is-base {
+    fill: #141414;
+    animation: rise-build .55s cubic-bezier(.2, .8, .2, 1) both;
+    animation-delay: var(--d);
+  }
+
+  .rise-cell.is-dust {
+    fill: #c9c9cf;
+    animation: rise-twinkle 4.8s ease-in-out infinite;
+    animation-delay: var(--d);
+  }
+
+  .rise-point {
+    fill: #141414;
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: rise-climb 5.2s cubic-bezier(.45, 0, .2, 1) 1.4s infinite both;
+  }
+
+  @keyframes rise-build {
+    from { opacity: 0; transform: translateY(5px) scale(.35); }
+    to { opacity: 1; transform: none; }
+  }
+
+  @keyframes rise-twinkle {
+    0%, 100% { opacity: .35; }
+    45% { opacity: 1; }
+    60% { opacity: .6; }
+  }
+
+  /* The point rises out of the tallest column, holds at the top, then resets. */
+  @keyframes rise-climb {
+    0% { opacity: 0; transform: translateY(var(--climb)); }
+    8% { opacity: 1; transform: translateY(var(--climb)); }
+    48% { opacity: 1; transform: translateY(0) scale(1); }
+    56% { transform: translateY(0) scale(1.35); }
+    64%, 86% { opacity: 1; transform: translateY(0) scale(1); }
+    100% { opacity: 0; transform: translateY(0) scale(1); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .rise-cell.is-base,
+    .rise-cell.is-dust,
+    .rise-point { animation: none; }
+    .rise-cell.is-dust { opacity: .6; }
+  }
+</style>

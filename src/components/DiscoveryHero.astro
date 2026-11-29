@@ -1,13 +1,19 @@
 ---
 import UiIcon from './UiIcon.astro';
+import RiseField from './RiseField.astro';
 
 const tinyStar = 'M0 -3.5 1 -1.3 3.4 -1.1 1.6 .5 2.1 2.9 0 1.7 -2.1 2.9 -1.6 .5 -3.4 -1.1 -1 -1.3Z';
 ---
 
 <section class="dg-home-hero" aria-labelledby="dg-home-title" data-discovery-hero>
   <div class="launch-welcome">
-    <h1 id="dg-home-title">Discover indie products.</h1>
-    <p class="board-introduction">Browse new products from independent makers. Submit yours and add the Digivated badge to your site to launch free on Monday.</p>
+    <RiseField/>
+    <h1 id="dg-home-title">Launch it. Get <span class="dg-title-accent">seen</span>.</h1>
+    <p class="board-introduction">Submit your product and add the Digivated badge to your site to launch free on Monday. Starter is $3 for 3 projects. Pro is $5 for unlimited projects, plus a product test and an X post.</p>
+    <div class="dg-hero-explainer">
+      <p class="dg-hero-explainer-q">How does the board rank?</p>
+      <p class="dg-hero-explainer-a">Newest comes first. Top mixes upvotes with Feedback Points, so giving useful feedback on other launches helps your own product rise.</p>
+    </div>
     <a class="feedback-points-bar" href="/feedback-points">
       <UiIcon name="sparkle" size={14}/>
       <span class="feedback-points-label">
@@ -34,6 +40,21 @@ const tinyStar = 'M0 -3.5 1 -1.3 3.4 -1.1 1.6 .5 2.1 2.9 0 1.7 -2.1 2.9 -1.6 .5 
 </section>
 
 <style>
+  /* Same first layer as the clean theme so these win over its broad !important text rules. */
+  @layer clean-first {
+    :global(#digivated-root .dg-home-hero h1 .dg-title-accent) { color: inherit !important; text-decoration: underline; text-decoration-thickness: .08em; text-underline-offset: .12em; text-decoration-color: #c9c9cf; }
+    :global(#digivated-root .dg-home-hero .dg-hero-explainer) {
+      display: grid; gap: 4px; max-width: 46ch; margin: 2px auto 4px; text-align: center;
+    }
+    :global(#digivated-root .dg-home-hero .dg-hero-explainer p) { margin: 0 !important; }
+    :global(#digivated-root .dg-home-hero .dg-hero-explainer .dg-hero-explainer-q) {
+      color: #0b0b0c !important; font-size: 15px !important; font-weight: 680 !important; letter-spacing: -.01em;
+    }
+    :global(#digivated-root .dg-home-hero .dg-hero-explainer .dg-hero-explainer-a) {
+      color: #71717a !important; font-size: 14px !important; line-height: 1.5 !important;
+    }
+  }
+
   .feedback-points-bar {
     display: inline-flex;
     align-items: center;
