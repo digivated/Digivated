@@ -298,20 +298,15 @@ if(state){
    return result;
   }
   reminderRequest('status').then(state => {
-   if (!state.available && !state.subscribed) return;
-   let subscribed = state.subscribed;
-   const renderReminder = () => {
-    reminderToggle.textContent = subscribed ? 'Turn off reminder' : 'Turn on reminder';
-   };
+   if (!state.subscribed) return;
    reminder.hidden = false;
-   renderReminder();
    reminderToggle.onclick = async () => {
     reminderToggle.disabled = true;
     reminderStatus.textContent = 'Saving…';
     try {
-     subscribed = (await reminderRequest(subscribed ? 'off' : 'on', 'POST')).subscribed;
-     renderReminder();
-     reminderStatus.textContent = subscribed ? 'Your reminder is on.' : 'Your reminder is off.';
+     await reminderRequest('off', 'POST');
+     reminderToggle.hidden = true;
+     reminderStatus.textContent = 'Your reminder is off.';
     } catch (error) { reminderStatus.textContent = error.message; }
     finally { reminderToggle.disabled = false; }
    };
