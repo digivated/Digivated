@@ -3,6 +3,7 @@ import { resourceArticlesVisible } from '../src/data/resource-publication.mjs';
 import { withProjectViews } from './project-views.mjs';
 import { withResourceViews } from './resource-views.mjs';
 import { withLaunchScores } from './launch-score.mjs';
+import { withProjectBoosts } from './feedback-points.mjs';
 import { redisClient } from './submissions.mjs';
 import { publicRecords, validId, storageKey, projectPublic, contentPublic } from './admin-store.mjs';
 // Upvote and comment counts for a whole page of projects in one round trip.
@@ -134,13 +135,15 @@ export function makePublicHandler(type, deps = {}) {
       if (kind === 'submission' && url.searchParams.get('ranking') === '1') {
         const now = Date.now();
         const starts = rankingPeriodStarts(now);
-        const [projects, counts] = await Promise.all([
+        const directory = url.searchParams.get('directory') === '1';
+        const [projects, counts, boosted] = await Promise.all([
           withProjectViews(redis, items),
           rankingCounts(redis, items.map(item => item.id), starts, now),
+          directory ? withProjectBoosts(redis, items, now, fairStart(now).active) : items,
         ]);
         items=projects.map((item,i)=>{
           const [total,daily,weekly,monthly,comments]=counts[i];
-          return {...item,comments:Number(comments||0),votes:{all:Number(total||0),daily:Number(daily||0),weekly:Number(weekly||0),monthly:Number(monthly||0)}};
+          return {...item,...(boosted[i]?.directoryBoost ? { directoryBoost: boosted[i].directoryBoost } : {}),comments:Number(comments||0),votes:{all:Number(total||0),daily:Number(daily||0),weekly:Number(weekly||0),monthly:Number(monthly||0)}};
         });
         ({ items, fair } = await withLaunchScores(redis, items, now));
       } else if (kind === 'submission') {

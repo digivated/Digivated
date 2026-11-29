@@ -5,6 +5,7 @@ export const primaryLinks = [
   ['/news', 'News'],
   ['/threads', 'Threads'],
   ['/tools', 'Tools'],
+  ['/feedback-points', 'Feedback Points'],
   ['/shop', 'Pricing'],
   ['/dashboard', 'Dashboard'],
 ];

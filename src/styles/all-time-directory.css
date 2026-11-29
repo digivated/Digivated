@@ -69,3 +69,18 @@ html[data-ascii] body .dg-dir-dialog-hint{margin:6px 0 0!important;font-family:v
  html[data-ascii] body .dg-dir-stats li:nth-child(n+3){border-top:1px dashed #2a2a2a!important}
 }
 }
+
+@layer clean-first {
+  #digivated-root .dg-dir .dg-dir-boost {
+    display: inline-flex;
+    align-items: center;
+    width: fit-content;
+    padding: 2px 7px !important;
+    border-radius: 6px !important;
+    background: #eeebf8 !important;
+    color: #51416f !important;
+    font-size: 12px !important;
+    text-decoration: none !important;
+  }
+  #digivated-root .dg-dir .dg-dir-boost:hover { text-decoration: underline !important; }
+}

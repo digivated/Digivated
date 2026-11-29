@@ -1,0 +1,67 @@
+---
+import Platform from '../layouts/Platform.astro';
+import UiIcon from '../components/UiIcon.astro';
+import { BOOST_POINTS_PER_VOTE, DAILY_POINT_CAP, REVIEW_MIN_SECONDS } from '../lib/feedback-score.mjs';
+import '../styles/feedback-points.css';
+---
+<Platform title="Feedback Points" description="Give useful feedback to earn points on Digivated. Every 10 points earned in the past seven days adds one boost to your projects in the Top directory sort.">
+  <article class="points-page" data-feedback-points>
+    <header class="points-intro">
+      <h1>Feedback Points</h1>
+      <p>Help another maker improve their product and give your own work a better chance of being seen.</p>
+      <div class="points-actions">
+        <a class="button primary" href="/discover?sort=needs">Find projects to review <UiIcon name="arrow" size={16}/></a>
+        <a class="button" href="/login?next=%2Ffeedback-points" data-points-signin>Sign in to track points</a>
+      </div>
+    </header>
+
+    <section class="points-balance" aria-labelledby="points-balance-title" data-points-balance hidden>
+      <header>
+        <h2 id="points-balance-title">Your points</h2>
+        <p data-points-status role="status">Loading your points…</p>
+      </header>
+      <div data-points-metrics hidden>
+        <dl class="points-stats">
+          <div><dt>All time</dt><dd data-points-total></dd></div>
+          <div><dt>Past 7 days</dt><dd data-points-recent></dd></div>
+          <div><dt>Directory boost</dt><dd data-points-boost></dd></div>
+        </dl>
+        <div class="points-meter">
+          <span data-points-progress-label>Progress to your next boost</span>
+          <div class="points-track" role="progressbar" aria-label="Progress to your next boost" aria-valuemin="0" aria-valuemax={BOOST_POINTS_PER_VOTE} aria-valuenow="0">
+            <span data-points-fill></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="points-guide" aria-labelledby="points-guide-title">
+      <h2 id="points-guide-title">How it works</h2>
+      <ol class="points-steps">
+        <li><span class="points-icon"><UiIcon name="external" size={18}/></span><h3>Try a project</h3><p>Use the Visit button and spend at least {REVIEW_MIN_SECONDS} seconds trying the product.</p></li>
+        <li><span class="points-icon"><UiIcon name="comment" size={18}/></span><h3>Share something useful</h3><p>Return and leave specific feedback for 5 points. A detailed review can earn 10.</p></li>
+        <li><span class="points-icon"><UiIcon name="sparkle" size={18}/></span><h3>Move up in Top</h3><p>Every {BOOST_POINTS_PER_VOTE} points earned in the past seven days adds 1 to your published projects’ directory score.</p></li>
+      </ol>
+      <p class="points-fine">Earn points once per project, up to {DAILY_POINT_CAP} per day. Reviews of your own projects, spam, and comments with links earn no points.</p>
+    </section>
+
+    <section class="points-example" aria-labelledby="points-example-title" data-points-example>
+      <div>
+        <h2 id="points-example-title">See a boost in action</h2>
+        <p>Top combines upvotes and feedback boosts. In this example, 20 feedback points add 2 to the project with 10 upvotes, moving it above the project with 11.</p>
+        <a href="/discover?sort=top">See the Top directory <UiIcon name="arrow" size={14}/></a>
+      </div>
+      <div class="points-example-board">
+        <ol class="points-example-list" data-points-demo-list>
+          <li><span>Project A</span><strong>11 upvotes</strong></li>
+          <li data-points-demo-boosted><span>Project B</span><strong data-points-demo-score>10 upvotes</strong></li>
+        </ol>
+        <button type="button" class="button" data-points-demo-button hidden>Show example boost</button>
+        <p class="sr-only" data-points-demo-status role="status"></p>
+      </div>
+    </section>
+
+    <p class="points-fine">Boosts affect rank and are shown separately from upvotes. They expire as points age out of the seven-day window. For new launches, boosts start after the weekly fair-start window.</p>
+  </article>
+</Platform>
+<script>import '../scripts/feedback-points-card.js';</script>

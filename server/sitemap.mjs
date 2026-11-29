@@ -10,7 +10,7 @@ const SITEMAP_LIMIT = 50000;
 
 // Public HTML that is not a private account, an auth form, or a redirected alias.
 export const staticPublicPages = [
-  '/', '/categories', '/discover', '/projects', '/news', '/tools', '/resources/guides',
+  '/', '/categories', '/discover', '/projects', '/news', '/tools', '/feedback-points', '/resources/guides',
   '/threads', '/invstr', '/shop', '/new-launch', '/badges', '/about', '/privacy', '/terms',
 ];
 

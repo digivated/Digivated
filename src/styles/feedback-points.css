@@ -1,60 +1,181 @@
-/* Feedback points card. Same tokens and layer as dg-board.css. */
-@layer flow {
-html[data-ascii] body .dg-fp{position:relative;margin:0!important;border:1px solid #3b2f52!important;border-radius:0!important;background-color:#0b0a0e!important;background-image:radial-gradient(70% 120% at 100% 0%,#c3a0ff14,transparent 60%)!important;color:var(--dgb-ink,#f2f2f2)}
-html[data-ascii] body .dg-fp::before{content:'';position:absolute;inset:-1px auto -1px -1px;width:2px;background:linear-gradient(180deg,#c3a0ff,#c3a0ff00)}
-html[data-ascii] body .dg-fp-spark{display:inline-block;color:#d9c6ff!important;animation:dg-spark-spin 4s cubic-bezier(.5,0,.3,1) infinite}
-@keyframes dg-spark-spin{0%,60%,100%{transform:rotate(0) scale(1);text-shadow:none}72%{transform:rotate(90deg) scale(1.45);text-shadow:0 0 10px #c3a0ff,0 0 2px #fff}84%{transform:rotate(180deg) scale(.9);text-shadow:0 0 4px #c3a0ff80}}
+@layer clean-first {
+  .points-page {
+    width: min(100%, 920px);
+    margin-inline: auto !important;
+    display: grid;
+    gap: clamp(22px, 4vw, 38px);
+  }
 
-/* Full card */
-html[data-ascii] body .dg-fp-full{display:grid;gap:16px;padding:clamp(20px,3vw,28px)!important}
-html[data-ascii] body .dg-fp-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
-html[data-ascii] body .dg-fp-head .dg-label{color:#e7dcff!important}
-html[data-ascii] body .dg-fp-full h2{margin:0!important;font-family:var(--fl-sans)!important;font-size:clamp(20px,2.4vw,26px)!important;line-height:1.15!important;letter-spacing:-.03em!important;font-weight:600!important;text-wrap:balance}
-html[data-ascii] body .dg-fp-progress{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;font-family:var(--fl-mono)!important;font-size:12px!important;color:var(--dgb-copy,#b9b9b9)!important}
-html[data-ascii] body .dg-fp-progress[hidden]{display:none!important}
-html[data-ascii] body .dg-fp-foot{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin:0!important}
-html[data-ascii] body .dg-fp-foot [hidden]{display:none!important}
-html[data-ascii] body .dg-fp-fine{margin:0!important;font-family:var(--fl-mono)!important;font-size:10.5px!important;color:#6f6f6f!important}
+  #digivated-root .points-page h1 {
+    font-size: clamp(36px, 6vw, 64px) !important;
+    font-weight: 700 !important;
+    line-height: 1.04 !important;
+    letter-spacing: -.05em !important;
+    margin: 0 0 14px !important;
+  }
 
-}
-/* Pipeline: the three steps as nodes on a dashed rail, with what each is worth.
-   Vertical in narrow boxes, horizontal once the card is wide enough. */
-@layer flow {
-html[data-ascii] body .dg-fp{container-type:inline-size}
-html[data-ascii] body .dg-fp-steps{--rail:#4a3c66;position:relative;display:grid;gap:0;margin:0!important;padding:0!important;list-style:none!important}
-html[data-ascii] body .dg-fp-step{position:relative;display:grid!important;grid-template-columns:30px minmax(0,1fr) auto;column-gap:14px;align-items:start;margin:0!important;padding:0 0 20px!important;border:0!important;background:none!important}
-html[data-ascii] body .dg-fp-step:last-child{padding-bottom:0!important}
-html[data-ascii] body .dg-fp-step::before{content:''!important;position:absolute;left:14px;top:30px;bottom:0;border:0!important;border-left:1px dashed var(--rail)!important;transform-origin:top}
-html[data-ascii] body .dg-fp-step:last-child::before{display:none}
-html[data-ascii] body .dg-fp-node{position:relative;z-index:1;display:grid;place-items:center;width:30px;height:30px;border:1px solid #4a3c66!important;background:#120e1a!important;font-family:var(--fl-mono)!important;font-size:13px!important;line-height:1;color:#d9c6ff!important}
-html[data-ascii] body .dg-fp-step:last-child .dg-fp-node{border-color:#c3a0ff!important;background:#c3a0ff29!important;color:#fff!important;box-shadow:0 0 16px -4px #c3a0ffcc!important}
-html[data-ascii] body .dg-fp-step-copy{display:grid;gap:3px;min-width:0;padding-top:4px}
-html[data-ascii] body .dg-fp-step-copy strong{font-family:var(--fl-sans)!important;font-size:14.5px!important;font-weight:600!important;letter-spacing:-.01em!important;text-transform:none!important;line-height:1.3!important;color:#f2f2f2!important}
-html[data-ascii] body .dg-fp-step-copy span{font-family:var(--fl-sans)!important;font-size:13.5px!important;line-height:1.5!important;color:#a9a9a9!important}
-html[data-ascii] body .dg-fp-reward{align-self:start;margin-top:4px;padding:2px 8px!important;border:1px dashed #4a3c66!important;font-family:var(--fl-mono)!important;font-size:11px!important;line-height:1.5!important;color:#d9c6ff!important;white-space:nowrap}
-html[data-ascii] body .dg-fp-step:last-child .dg-fp-reward{border-style:solid!important;border-color:#c3a0ff80!important;background:#c3a0ff14!important;color:#fff!important}
-@container (min-width:600px){
- html[data-ascii] body .dg-fp-steps{grid-template-columns:repeat(3,minmax(0,1fr));column-gap:24px}
- html[data-ascii] body .dg-fp-step{grid-template-columns:minmax(0,1fr);row-gap:12px;padding:0!important}
- html[data-ascii] body .dg-fp-step::before{left:38px;right:-16px;top:15px;bottom:auto;border-left:0!important;border-top:1px dashed var(--rail)!important;transform-origin:left}
- html[data-ascii] body .dg-fp-step-copy{padding-top:0}
- html[data-ascii] body .dg-fp-reward{justify-self:start;margin-top:0}
+  #digivated-root .points-page h2 {
+    font-size: clamp(20px, 3vw, 26px) !important;
+    font-weight: 650 !important;
+    letter-spacing: -.025em !important;
+    margin: 0 0 12px !important;
+  }
+
+  #digivated-root .points-page p {
+    color: var(--fl-muted) !important;
+    line-height: 1.55 !important;
+  }
+
+  .points-intro p { max-width: 52ch; }
+  .points-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+  #digivated-root .points-actions .button {
+    min-height: 44px !important;
+    gap: 8px !important;
+  }
+
+  #digivated-root .points-page .button:not(.primary) {
+    background: #fff !important;
+    border-color: #d4d4dc !important;
+    color: #17171c !important;
+  }
+  #digivated-root .points-page .button:not(.primary):hover { background: #f0f0f5 !important; }
+  #digivated-root .points-page .button[hidden] { display: none !important; }
+
+  .points-balance,
+  .points-example {
+    padding: clamp(16px, 4vw, 30px);
+    border: 1px solid var(--fl-line) !important;
+    border-radius: 20px !important;
+    background: #fff !important;
+  }
+
+  .points-balance:not([hidden]) { animation: points-enter 300ms ease-out both; }
+  .points-balance header p { margin: 0; }
+
+  .points-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    margin: 0 0 20px;
+  }
+
+  .points-stats > div {
+    border: 1px solid var(--fl-line) !important;
+    background: #f7f7fa !important;
+    border-radius: 12px !important;
+    padding: clamp(8px, 2vw, 16px);
+  }
+
+  .points-stats dt { color: var(--fl-muted) !important; font-size: 12px; }
+  .points-stats dd {
+    margin: 4px 0 0;
+    font-size: clamp(18px, 4vw, 36px);
+    font-weight: 650;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+  }
+
+  .points-meter { display: grid; gap: 8px; font-size: 13px; }
+  .points-track {
+    height: 8px;
+    background: #e9e9ee !important;
+    border-radius: 999px !important;
+    overflow: hidden;
+  }
+  .points-track span {
+    display: block;
+    height: 100%;
+    background: #24242c !important;
+    border-radius: inherit !important;
+    transform: scaleX(var(--points-progress, 0));
+    transform-origin: left;
+    transition: transform 440ms cubic-bezier(.2,.8,.2,1) !important;
+  }
+
+  .points-steps {
+    list-style: none !important;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    margin: 0 0 12px !important;
+    padding: 0 !important;
+  }
+
+  #digivated-root .points-steps li {
+    margin: 0 !important;
+    padding: 16px !important;
+    border: 1px solid var(--fl-line) !important;
+    border-radius: 15px !important;
+    background: #fff !important;
+    transition: border-color 180ms ease, transform 180ms ease !important;
+  }
+
+  .points-icon {
+    display: inline-grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 10px !important;
+    background: #efeff5 !important;
+  }
+
+  #digivated-root .points-steps h3 { margin: 12px 0 4px !important; font-size: 15px !important; }
+  .points-steps p { margin: 0; font-size: 14px; }
+  .points-fine { font-size: 13px; margin: 0; }
+
+  .points-example {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    gap: clamp(14px, 4vw, 38px);
+  }
+
+  .points-example p { font-size: 14px; }
+  .points-example-board { min-width: 0; }
+  .points-example-list {
+    list-style: none !important;
+    display: grid;
+    gap: 8px;
+    padding: 0 !important;
+    margin: 0 0 10px !important;
+  }
+  #digivated-root .points-example-list li {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+    margin: 0 !important;
+    padding: 10px 12px !important;
+    border: 1px solid var(--fl-line) !important;
+    border-radius: 10px !important;
+    background: #f7f7fa !important;
+    font-size: 13px !important;
+  }
+  #digivated-root .points-example-list li.is-boosted {
+    border-color: #9b91be !important;
+    background: #eeebf8 !important;
+  }
+  .points-example a { display: inline-flex; align-items: center; gap: 4px; }
+
+  @media (hover: hover) {
+    #digivated-root .points-steps li:hover {
+      transform: translateY(-2px);
+      border-color: #b5acc9 !important;
+    }
+  }
+  @media (max-width: 620px) {
+    .points-steps, .points-example { grid-template-columns: 1fr; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .points-balance:not([hidden]) { animation: none; }
+    #digivated-root .points-track span { transition: none !important; }
+    #digivated-root .points-steps li { transform: none; transition: none !important; }
+  }
 }
 
-}
-/* Points meter: this week's points toward the next bonus upvote, as an ASCII bar. */
-@layer flow {
-html[data-ascii] body .dg-fp-meter{position:relative;display:grid!important;gap:6px;align-content:center;min-width:132px;min-height:0!important;padding:8px 12px!important;border:1px solid #4a3c66!important;background:linear-gradient(180deg,#c3a0ff17,#c3a0ff08)!important;color:#fff!important;white-space:nowrap}
-html[data-ascii] body .dg-fp-meter[hidden]{display:none!important}
-html[data-ascii] body .dg-fp-meter-top{display:flex;align-items:baseline;gap:6px;font-family:var(--fl-mono)!important;line-height:1}
-html[data-ascii] body .dg-fp-meter-top :is(b,small){font-family:var(--fl-mono)!important}
-html[data-ascii] body .dg-fp-meter-top b{font-size:17px!important;font-weight:500!important;color:#fff!important;font-variant-numeric:tabular-nums}
-html[data-ascii] body .dg-fp-meter-top small{font-size:10.5px!important;color:#a596c4!important}
-html[data-ascii] body .dg-fp-meter-bar{display:block;font-family:var(--fl-mono)!important;font-size:12px!important;line-height:1!important;letter-spacing:0;color:#4a3c66!important}
-html[data-ascii] body .dg-fp-meter-bar[hidden]{display:none!important}
-html[data-ascii] body .dg-fp-meter-bar b{font-weight:400!important;color:#c3a0ff!important;text-shadow:0 0 6px #c3a0ff80}
-html[data-ascii] body .dg-fp-meter[data-boosts]::after{content:attr(data-boosts) ' ▲';position:absolute;top:-9px;right:-1px;padding:1px 6px;border:1px solid #c3a0ff!important;background:#1d1429!important;box-shadow:0 0 10px -3px #c3a0ff;font-family:var(--fl-mono)!important;font-size:10px;line-height:1.4;color:#fff}
-html[data-ascii] body .dg-fp-meter.is-bump{animation:dg-meter-bump .7s ease-out}
-@keyframes dg-meter-bump{0%{box-shadow:0 0 0 0 #c3a0ff00}30%{box-shadow:0 0 0 3px #c3a0ff40,0 0 22px -4px #c3a0ff}100%{box-shadow:0 0 0 0 #c3a0ff00}}
-html[data-ascii] body .dg-fp-progress .dg-fp-meter-bar{font-size:14px!important}
+@keyframes points-enter {
+  from { opacity: .65; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
 }

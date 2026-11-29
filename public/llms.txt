@@ -16,6 +16,8 @@ Digivated (https://digivated.com) publishes this site. Launch pages are written 
 - [Threads](https://digivated.com/threads): community discussions for makers
 - [Tools](https://digivated.com/tools): a curated, upvoted list of tools and sites for designers, makers and founders
 
+- [Feedback Points](https://digivated.com/feedback-points): earn points by leaving specific feedback after visiting projects. Every 10 points from the past seven days adds one boost to the Top directory rank.
+
 ## About
 
 - [About Digivated](https://digivated.com/about)

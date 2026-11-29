@@ -1,9 +1,10 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { redisClient } from './submissions.mjs';
-import { validId, storageKey } from './admin-store.mjs';
+import { validId } from './admin-store.mjs';
 import { verifiedAccount } from './project-account.mjs';
-import { DAILY_POINT_CAP, scoreReview } from '../src/lib/feedback-score.mjs';
+import { DAILY_POINT_CAP, boostVotes, scoreReview } from '../src/lib/feedback-score.mjs';
 import { DiscussionError, ensureIdentity, guardPost, postComment, readJson, resolveSubject } from './discussions.mjs';
+import { inLaunchBatch } from '../src/lib/launch-calendar.mjs';
 import { bumpStat } from './launch-score.mjs';
 
 // Visit → comment → points.
@@ -56,23 +57,41 @@ export async function recentPoints(redis, account, now = Date.now()) {
   return (Array.isArray(members) ? members : []).reduce((sum, member) => sum + (Number(String(member).split(':').pop()) || 0), 0);
 }
 
-// Adds `boost` (the owner's points from the last week) to ranking items. Failures leave items unchanged.
-export async function withProjectBoosts(redis, items, now = Date.now()) {
-  if (!items.length) return items;
+// Read the rolling point totals in one Redis round trip, reusing a maker's
+// balance when several projects on the page belong to the same account.
+const DIRECTORY_POINTS = `
+local out, balances = {}, {}
+for i = 3, #ARGV do
+  local points = 0
+  local raw = redis.call('GET', 'digivated:submission:'..ARGV[i])
+  if raw then
+    local ok, project = pcall(cjson.decode, raw)
+    local owner = ok and type(project) == 'table' and project.accountId
+    if type(owner) == 'string' and owner ~= '' then
+      if balances[owner] == nil then
+        local sum = 0
+        for _, entry in ipairs(redis.call('ZRANGEBYSCORE', 'digivated:points:ledger:'..owner, ARGV[1], ARGV[2])) do
+          sum = sum + (tonumber(string.match(entry, ':(%d+)$')) or 0)
+        end
+        balances[owner] = sum
+      end
+      points = balances[owner]
+    end
+  end
+  out[#out + 1] = points
+end
+return out`;
+
+export async function withProjectBoosts(redis, items, now = Date.now(), fresh = false) {
+  const ids = items.filter(item => !fresh || !inLaunchBatch(item, 'current', now)).map(item => item.id);
+  if (!ids.length) return items;
   try {
-    const raws = await redis(['MGET', ...items.map(item => storageKey('submission', item.id))]);
-    const owners = (Array.isArray(raws) ? raws : []).map(raw => { try { return JSON.parse(raw)?.accountId || null; } catch { return null; } });
-    const cache = new Map();
-    return await Promise.all(items.map(async (item, index) => {
-      const owner = owners[index];
-      if (!owner) return item;
-      if (!cache.has(owner)) cache.set(owner, recentPoints(redis, owner, now).catch(() => 0));
-      const boost = await cache.get(owner);
-      return boost > 0 ? { ...item, boost } : item;
-    }));
+    const rows = await redis(['EVAL', DIRECTORY_POINTS, 0, now - WEEK, now, ...ids]);
+    if (!Array.isArray(rows) || rows.length !== ids.length) return items;
+    const boosts = new Map(ids.map((id, index) => [id, boostVotes(rows[index])]));
+    return items.map(item => boosts.get(item.id) > 0 ? { ...item, directoryBoost: boosts.get(item.id) } : item);
   } catch { return items; }
 }
-
 
 export function makeFeedbackPointsHandler(deps = {}) {
   return async (req, res) => {
