@@ -88,7 +88,7 @@ export function assessCandidate(candidate,{now=Date.now()}={}){
    ? /\b(?:stocks?|shares?|markets?|bonds?|interest rates?|inflation|GDP|earnings|revenue|profit|oil|bitcoin|crypto|Fed|banks?|economy|jobs?|merger|acquisition|IPO|tariffs?)\b/i.test(headline)
    : candidate.category==='security'
     ? /\b(?:vulnerabilit\w*|exploits?|breach|ransomware|malware|phishing|cyberattacks?|security (?:flaw|patch|update)|data leak|CVE-\d{4}|hackers?|attackers?|threat actors?)\b/i.test(headline)
-    : /\b(?:AI|artificial intelligence|GPT|Gemini|Claude|OpenAI|Nvidia|Microsoft|Google|Apple|Meta|Amazon|software|apps?|devices?|chips?|browsers?|robots?|cloud|developers?|startups?|platforms?|technology|SteamOS|Siri)\b/i.test(headline)&&/\b(?:launch\w*|releas\w*|introduc\w*|updat\w*|announc\w*|add\w*|build\w*|expand\w*|bring\w*|coming|invest\w*|fund\w*|acquir\w*|develop\w*|racing|report\w*|chang\w*|blocks?|bans?|remov\w*|discontinu\w*|cuts?|adopts?|regulat\w*)\b/i.test(headline);
+    : /\b(?:AI|artificial intelligence|GPT|Gemini|Claude|OpenAI|Anthropic|DeepMind|Nvidia|Microsoft|Google|Apple|Meta|Amazon|software|apps?|devices?|chips?|browsers?|robots?|cloud|developers?|startups?|platforms?|technology|SteamOS|Siri)\b/i.test(headline)&&/\b(?:launch\w*|releas\w*|introduc\w*|updat\w*|announc\w*|add\w*|build\w*|expand\w*|bring\w*|coming|invest\w*|fund\w*|acquir\w*|develop\w*|racing|report\w*|chang\w*|blocks?|bans?|remov\w*|discontinu\w*|cuts?|adopts?|regulat\w*|study|findings|finds|shows|tribunal rules|court rules|parliament demands|acquisition|deal)\b/i.test(headline);
   if(!relevant)return reject('outside_editorial_scope');
  }
  const selected=significant||{importance:45,reason:'verified_source_update',breaking:false};

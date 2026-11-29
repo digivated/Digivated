@@ -37,6 +37,9 @@ export const NEWS_SOURCES=Object.freeze([
  {id:'netlify-changelog',name:'Netlify Changelog',feedUrl:'https://www.netlify.com/changelog/feed.xml',hosts:['www.netlify.com'],category:'ai-tech'},
  {id:'neon-blog',name:'Neon Blog',feedUrl:'https://neon.com/blog/rss.xml',hosts:['neon.com'],category:'ai-tech'},
  {id:'sentry-changelog',name:'Sentry Changelog',feedUrl:'https://sentry.io/changelog/feed.xml',hosts:['sentry.io'],category:'ai-tech'},
+ {id:'the-decoder',name:'The Decoder',feedUrl:'https://the-decoder.com/feed/',hosts:['the-decoder.com'],category:'ai-tech',sourceType:'independent-reporting'},
+ {id:'venturebeat',name:'VentureBeat',feedUrl:'https://venturebeat.com/feed',hosts:['venturebeat.com'],category:'ai-tech',sourceType:'independent-reporting'},
+ {id:'geekwire',name:'GeekWire',feedUrl:'https://www.geekwire.com/feed/',hosts:['www.geekwire.com'],category:'ai-tech',sourceType:'independent-reporting'},
  {id:'alternativeto',name:'AlternativeTo News',paused:true,feedUrl:'https://alternativeto.net/feeds/news/',hosts:['alternativeto.net'],category:'indie-building',sourceType:'independent-reporting'},
  {id:'nasdaq-markets',name:'Nasdaq',paused:true,feedUrl:'https://www.nasdaq.com/feed/rssoutbound?category=Markets',hosts:['www.nasdaq.com'],category:'markets',sourceType:'independent-reporting'},
  {id:'prnewswire-earnings',name:'PR Newswire',paused:true,feedUrl:'https://www.prnewswire.com/rss/financial-services-latest-news/earnings-list.rss',hosts:['www.prnewswire.com'],category:'markets',sourceType:'issuer-release'},
@@ -93,6 +96,9 @@ export function canonicalNewsUrl(value,source){
   if(source.id==='netlify-changelog'&&!/^\/changelog\/[a-z0-9-]+\/?$/.test(u.pathname))return '';
   if(source.id==='neon-blog'&&!/^\/blog\/[a-z0-9-]+\/?$/.test(u.pathname))return '';
   if(source.id==='sentry-changelog'&&!/^\/changelog\/[a-z0-9-]+\/?$/.test(u.pathname))return '';
+  if(source.id==='the-decoder'&&!/^\/[a-z0-9]+(?:-[a-z0-9]+)+\/$/.test(u.pathname))return '';
+  if(source.id==='venturebeat'&&!/^\/(?:technology|ai|data|security|infrastructure|programming-development)\/[a-z0-9-]+\/?$/.test(u.pathname))return '';
+  if(source.id==='geekwire'&&!/^\/20\d\d\/[a-z0-9-]+\/$/.test(u.pathname))return '';
   if(source.id==='nasdaq-markets'&&!u.pathname.startsWith('/articles/'))return '';
   u.hash='';for(const name of [...u.searchParams.keys()])if(/^(utm_|fbclid$|gclid$)/i.test(name))u.searchParams.delete(name);
   return u.href;
@@ -178,10 +184,11 @@ export function verifyArticle(candidate,html,checkedAt=new Date().toISOString())
  const norm=s=>plainText(s).toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
  const exactTitle=!!norm(candidate.headline)&&titles.some(title=>norm(title).includes(norm(candidate.headline)));
  const finalHeadlineMatched=exactTitle;
- const firstParagraph=[...scope.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi)].map(m=>plainText(m[1])).find(p=>p.length>=100&&!/cookie|newsletter|subscribe|copyright|register|advertisement|sponsored|image credits/i.test(p))||'';
+ const normalizedArticle=norm(text);
+ const firstParagraph=[...scope.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi)].map(m=>plainText(m[1])).find(p=>p.length>=100&&!/cookie|newsletter|subscribe|copyright|register|advertisement|sponsored|image credits/i.test(p)&&normalizedArticle.includes(norm(p)))||'';
  const untruncated=(candidate.feedSummary||'').replace(/\s*(?:\[\s*(?:…|\.{3})\s*\]|…|\.{3})\s*$/,'').trim();
- let sourceText=candidate.feedSummary?.length>=60&&norm(text).includes(norm(candidate.feedSummary))?candidate.feedSummary:untruncated.length>=60&&norm(text).includes(norm(untruncated))?untruncated:firstParagraph;
-let summarySupported=!!sourceText&&norm(text).includes(norm(sourceText));
+ let sourceText=candidate.feedSummary?.length>=60&&normalizedArticle.includes(norm(candidate.feedSummary))?candidate.feedSummary:untruncated.length>=60&&normalizedArticle.includes(norm(untruncated))?untruncated:firstParagraph;
+ let summarySupported=!!sourceText&&normalizedArticle.includes(norm(sourceText));
  // Some publishers give the feed a standfirst that the article page carries only in its own description metadata.
  // That is still the publisher's page for this exact article, so it can support the summary when the body does not.
  if(!summarySupported){
