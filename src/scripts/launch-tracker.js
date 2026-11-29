@@ -1,4 +1,5 @@
 import { badgePicker } from './badge-picker.js';
+import { cardIconMarkup } from '../lib/card-icons.mjs';
 // Shared, plain-language status model for a creator's project.
 // Used by Your Projects (dashboard) and the submission success screen.
 
@@ -56,9 +57,11 @@ export function trackerElement(stage) {
   const list = el('ol', { className: 'fl-tracker' });
   list.setAttribute('aria-label', 'Launch progress');
   for (const step of stage.steps) {
-    const mark = { done: '[✓]', current: '[•]', todo: '[ ]', stopped: '[×]' }[step.state];
+    // Marks are icons now: a check when done, a soft pulse for the current step.
+    const markNode = el('span', { className: 'fl-step-mark' });
+    markNode.innerHTML = step.state === 'done' ? cardIconMarkup('check') : step.state === 'stopped' ? cardIconMarkup('close') : step.state === 'current' ? '<i></i>' : '';
     const item = el('li', { className: `fl-step is-${step.state}` },
-      el('span', { className: 'fl-step-mark', textContent: mark }),
+      markNode,
       el('span', { className: 'fl-step-copy' }, el('strong', { textContent: step.label }), step.detail ? el('small', { textContent: step.detail }) : null));
     item.firstChild.setAttribute('aria-hidden', 'true');
     if (step.state === 'current') item.setAttribute('aria-current', 'step');
@@ -86,9 +89,16 @@ export function badgeSteps(item, { onVerify } = {}) {
     finally { verify.disabled = false; verify.textContent = 'Check my website'; }
   };
   const days = daysUntil(item.launch.scheduledAt);
+  const heading = el('div', { className: 'fl-next-head' }, el('span', { className: 'fl-next-icon' }), el('h4', { textContent: `Next: add your badge to ${site}` }));
+  heading.firstChild.innerHTML = cardIconMarkup('sparkle');
+  const guide = el('ol', { className: 'fl-next-steps' },
+    el('li', {}, el('b', { textContent: '1' }), el('span', {}, el('strong', { textContent: 'Copy the code' }), el('small', { textContent: 'Pick a style below.' }))),
+    el('li', {}, el('b', { textContent: '2' }), el('span', {}, el('strong', { textContent: 'Paste and publish' }), el('small', { textContent: `In the footer of ${site}.` }))),
+    el('li', {}, el('b', { textContent: '3' }), el('span', {}, el('strong', { textContent: 'Check your site' }), el('small', { textContent: 'We confirm it in seconds.' }))));
   panel.append(
-    el('h4', { textContent: `Next: add your badge to ${site}` }),
+    heading,
     el('p', { className: 'fl-next-lede', textContent: item.awaitingBadgeRestore ? 'Your listing is paused. Add the badge, publish your site, then check your website below to restore it.' : 'Add the badge and publish your site. We check automatically every 15 minutes. You can also check now below.' }),
+    guide,
     picker,
     el('div', { className: 'fl-actions' }, verify),
     status,

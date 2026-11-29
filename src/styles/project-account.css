@@ -291,3 +291,282 @@ html body.platform.light-theme .creator-picks-heading{grid-column:1/-1;padding:1
     #digivated-root body #main .login-page .fl-switch { margin-inline: -20px !important; }
   }
 }
+
+/* ============================================================================
+   Dashboard renovation (Nov 29). Light, Stripe-style cards on the site theme:
+   white surfaces, hairline borders, black accents, real icons, calm motion.
+   Markup hooks and project-account.js / launch-tracker.js behavior unchanged.
+   ========================================================================== */
+@layer clean-first {
+  /* Page header */
+  #digivated-root body #main > .fl-dash-intro h1 { font-size: clamp(28px, 3.2vw, 36px) !important; letter-spacing: -.03em !important; margin: 0 0 4px !important; }
+  #digivated-root body #main > .fl-dash-intro .lede { color: #6b6b74 !important; font-size: 15px !important; margin: 0 !important; }
+
+  #digivated-root body #main .fl-dash { --dash-line: #e6e6eb; --dash-soft: #f6f6f8; --dash-ink: #0b0b0c; --dash-muted: #6b6b74; }
+
+  /* Signed-in bar */
+  #digivated-root body #main .fl-dash .fl-dash-bar {
+    display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 12px !important;
+    margin: 0 0 18px !important; padding: 10px 12px 10px 16px !important;
+    border: 1px solid var(--dash-line) !important; border-radius: 12px !important; background: #fff !important;
+  }
+  #digivated-root body #main .fl-dash .fl-dash-bar p { margin: 0 !important; color: var(--dash-muted) !important; font-size: 13.5px !important; }
+  #digivated-root body #main .fl-dash .fl-dash-bar strong { color: var(--dash-ink) !important; font-weight: 600 !important; }
+  #digivated-root body #main .fl-dash #account-sign-out {
+    display: inline-flex !important; align-items: center !important; gap: 6px !important; min-height: 34px !important; padding: 0 12px !important;
+    border: 1px solid var(--dash-line) !important; border-radius: 8px !important; background: #fff !important;
+    color: #3a3a40 !important; font-size: 13px !important; font-weight: 600 !important; text-decoration: none !important;
+  }
+  #digivated-root body #main .fl-dash #account-sign-out:hover { background: var(--dash-soft) !important; }
+
+  /* Stat cards */
+  #digivated-root body #main .fl-dash .launch-totals:not([hidden]) {
+    display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 12px !important; margin: 0 0 14px !important;
+  }
+  #digivated-root body #main .fl-dash .launch-totals > div {
+    display: grid !important; gap: 10px !important; padding: 16px 18px !important;
+    border: 1px solid var(--dash-line) !important; border-radius: 14px !important; background: #fff !important;
+    box-shadow: 0 1px 2px rgba(15, 15, 20, .04) !important;
+  }
+  #digivated-root body #main .fl-dash .launch-totals dt { display: flex !important; align-items: center !important; gap: 8px !important; margin: 0 !important; color: var(--dash-muted) !important; font-size: 13px !important; font-weight: 500 !important; }
+  #digivated-root body #main .fl-dash .dash-stat-icon {
+    display: inline-grid !important; place-items: center !important; width: 28px !important; height: 28px !important; border-radius: 8px !important;
+    background: var(--dash-soft) !important; color: var(--dash-ink) !important;
+  }
+  #digivated-root body #main .fl-dash .launch-totals dd { margin: 0 !important; color: var(--dash-ink) !important; font-size: 28px !important; font-weight: 650 !important; letter-spacing: -.02em !important; line-height: 1 !important; font-variant-numeric: tabular-nums; }
+
+  /* Plan banner */
+  #digivated-root body #main .fl-dash .dash-note {
+    display: flex !important; align-items: center !important; flex-wrap: wrap !important; gap: 8px 10px !important; margin: 0 0 26px !important; padding: 12px 16px !important;
+    border: 1px solid var(--dash-line) !important; border-radius: 12px !important; background: #fff !important;
+    color: #3f3f46 !important; font-size: 13.5px !important; line-height: 1.5 !important;
+  }
+  #digivated-root body #main .fl-dash .dash-note-tag { padding: 3px 9px !important; border-radius: 999px !important; background: #141414 !important; color: #fff !important; font-size: 11.5px !important; font-weight: 650 !important; letter-spacing: .02em !important; }
+  #digivated-root body #main .fl-dash .dash-note a { color: var(--dash-ink) !important; font-weight: 600 !important; }
+
+  /* Section header */
+  #digivated-root body #main .fl-dash .dash-section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 12px; }
+  #digivated-root body #main .fl-dash .dash-section-head h2 { margin: 0 !important; color: var(--dash-ink) !important; font-size: 17px !important; font-weight: 650 !important; letter-spacing: -.01em !important; }
+  #digivated-root body #main .fl-dash .dash-section-action {
+    display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 12px; border-radius: 8px;
+    background: #141414 !important; color: #fff !important; font-size: 13px !important; font-weight: 600 !important; text-decoration: none !important;
+    transition: background-color .15s ease, transform .15s ease;
+  }
+  #digivated-root body #main .fl-dash .dash-section-action:hover { background: #2a2a2e !important; transform: translateY(-1px); }
+
+  /* Project cards */
+  #digivated-root body #main .fl-dash #account-submissions { display: grid !important; gap: 14px !important; margin-bottom: 26px !important; }
+  #digivated-root body #main .fl-dash .fl-project {
+    display: grid !important; gap: 18px !important; margin: 0 !important; padding: clamp(18px, 2.6vw, 24px) !important;
+    border: 1px solid var(--dash-line) !important; border-radius: 16px !important; background: #fff !important;
+    box-shadow: 0 1px 2px rgba(15, 15, 20, .04), 0 10px 30px -22px rgba(15, 15, 20, .25) !important;
+    animation: dash-rise .5s cubic-bezier(.2, .7, .2, 1) both;
+  }
+  #digivated-root body #main .fl-dash .fl-project-head { display: flex !important; align-items: flex-start !important; justify-content: space-between !important; gap: 12px !important; margin: 0 !important; }
+  #digivated-root body #main .fl-dash .fl-project-ident { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  #digivated-root body #main .fl-dash .fl-project-avatar {
+    display: grid; place-items: center; flex: none; width: 42px; height: 42px; border-radius: 11px;
+    background: #141414; color: #fff; font-size: 17px; font-weight: 700; letter-spacing: -.02em;
+  }
+  #digivated-root body #main .fl-dash .fl-project-head h3 { margin: 0 0 2px !important; color: var(--dash-ink) !important; font-size: 17px !important; font-weight: 650 !important; letter-spacing: -.015em !important; }
+  #digivated-root body #main .fl-dash .fl-project-meta { margin: 0 !important; color: var(--dash-muted) !important; font-size: 13px !important; }
+  #digivated-root body #main .fl-dash .fl-project-meta a { color: #3a3a40 !important; text-decoration: underline; text-underline-offset: 2px; text-decoration-color: #c9c9cf; }
+
+  /* Status pill with a tone dot */
+  #digivated-root body #main :is(.fl-dash, .submission-workspace) .fl-pill {
+    display: inline-flex !important; align-items: center !important; gap: 6px !important; flex: none !important;
+    padding: 4px 10px !important; border: 1px solid var(--dash-line, #e6e6eb) !important; border-radius: 999px !important;
+    background: #fff !important; color: #27272a !important; font: 600 12px/1.3 var(--fl-sans, Inter, sans-serif) !important; letter-spacing: 0 !important; text-transform: none !important;
+  }
+  #digivated-root body #main :is(.fl-dash, .submission-workspace) .fl-pill::before { content: '' !important; width: 7px; height: 7px; border-radius: 999px; background: #a1a1aa; }
+  #digivated-root body #main :is(.fl-dash, .submission-workspace) .fl-pill[data-tone="warn"] { background: #fff8eb !important; border-color: #f3dcae !important; color: #8a5a00 !important; }
+  #digivated-root body #main :is(.fl-dash, .submission-workspace) .fl-pill[data-tone="warn"]::before { background: #e59a00; animation: dash-pulse 2.4s ease-out infinite; }
+  #digivated-root body #main :is(.fl-dash, .submission-workspace) .fl-pill[data-tone="info"]::before { background: #141414; }
+  #digivated-root body #main :is(.fl-dash, .submission-workspace) .fl-pill[data-tone="ok"] { background: #effaf3 !important; border-color: #c9ecd5 !important; color: #17663a !important; }
+  #digivated-root body #main :is(.fl-dash, .submission-workspace) .fl-pill[data-tone="ok"]::before { background: #22a05a; }
+  #digivated-root body #main :is(.fl-dash, .submission-workspace) .fl-pill[data-tone="bad"]::before { background: #d4483b; }
+
+  /* Progress stepper */
+  #digivated-root body #main :is(.fl-dash, .submission-workspace) .fl-tracker {
+    display: grid !important; grid-auto-flow: column !important; grid-auto-columns: minmax(0, 1fr) !important; gap: 0 !important;
+    margin: 0 !important; padding: 0 !important; border: 0 !important; background: none !important; list-style: none !important; counter-reset: none !important;
+  }
+  #digivated-root body #main :is(.fl-dash, .submission-workspace) .fl-step {
+    position: relative !important; display: grid !important; grid-template-columns: 26px minmax(0, 1fr) !important; align-items: start !important; gap: 10px !important;
+    margin: 0 !important; padding: 0 12px 0 0 !important; border: 0 !important; background: none !important;
+  }
+  #digivated-root body #main :is(.fl-dash, .submission-workspace) .fl-step:not(:last-child)::after {
+    content: '' !important; position: absolute !important; top: 12px !important; left: 32px !important; right: 6px !important; height: 2px !important; border-radius: 2px !important;
+    background: #ececf0 !important;
+  }
+  #digivated-root body #main :is(.fl-dash, .submission-workspace) .fl-step.is-done:not(:last-child)::after { background: #141414 !important; }
+  #digivated-root body #main :is(.fl-dash, .submission-workspace) .fl-step-mark {
+    position: relative; z-index: 1; display: grid !important; place-items: center !important; width: 26px !important; height: 26px !important; border-radius: 999px !important;
+    border: 2px solid #dcdce2 !important; background: #fff !important; color: #fff !important; font-size: 0 !important;
+  }
+  #digivated-root body #main :is(.fl-dash, .submission-workspace) .fl-step-mark svg { width: 14px !important; height: 14px !important; }
+  #digivated-root body #main :is(.fl-dash, .submission-workspace) .fl-step.is-done .fl-step-mark { border-color: #141414 !important; background: #141414 !important; }
+  #digivated-root body #main :is(.fl-dash, .submission-workspace) .fl-step.is-stopped .fl-step-mark { border-color: #d4483b !important; background: #d4483b !important; }
+  #digivated-root body #main :is(.fl-dash, .submission-workspace) .fl-step.is-current .fl-step-mark { border-color: #141414 !important; }
+  #digivated-root body #main :is(.fl-dash, .submission-workspace) .fl-step.is-current .fl-step-mark i { display: block; width: 8px; height: 8px; border-radius: 999px; background: #141414; animation: dash-pulse 2.4s ease-out infinite; }
+  #digivated-root body #main :is(.fl-dash, .submission-workspace) .fl-step-copy { display: grid !important; gap: 2px !important; padding-top: 3px !important; padding-right: 6px; background: #fff; position: relative; z-index: 1; }
+  #digivated-root body #main :is(.fl-dash, .submission-workspace) .fl-step-copy strong { color: #0b0b0c !important; font-size: 13.5px !important; font-weight: 600 !important; }
+  #digivated-root body #main :is(.fl-dash, .submission-workspace) .fl-step.is-todo .fl-step-copy strong { color: #8a8a93 !important; font-weight: 500 !important; }
+  #digivated-root body #main :is(.fl-dash, .submission-workspace) .fl-step-copy small { color: #71717a !important; font-size: 12px !important; line-height: 1.4 !important; }
+  #digivated-root body #main :is(.fl-dash, .submission-workspace) .fl-step.is-current .fl-step-copy small { color: #8a5a00 !important; font-weight: 600 !important; }
+
+  /* Badge panel ("Next: add your badge") */
+  #digivated-root body #main :is(.fl-dash, .submission-workspace) .fl-next:not([hidden]) {
+    display: grid !important; gap: 16px !important; margin: 0 !important; padding: clamp(18px, 2.6vw, 24px) !important;
+    border: 1px solid var(--dash-line, #e6e6eb) !important; border-radius: 14px !important;
+    background: #fafafb !important; color: #27272a !important; box-shadow: none !important;
+  }
+  #digivated-root body #main :is(.fl-dash, .submission-workspace) .fl-next-head { display: flex; align-items: center; gap: 10px; }
+  #digivated-root body #main :is(.fl-dash, .submission-workspace) .fl-next-icon { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 9px; background: #141414; color: #fff; }
+  #digivated-root body #main :is(.fl-dash, .submission-workspace) .fl-next-icon svg { width: 16px; height: 16px; }
+  #digivated-root body #main :is(.fl-dash, .submission-workspace) .fl-next h4 { margin: 0 !important; color: #0b0b0c !important; font-size: 16px !important; font-weight: 650 !important; letter-spacing: -.01em !important; overflow-wrap: anywhere; }
+  #digivated-root body #main :is(.fl-dash, .submission-workspace) .fl-next-lede { margin: -6px 0 0 !important; color: #52525b !important; font-size: 14px !important; line-height: 1.55 !important; }
+  #digivated-root body #main :is(.fl-dash, .submission-workspace) .fl-next-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
+  #digivated-root body #main :is(.fl-dash, .submission-workspace) .fl-next-steps li {
+    display: flex; align-items: flex-start; gap: 10px; padding: 12px; border: 1px solid var(--dash-line, #e6e6eb); border-radius: 12px; background: #fff;
+  }
+  #digivated-root body #main :is(.fl-dash, .submission-workspace) .fl-next-steps b { display: grid; place-items: center; flex: none; width: 22px; height: 22px; border-radius: 999px; background: #141414; color: #fff; font-size: 12px; font-weight: 700; }
+  #digivated-root body #main :is(.fl-dash, .submission-workspace) .fl-next-steps span { display: grid; gap: 1px; min-width: 0; }
+  #digivated-root body #main :is(.fl-dash, .submission-workspace) .fl-next-steps strong { color: #0b0b0c; font-size: 13.5px; font-weight: 600; }
+  #digivated-root body #main :is(.fl-dash, .submission-workspace) .fl-next-steps small { color: #71717a; font-size: 12.5px; line-height: 1.4; overflow-wrap: anywhere; }
+  #digivated-root body #main :is(.fl-dash, .submission-workspace) .fl-next .fl-hint { margin: 0 !important; color: #71717a !important; font-size: 13px !important; }
+  #digivated-root body #main :is(.fl-dash, .submission-workspace) .fl-next .fl-actions { display: flex !important; flex-wrap: wrap; gap: 10px !important; margin: 0 !important; }
+  #digivated-root body #main :is(.fl-dash, .submission-workspace) .fl-next [data-verify-badge] { min-height: 42px !important; padding: 0 18px !important; }
+
+  /* Badge picker: segmented style switcher + preview card */
+  #digivated-root body #main :is(.fl-dash, .submission-workspace) .fl-badges {
+    display: grid !important; grid-template-columns: minmax(0, 1fr) !important; gap: 12px !important; margin: 0 !important; padding: 0 !important;
+    border: 0 !important; background: none !important; color: inherit !important;
+  }
+  #digivated-root body #main :is(.fl-dash, .submission-workspace) .fl-badge-chooser {
+    display: inline-flex !important; flex-wrap: wrap !important; justify-self: start !important; gap: 2px !important; width: auto !important; height: auto !important; min-height: 0 !important;
+    padding: 3px !important; border: 1px solid var(--dash-line, #e6e6eb) !important; border-radius: 10px !important; background: #f1f1f4 !important;
+  }
+  #digivated-root body #main :is(.fl-dash, .submission-workspace) .fl-badge-choice {
+    min-height: 32px !important; height: auto !important; width: auto !important; padding: 0 14px !important; border: 0 !important; border-radius: 8px !important;
+    background: transparent !important; color: #52525b !important; font-size: 13px !important; font-weight: 600 !important; box-shadow: none !important; writing-mode: horizontal-tb !important;
+    transition: background-color .15s, color .15s;
+  }
+  #digivated-root body #main :is(.fl-dash, .submission-workspace) .fl-badge-choice:hover { color: #0b0b0c !important; }
+  #digivated-root body #main :is(.fl-dash, .submission-workspace) .fl-badge-choice[aria-checked="true"] { background: #fff !important; color: #0b0b0c !important; box-shadow: 0 1px 2px rgba(15, 15, 20, .12) !important; }
+  #digivated-root body #main :is(.fl-dash, .submission-workspace) .fl-badge-card {
+    display: grid !important; gap: 0 !important; margin: 0 !important; padding: 0 !important; overflow: hidden !important;
+    border: 1px solid var(--dash-line, #e6e6eb) !important; border-radius: 14px !important; background: #fff !important; box-shadow: 0 1px 2px rgba(15, 15, 20, .04) !important;
+  }
+  #digivated-root body #main :is(.fl-dash, .submission-workspace) .fl-badge-stage {
+    display: grid !important; place-items: center !important; min-height: 120px !important; padding: 24px !important; margin: 0 !important; border: 0 !important; border-radius: 0 !important;
+    background-color: #fbfbfc !important; background-image: radial-gradient(#e4e4e9 1px, transparent 1px) !important; background-size: 14px 14px !important;
+  }
+  #digivated-root body #main :is(.fl-dash, .submission-workspace) .fl-badge-stage.is-light { background-color: #2a2a2e !important; background-image: radial-gradient(#3a3a40 1px, transparent 1px) !important; }
+  #digivated-root body #main :is(.fl-dash, .submission-workspace) .fl-badge-stage img { max-width: 100% !important; height: auto !important; transition: transform .25s ease; }
+  #digivated-root body #main :is(.fl-dash, .submission-workspace) .fl-badge-stage:hover img { transform: translateY(-2px); }
+  #digivated-root body #main :is(.fl-dash, .submission-workspace) .fl-badge-bar {
+    display: flex !important; align-items: center !important; justify-content: space-between !important; flex-wrap: wrap !important; gap: 10px 14px !important;
+    margin: 0 !important; padding: 14px 16px !important; border-top: 1px solid var(--dash-line, #e6e6eb) !important; background: #fff !important;
+  }
+  #digivated-root body #main :is(.fl-dash, .submission-workspace) .fl-badge-bar > div:first-child { display: grid !important; gap: 2px !important; color: #71717a !important; font-size: 12.5px !important; }
+  #digivated-root body #main :is(.fl-dash, .submission-workspace) .fl-badge-bar strong { color: #0b0b0c !important; font-size: 14px !important; font-weight: 650 !important; }
+  #digivated-root body #main :is(.fl-dash, .submission-workspace) .fl-badge-tag { margin-right: 6px; padding: 2px 7px; border-radius: 999px; background: #141414; color: #fff !important; font-size: 10.5px; font-style: normal; font-weight: 650; letter-spacing: .02em; }
+  #digivated-root body #main :is(.fl-dash, .submission-workspace) .fl-badge-actions { display: flex !important; flex-wrap: wrap !important; gap: 8px !important; }
+  #digivated-root body #main :is(.fl-dash, .submission-workspace) :is(.fl-badge-copy, .fl-badge-prompt) {
+    min-height: 36px !important; padding: 0 14px !important; border-radius: 8px !important; font-size: 13px !important; font-weight: 600 !important;
+    border: 1px solid #dcdce2 !important; background: #fff !important; color: #0b0b0c !important; box-shadow: none !important;
+  }
+  #digivated-root body #main :is(.fl-dash, .submission-workspace) .fl-badge-copy { border-color: #141414 !important; background: #141414 !important; color: #fff !important; }
+  #digivated-root body #main :is(.fl-dash, .submission-workspace) :is(.fl-badge-copy, .fl-badge-prompt).is-copied { border-color: #22a05a !important; background: #effaf3 !important; color: #17663a !important; }
+  #digivated-root body #main :is(.fl-dash, .submission-workspace) .fl-badge-more { margin: 0 !important; border-top: 1px solid var(--dash-line, #e6e6eb) !important; background: #fff !important; }
+  #digivated-root body #main :is(.fl-dash, .submission-workspace) .fl-badge-more > summary { padding: 12px 16px !important; color: #3a3a40 !important; font-size: 13px !important; font-weight: 600 !important; cursor: pointer; }
+  #digivated-root body #main :is(.fl-dash, .submission-workspace) .fl-badge-code {
+    margin: 0 16px 16px !important; padding: 12px 14px !important; border-radius: 10px !important; background: #141414 !important; color: #e4e4e7 !important;
+    font: 12px/1.6 var(--fl-mono, ui-monospace, monospace) !important; white-space: pre-wrap !important; overflow-wrap: anywhere !important;
+  }
+  #digivated-root body #main :is(.fl-dash, .submission-workspace) .fl-badge-hint { margin: 0 !important; color: #71717a !important; font-size: 13px !important; }
+
+  /* Help disclosure */
+  #digivated-root body #main :is(.fl-dash, .submission-workspace) .fl-help { margin: 0 !important; border: 1px solid var(--dash-line, #e6e6eb) !important; border-radius: 12px !important; background: #fff !important; }
+  #digivated-root body #main :is(.fl-dash, .submission-workspace) .fl-help > summary { padding: 12px 14px !important; color: #3a3a40 !important; font-size: 13.5px !important; font-weight: 600 !important; cursor: pointer; }
+  #digivated-root body #main :is(.fl-dash, .submission-workspace) .fl-help ul { margin: 0 !important; padding: 0 16px 14px 34px !important; color: #52525b !important; font-size: 13.5px !important; line-height: 1.6 !important; display: grid; gap: 6px; }
+
+  /* Scheduled / review message */
+  #digivated-root body #main .fl-dash .fl-next-copy {
+    position: relative; margin: 0 !important; padding: 14px 16px 14px 46px !important;
+    border: 1px solid var(--dash-line) !important; border-radius: 12px !important; background: var(--dash-soft) !important;
+    color: #3f3f46 !important; font-size: 14px !important; line-height: 1.6 !important;
+  }
+  #digivated-root body #main .fl-dash .fl-next-copy::before {
+    content: ''; position: absolute; left: 16px; top: 16px; width: 18px; height: 18px; border-radius: 999px; background: #141414;
+    -webkit-mask: radial-gradient(circle at 50% 50%, #000 3.5px, transparent 4px), linear-gradient(#000, #000); -webkit-mask-composite: xor; mask-composite: exclude;
+  }
+
+  /* "Your badge" disclosure */
+  #digivated-root body #main .fl-dash .fl-badge-later { margin: 0 !important; border: 1px solid var(--dash-line) !important; border-radius: 12px !important; background: #fff !important; }
+  #digivated-root body #main .fl-dash .fl-badge-later > summary { display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 10px; padding: 12px 14px !important; cursor: pointer; }
+  #digivated-root body #main .fl-dash .fl-badge-later > summary span { color: #0b0b0c !important; font-size: 14px !important; font-weight: 600 !important; }
+  #digivated-root body #main .fl-dash .fl-badge-later > summary small { color: #71717a !important; font-size: 12.5px !important; }
+  #digivated-root body #main .fl-dash .fl-badge-later-body { display: grid; gap: 12px; padding: 0 14px 14px; }
+
+  /* Project actions */
+  #digivated-root body #main .fl-dash .fl-project > .fl-actions { display: flex !important; flex-wrap: wrap !important; gap: 10px !important; margin: 0 !important; }
+  #digivated-root body #main :is(.fl-dash, .submission-workspace) .fl-project .button.primary,
+  #digivated-root body #main :is(.fl-dash, .submission-workspace) .fl-next .button.primary {
+    display: inline-flex !important; align-items: center !important; justify-content: center !important; min-height: 40px !important; padding: 0 16px !important;
+    border: 0 !important; border-radius: 9px !important; background: #141414 !important; color: #fff !important; font-size: 13.5px !important; font-weight: 600 !important;
+    transition: background-color .15s, transform .15s !important;
+  }
+  #digivated-root body #main :is(.fl-dash, .submission-workspace) .fl-project .button.primary:hover,
+  #digivated-root body #main :is(.fl-dash, .submission-workspace) .fl-next .button.primary:hover:not(:disabled) { background: #2a2a2e !important; transform: translateY(-1px); }
+
+  /* Shortcut cards */
+  #digivated-root body #main .fl-dash .dash-link-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  #digivated-root body #main .fl-dash .dash-link-card {
+    display: flex !important; align-items: center !important; gap: 12px !important; margin: 0 !important; padding: 14px 16px !important; width: auto !important; max-width: none !important;
+    border: 1px solid var(--dash-line) !important; border-radius: 14px !important; background: #fff !important; text-decoration: none !important;
+    transition: border-color .2s, transform .2s, box-shadow .2s !important;
+  }
+  #digivated-root body #main .fl-dash .dash-link-card:hover { border-color: #c9c9cf !important; transform: translateY(-1px); box-shadow: 0 10px 24px -18px rgba(15, 15, 20, .4) !important; }
+  #digivated-root body #main .fl-dash .dash-link-icon { display: grid !important; place-items: center !important; flex: none !important; width: 36px !important; height: 36px !important; border-radius: 10px !important; background: var(--dash-soft) !important; color: var(--dash-ink) !important; }
+  #digivated-root body #main .fl-dash .dash-link-card strong { display: block; color: var(--dash-ink) !important; font-size: 14px !important; font-weight: 650 !important; }
+  #digivated-root body #main .fl-dash .dash-link-card small { color: var(--dash-muted) !important; font-size: 12.5px !important; }
+
+  /* Fixes: one badge style at a time, visible initials, no struck-through steps, buttons side by side. */
+  #digivated-root body #main :is(.fl-dash, .submission-workspace) .fl-badge-card[hidden] { display: none !important; }
+  #digivated-root body #main .fl-dash .fl-project-avatar { display: grid !important; place-items: center !important; flex: none !important; width: 42px !important; height: 42px !important; border-radius: 11px !important; background: #141414 !important; color: #fff !important; font-size: 17px !important; font-weight: 700 !important; }
+  #digivated-root body #main :is(.fl-dash, .submission-workspace) .fl-step :is(strong, small, .fl-step-copy) { text-decoration: none !important; opacity: 1 !important; }
+  #digivated-root body #main :is(.fl-dash, .submission-workspace) .fl-badge-actions { flex-direction: row !important; align-items: center !important; }
+  #digivated-root body #main :is(.fl-dash, .submission-workspace) .fl-badge-actions > * { width: auto !important; flex: none !important; }
+  #digivated-root body #main :is(.fl-dash, .submission-workspace) .fl-badge-tag { display: inline-block !important; margin: 0 0 4px !important; padding: 2px 8px !important; border-radius: 999px !important; background: #141414 !important; color: #fff !important; font-size: 10.5px !important; font-style: normal !important; font-weight: 650 !important; justify-self: start; }
+  #digivated-root body #main :is(.fl-dash, .submission-workspace) .fl-step.is-done .fl-step-mark svg { color: #fff !important; stroke: #fff; }
+
+  /* Stepper: circle on top, label underneath, line joining the circles. */
+  @media (min-width: 641px) {
+    #digivated-root body #main :is(.fl-dash, .submission-workspace) .fl-step { grid-template-columns: minmax(0, 1fr) !important; gap: 8px !important; padding: 0 10px 0 0 !important; }
+    #digivated-root body #main :is(.fl-dash, .submission-workspace) .fl-step-copy { padding: 0 !important; background: none !important; }
+    #digivated-root body #main :is(.fl-dash, .submission-workspace) .fl-step:not(:last-child)::after { top: 12px !important; left: 34px !important; right: 8px !important; }
+  }
+
+  @keyframes dash-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  @keyframes dash-pulse { 0% { box-shadow: 0 0 0 0 rgba(20, 20, 20, .28); } 70%, 100% { box-shadow: 0 0 0 6px transparent; } }
+  @media (prefers-reduced-motion: reduce) {
+    #digivated-root body #main :is(.fl-dash, .submission-workspace) :is(.fl-project, .fl-pill::before, .fl-step-mark i) { animation: none !important; }
+  }
+
+  /* Phones */
+  @media (max-width: 640px) {
+    #digivated-root body #main .fl-dash .launch-totals:not([hidden]) { gap: 8px !important; }
+    #digivated-root body #main .fl-dash .launch-totals > div { padding: 12px !important; gap: 8px !important; }
+    #digivated-root body #main .fl-dash .launch-totals dt { font-size: 12px !important; }
+    #digivated-root body #main .fl-dash .dash-stat-icon { display: none !important; }
+    #digivated-root body #main .fl-dash .launch-totals dd { font-size: 22px !important; }
+    #digivated-root body #main :is(.fl-dash, .submission-workspace) .fl-tracker { grid-auto-flow: row !important; grid-auto-columns: auto !important; grid-template-columns: minmax(0, 1fr) !important; gap: 14px !important; }
+    #digivated-root body #main :is(.fl-dash, .submission-workspace) .fl-step:not(:last-child)::after { top: 28px !important; bottom: -12px !important; left: 12px !important; right: auto !important; width: 2px !important; height: auto !important; }
+    #digivated-root body #main :is(.fl-dash, .submission-workspace) .fl-next-steps { grid-template-columns: minmax(0, 1fr); }
+    #digivated-root body #main .fl-dash .dash-link-grid { grid-template-columns: minmax(0, 1fr); }
+    #digivated-root body #main .fl-dash .fl-project-head { flex-wrap: wrap !important; }
+    #digivated-root body #main .fl-dash .fl-dash-bar { flex-wrap: wrap !important; }
+  }
+}

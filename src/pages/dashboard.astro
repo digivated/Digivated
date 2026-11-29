@@ -24,14 +24,17 @@ import SettingsMasthead from '../components/SettingsMasthead.astro';
       <section id="account-panel-projects" role="tabpanel" aria-labelledby="account-tab-projects" class="fl-tabpanel">
         <h2 id="account-submissions-title" class="sr-only">My submissions</h2>
         <dl class="launch-totals" id="launch-totals" hidden>
-          <div><dt>Projects</dt><dd data-count="total"></dd></div>
-          <div><dt>Scheduled</dt><dd data-count="scheduled"></dd></div>
-          <div><dt>Live</dt><dd data-count="live"></dd></div>
+          <div><dt><span class="dash-stat-icon" aria-hidden="true"><UiIcon name="layers" size={16}/></span>Projects</dt><dd data-count="total"></dd></div>
+          <div><dt><span class="dash-stat-icon" aria-hidden="true"><UiIcon name="calendar" size={16}/></span>Scheduled</dt><dd data-count="scheduled"></dd></div>
+          <div><dt><span class="dash-stat-icon" aria-hidden="true"><UiIcon name="flame" size={16}/></span>Live</dt><dd data-count="live"></dd></div>
         </dl>
         <p class="dash-note" id="account-plan-note"><span class="dash-note-tag" data-plan-tag>Plan</span><span data-plan-copy>Checking your plan…</span></p>
+        <div class="dash-section-head"><h2>Your projects</h2><a class="dash-section-action" href="/new-launch"><UiIcon name="plus" size={15}/>New launch</a></div>
         <div id="account-submissions" aria-live="polite"><p class="fl-status dash-loading">Loading your projects…</p></div>
+        <div class="dash-link-grid">
         <a class="dash-link-card" href="/badges"><span class="dash-link-icon"><UiIcon name="chart" size={18}/></span><span><strong>Embed badges</strong><small>Show your launch on your own site.</small></span></a>
         <a class="dash-link-card" href="/feedback-points"><span class="dash-link-icon"><UiIcon name="sparkle" size={18}/></span><span><strong>Feedback Points</strong><small data-dashboard-reputation>See your points and directory boost.</small></span></a>
+        </div>
       </section>
       <section id="account-panel-analytics" role="tabpanel" aria-labelledby="account-tab-analytics" class="fl-tabpanel" hidden>
         <header class="maker-section-heading"><h2>How your launches are doing</h2>
