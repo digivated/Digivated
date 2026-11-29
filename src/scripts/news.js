@@ -42,7 +42,9 @@ if(root){
  }
  function featureContents(story){
   const frag=document.createDocumentFragment();
-  const head=element('div',null,'news-feature-top');head.append(element('span','Top story','news-feature-label'),element('span',categories[story.category],'news-story-category'));labels(story,head);
+  const head=element('div',null,'news-feature-top');
+  const label=element('span','Top story','news-feature-label');label.insertAdjacentHTML('afterbegin',cardIconMarkup('flame'));
+  head.append(label,element('span',categories[story.category],'news-story-category'));labels(story,head);
   frag.append(head,headline(story,'h3'));
   if(typeof story.summary==='string'&&story.summary.trim())frag.append(element('p',story.summary,'news-summary'));
   const why=whyLine(story);if(why)frag.append(why);
