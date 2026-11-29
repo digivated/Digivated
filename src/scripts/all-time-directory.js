@@ -131,6 +131,12 @@ if (root) {
       meta.append(info);
     }
     if (p.creator) meta.append(el('span', 'By ' + p.creator));
+    if (p.reputation) {
+      const status = el('a', `${p.reputation.emblem} ${p.reputation.status}`, 'dg-dir-boost');
+      status.href = '/feedback-points#reputation-statuses';
+      if (p.reputation.label) status.title = p.reputation.label;
+      meta.append(status);
+    }
     main.append(meta);
     li.append(rankBox, art, main, actions(p));
     return li;

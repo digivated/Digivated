@@ -166,3 +166,10 @@ if(link&&!(location.pathname.replace(/\/$/,'')==='/dashboard'&&location.hash.inc
 }
 
 document.addEventListener('digivated:points-awarded',event=>{const points=document.getElementById('header-menu-points');if(points&&Number.isFinite(event.detail?.total)){points.textContent=String(event.detail.total);points.hidden=false;}});
+
+document.addEventListener('digivated:points', event => {
+  const card = document.querySelector('[data-dashboard-reputation]');
+  const data = event.detail;
+  if (!card || !data?.reputation) return;
+  card.textContent = `${data.reputation.emblem} ${data.reputation.status} · ${new Intl.NumberFormat().format(data.total)} FP`;
+});

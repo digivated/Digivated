@@ -52,7 +52,7 @@ export async function listComments(redis,type,id) {
 export async function listPendingComments(redis,offset=0) {
   const ids=await redis(['ZREVRANGE','digivated:card:comments:all',offset,offset+49]);
   const raws=ids.length ? await redis(['MGET',...ids.map(commentKey)]) : [];
-  return {items:raws.filter(Boolean).map(raw=>JSON.parse(raw)).map(({id,type,itemId,name,body,date,status,purpose,quoteConsent})=>({id,type,itemId,name,body,date,status,...(purpose==='packet-feedback'?{purpose,quoteConsent:quoteConsent===true}:purpose==='project-feedback'?{purpose}:{})})),next:ids.length===50?offset+50:null};
+  return {items:raws.filter(Boolean).map(raw=>JSON.parse(raw)).map(({id,type,itemId,name,body,date,status,purpose,quoteConsent,visitReview,maker})=>({id,type,itemId,name,body,date,status,...(visitReview && !maker ? { visitReview: true } : {}),...(purpose==='packet-feedback'?{purpose,quoteConsent:quoteConsent===true}:purpose==='project-feedback'?{purpose}:{})})),next:ids.length===50?offset+50:null};
 }
 export async function moderateComment(redis,id,status) {
   if(!validId(id)||!['approved','rejected'].includes(status))return 0;

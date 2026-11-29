@@ -45,7 +45,7 @@ function form(viewerNeedsName) {
   const label = el('label', null, 'dg-review-field'); label.append(el('span', 'What stood out, and what would you improve?'));
   const area = el('textarea'); area.rows = 3; area.maxLength = COMMENT_MAX; area.placeholder = 'The onboarding is fast. I wasn’t sure what the pricing includes…';
   label.append(area); f.append(label);
-  const note = el('p', `Posted to ${visit.name}’s discussion. Specific comments after a real visit earn points that lift your own launch.`, 'dg-review-note');
+  const note = el('p', `Posted to ${visit.name}’s discussion. Specific comments after a project visit can earn Feedback Points.`, 'dg-review-note');
   const actions = el('div', null, 'dg-review-actions');
   const later = el('button', 'Not now', 'dg-btn'); later.type = 'button'; later.addEventListener('click', hide);
   const send = el('button', 'Post comment', 'dg-btn dg-btn-primary'); send.type = 'submit'; send.disabled = true;
@@ -73,8 +73,12 @@ function done(data) {
   if (data.points > 0) {
     const award = el('p', null, 'dg-award'); award.append(el('strong', `+${data.points}`), el('span', 'points'));
     const sparks = el('span', null, 'dg-sparks'); sparks.setAttribute('aria-hidden', 'true');
+    sparks.hidden = reduced.matches;
     for (let i = 0; i < 12; i++) { const s = el('span', ['+', '*', '·'][i % 3]); s.style.setProperty('--a', `${30 * i}deg`); s.style.setProperty('--d', `${44 + (i % 3) * 16}px`); sparks.append(s); }
     award.append(sparks); box.append(award);
+    if (data.upgrade) {
+      box.append(el('p', `${data.upgrade.emblem} You reached ${data.upgrade.status}.`, 'dg-award-copy'));
+    }
     document.dispatchEvent(new CustomEvent('digivated:points-awarded', { detail: { points: data.points, total: data.total } }));
   }
   box.append(el('p', 'Comment posted. The maker has been notified.', 'dg-award-copy'));

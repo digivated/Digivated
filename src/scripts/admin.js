@@ -1,3 +1,4 @@
+import { REPUTATION_AWARDS } from '../lib/reputation.mjs';
 import { freeLaunchDateInput, freeLaunchDay, freeLaunchTime } from '../lib/launch-calendar.mjs';
 import { projectCategories, resourceCategories, normalizeResourceCategory } from '../data/community.mjs';
 const $ = id => document.getElementById(id);
@@ -133,6 +134,7 @@ function renderList() {
       const actions=element('div',undefined,'actions');
       const choices=record.status==='pending'?[['approved',packetFeedback?'Approve public quote':'Approve'],['rejected','Reject']]:record.status==='approved'&&record.purpose==='project-feedback'?[['rejected','Hide feedback']]:[];
       for(const [value,label] of choices){if(value==='approved'&&packetFeedback&&!record.quoteConsent)continue;const button=element('button',label,'button');button.type='button';button.addEventListener('click',async()=>{button.disabled=true;try{await api('',{action:'moderate-comment',id:record.id,status:value});message(value==='approved'?'Comment published.':label==='Hide feedback'?'Feedback hidden.':'Comment rejected.');await load();}catch(error){button.disabled=false;message(errorText(error));}});actions.append(button);}
+      if (state.reputation && record.visitReview && record.status === 'approved') copy.append(verificationForm(record));
       row.append(copy,actions);list.append(row);continue;
     }
     const mark=element('span',(record.name||record.title||'?').slice(0,2).toUpperCase(),'owner-row-mark');mark.setAttribute('aria-hidden','true');row.append(mark);
@@ -167,6 +169,7 @@ async function load(more = false, quiet = false) {
     if (request !== state.request) return;
     state.items = more ? [...new Map([...state.items,...data.items].map(item=>[item.id,item])).values()] : data.items;
     state.next = data.next;
+    state.reputation = kind === 'comments' && data.reputation === true;
     state.accountTotal = kind === 'accounts' ? data.total : null;
     if (!more) state.extraPage = false;
     else state.extraPage = true;
@@ -181,6 +184,51 @@ async function load(more = false, quiet = false) {
       $('owner-refresh').disabled = false;
     }
   }
+}
+function verificationForm(record) {
+  const details = element('details');
+  const form = element('form');
+  const category = element('select');
+  const categoryLabel = element('label', 'Contribution type ');
+  for (const [key, award] of Object.entries(REPUTATION_AWARDS)) {
+    if (key === 'meaningful') continue;
+    const option = element('option', `${award.label} (+${award.points} FP)`);
+    option.value = key;
+    category.append(option);
+  }
+  categoryLabel.append(category);
+  const proofLabel = element('label', 'Private verification evidence ');
+  const proof = element('textarea');
+  proof.required = true;
+  proof.minLength = 15;
+  proof.maxLength = 500;
+  proofLabel.append(proof);
+  const helpfulLabel = element('label', 'Maker confirmed the design suggestion was helpful ');
+  const helpful = element('input');
+  helpful.type = 'checkbox';
+  helpfulLabel.append(helpful);
+  helpfulLabel.hidden = true;
+  category.addEventListener('change', () => { helpfulLabel.hidden = category.value !== 'design'; });
+  const submit = element('button', 'Verify and award points', 'button');
+  form.append(categoryLabel, proofLabel, helpfulLabel, submit);
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    submit.disabled = true;
+    try {
+      const result = await api('', { action: 'verify-contribution', commentId: record.id, reason: category.value,
+        evidence: proof.value, helpfulDesign: helpful.checked });
+      details.open = false;
+      form.reset();
+      helpfulLabel.hidden = true;
+      message(`Verified contribution. Awarded ${result.awarded} FP.`);
+    } catch (error) {
+      message(errorText(error));
+    } finally {
+      submit.disabled = false;
+    }
+  });
+  details.append(element('summary', 'Verify contribution'), form);
+  return details;
 }
 function signedIn(csrf) { state.csrf = csrf; $('owner-password').value = ''; $('owner-login').hidden = true; $('owner-dashboard').hidden = false; $('owner-logout').hidden = false; message('');panel('overview');return refreshOverview(); }
 const form = $('owner-login-form'); form.querySelector('button').disabled = false;

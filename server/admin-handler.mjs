@@ -1,3 +1,4 @@
+import { verifyContribution } from './reputation-verification.mjs';
 import { moderateThread, listThreadsForAdmin } from './threads.mjs';
 import {listNewsRecords,getNewsRecord,saveNewsRecord,newsStatus,setNewsPaused} from './news-store.mjs';
 import {adminOverview} from './admin-overview.mjs';
@@ -68,6 +69,7 @@ export function makeAdminHandler(deps = {}) {
         }
         if (body.action === 'check-project-badge') return send(200, await checkOwnerProjectBadge(redis, body.id, deps.readSite));
         if (body.action === 'check-badges') return send(200, await checkPendingBadges(redis, { silent: true, ...(deps.readSite ? { readSite: deps.readSite } : {}) }));
+        if (body.action === 'verify-contribution' && env.DIGIVATED_REPUTATION === '1') return send(200, await verifyContribution(redis, body));
         if (body.action === 'moderate-comment') {
           const result=await moderateComment(redis,body.id,body.status);
           if(result===-3)throw new AdminError(400,'This feedback is private. The author did not give permission for a public quote.');
@@ -118,7 +120,7 @@ export function makeAdminHandler(deps = {}) {
       if (action === 'comments') {
         const offset=Number(url.searchParams.get('offset')||0);
         if(!Number.isInteger(offset)||offset<0||offset>100000)throw new AdminError(400,'Invalid page.');
-        return send(200,await listPendingComments(redis,offset));
+        return send(200,{...await listPendingComments(redis,offset), ...(env.DIGIVATED_REPUTATION === '1' ? { reputation: true } : {})});
       }
       if (action === 'accounts') return send(200, await listAccounts(env, Number(url.searchParams.get('page') || 1), deps.accountClient));
       if(action==='carousels'){

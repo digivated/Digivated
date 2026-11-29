@@ -1,3 +1,5 @@
+import { reputationDiscoveryScore } from './reputation.mjs';
+
 // All-time directory: filtering, ordering and section dividers. Pure functions,
 // shared by the /discover page script and its tests.
 export const DIRECTORY_SORTS = [
@@ -12,7 +14,7 @@ export const sortKeys = DIRECTORY_SORTS.map(([key]) => key);
 
 const upvotes = p => Number(p?.votes?.all) || 0;
 export const directoryBoost = p => p?.fresh ? 0 : Math.max(0, Number(p?.directoryBoost) || 0);
-const directoryRank = p => upvotes(p) + directoryBoost(p);
+const directoryRank = p => reputationDiscoveryScore(upvotes(p), p?.fresh ? 0 : p?.reputationBoost) + directoryBoost(p);
 const comments = p => Number(p?.comments) || 0;
 const when = p => { const t = Date.parse(p?.publishedAt || p?.date || ''); return Number.isFinite(t) ? t : 0; };
 const byName = (a, b) => String(a.name).localeCompare(String(b.name), 'en', { sensitivity: 'base' });

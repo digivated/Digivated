@@ -138,12 +138,18 @@ test('verified account keeps notifications, menu, welcome, and sign-out usable a
   await expect(points.locator('[data-points-total]')).toHaveText('12');
   await expect(points.locator('[data-points-signin]')).toBeHidden();
   await expect(points.locator('[data-points-recent]')).toHaveText('4');
-  await expect(points.locator('[data-points-boost]')).toHaveText('+0');
   await expect(points.getByRole('link', { name: 'Find projects to review' })).toHaveAttribute('href', '/discover?sort=needs');
-  await points.getByRole('button', { name: 'Show example boost' }).click();
-  await expect(points.locator('[data-points-demo-list] li').first()).toContainText('Project B');
-  await points.getByRole('button', { name: 'Reset example' }).click();
-  await expect(points.locator('[data-points-demo-list] li').first()).toContainText('Project A');
+  if (process.env.DIGIVATED_REPUTATION === '1') {
+    await expect(points.locator('[data-points-boost]')).toHaveText('○ Newcomer');
+    await expect(points.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '12');
+    await expect(points.getByRole('heading', { name: 'Achievements' })).toBeVisible();
+  } else {
+    await expect(points.locator('[data-points-boost]')).toHaveText('+0');
+    await points.getByRole('button', { name: 'Show example boost' }).click();
+    await expect(points.locator('[data-points-demo-list] li').first()).toContainText('Project B');
+    await points.getByRole('button', { name: 'Reset example' }).click();
+    await expect(points.locator('[data-points-demo-list] li').first()).toContainText('Project A');
+  }
   await page.goto('http://127.0.0.1:4321/dashboard');
   await expect(page.getByRole('button', { name: 'Retry loading projects' })).toBeVisible();
   submissionsAvailable = true;
