@@ -167,7 +167,7 @@ for (const width of [320, 1440]) {
     await page.goto(base + '/start');
     const sharedFooter = page.getByRole('contentinfo');
     await expect(sharedFooter.locator('[data-scene-toggle]')).toHaveCount(0);
-    await expect(sharedFooter.getByRole('link', { name: 'All launches', exact: true })).toHaveAttribute('href', '/');
+    await expect(sharedFooter.getByRole('link', { name: 'Directory', exact: true })).toHaveAttribute('href', '/discover');
     await expect(sharedFooter.getByRole('link', { name: 'Submit a product' })).toHaveAttribute('href', '/new-launch');
     await expect(sharedFooter.getByRole('link', { name: 'About', exact: true })).toHaveAttribute('href', '/about');
   });

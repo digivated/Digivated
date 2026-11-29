@@ -89,7 +89,7 @@ for (const width of [320, 768, 1440]) {
     expect(layout).toMatchObject({ sideBySide: width === 1440, stacked: width !== 1440, controlsFit: true, creditsBelow: true, groupsAligned: true, wordmarkFits: true, footerVisible: true });
     expect(layout.height, JSON.stringify(layout.dimensions)).toBeLessThan(width === 320 ? 820 : 740);
     await expect(footer.getByRole('navigation', { name: 'Footer', exact: true }).getByRole('link')).toHaveText([
-      'All launches', 'Categories', 'Pricing', 'Submit a product', 'Embed badges', 'Email settings', 'About', 'Privacy', 'Terms',
+      'Directory', 'Categories', 'Pricing', 'Submit a product', 'Embed badges', 'Email settings', 'About', 'Privacy', 'Terms',
     ]);
     await expect(footer).toHaveCSS('background-color', 'rgb(23, 24, 28)');
     await expect(footer.getByRole('link', { name: 'Report a bug' })).toBeVisible();
