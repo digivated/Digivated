@@ -649,3 +649,82 @@ html body.platform.light-theme .creator-picks-heading{grid-column:1/-1;padding:1
 @layer clean-first {
   #digivated-root body #main :is(.fl-dash, .creator-public--v2, .submission-workspace) [hidden] { display: none !important; }
 }
+
+/* Maker / Browser: the one-time choice, the profile switch, and the Browser note. */
+@layer clean-first {
+  #digivated-root body #main .fl-dash .dash-role-choice:not([hidden]) {
+    display: grid !important; gap: 18px !important; margin: 0 0 22px !important; padding: clamp(20px, 3vw, 28px) !important;
+    border: 1px solid var(--dash-line, #e6e6eb) !important; border-radius: 16px !important; background: #fff !important;
+    box-shadow: 0 14px 36px -28px rgba(15, 15, 20, .45) !important; animation: dash-role-in .45s cubic-bezier(.2, .7, .2, 1) both;
+  }
+  #digivated-root body #main .fl-dash .dash-role-choice-copy { display: grid !important; gap: 6px !important; }
+  #digivated-root body #main .fl-dash .dash-role-kicker { margin: 0 !important; color: #71717a !important; font-size: 12px !important; font-weight: 650 !important; letter-spacing: .06em !important; text-transform: uppercase !important; }
+  #digivated-root body #main .fl-dash .dash-role-choice h2 { margin: 0 !important; color: #0b0b0c !important; font-size: clamp(19px, 2.4vw, 22px) !important; font-weight: 700 !important; letter-spacing: -.02em !important; }
+  #digivated-root body #main .fl-dash .dash-role-choice-copy > p:last-child { margin: 0 !important; color: #52525b !important; font-size: 14px !important; line-height: 1.5 !important; }
+  #digivated-root body #main .fl-dash .dash-role-options { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 12px !important; }
+  #digivated-root body #main .fl-dash .dash-role-option {
+    display: flex !important; align-items: center !important; gap: 14px !important; width: 100% !important; min-height: 0 !important; margin: 0 !important; padding: 16px !important;
+    border: 1px solid #dcdce2 !important; border-radius: 14px !important; background: #fff !important; color: #0b0b0c !important; text-align: left !important; cursor: pointer !important;
+    transition: border-color .18s, box-shadow .18s, transform .18s !important;
+  }
+  #digivated-root body #main .fl-dash .dash-role-option:hover,
+  #digivated-root body #main .fl-dash .dash-role-option:focus-visible { border-color: #141414 !important; box-shadow: 0 10px 24px -18px rgba(15, 15, 20, .5) !important; transform: translateY(-1px) !important; outline: none !important; }
+  #digivated-root body #main .fl-dash .dash-role-option.is-picked { border-color: #141414 !important; background: #fafafb !important; }
+  #digivated-root body #main .fl-dash .dash-role-option:disabled { cursor: progress !important; }
+  #digivated-root body #main .fl-dash .dash-role-option:disabled:not(.is-picked) { opacity: .55 !important; }
+  #digivated-root body #main .fl-dash .dash-role-icon { display: grid !important; flex: none !important; place-items: center !important; width: 40px !important; height: 40px !important; border-radius: 11px !important; background: #141414 !important; color: #fff !important; }
+  #digivated-root body #main .fl-dash .dash-role-option[data-role-choice="browser"] .dash-role-icon { border: 1px solid #dcdce2 !important; background: #f4f4f6 !important; color: #0b0b0c !important; }
+  #digivated-root body #main .fl-dash .dash-role-copy { display: grid !important; flex: 1 !important; gap: 3px !important; min-width: 0 !important; }
+  #digivated-root body #main .fl-dash .dash-role-copy strong { color: #0b0b0c !important; font-size: 15px !important; font-weight: 650 !important; }
+  #digivated-root body #main .fl-dash .dash-role-copy small { color: #6b6b74 !important; font-size: 13px !important; line-height: 1.45 !important; }
+  #digivated-root body #main .fl-dash .dash-role-arrow { display: grid !important; flex: none !important; color: #a1a1aa !important; transition: transform .18s, color .18s !important; }
+  #digivated-root body #main .fl-dash .dash-role-option:hover .dash-role-arrow { color: #0b0b0c !important; transform: translateX(2px) !important; }
+  #digivated-root body #main .fl-dash .dash-role-status { margin: 0 !important; color: #52525b !important; font-size: 13px !important; }
+  #digivated-root body #main .fl-dash .dash-role-status:empty { display: none !important; }
+
+  #digivated-root body #main .fl-dash .dash-browser-note:not([hidden]) {
+    display: flex !important; align-items: center !important; flex-wrap: wrap !important; gap: 14px 16px !important; margin: 0 0 26px !important; padding: 16px 18px !important;
+    border: 1px solid var(--dash-line, #e6e6eb) !important; border-radius: 14px !important; background: #fff !important;
+  }
+  #digivated-root body #main .fl-dash .dash-browser-copy { display: grid !important; flex: 1 1 320px !important; gap: 3px !important; min-width: 0 !important; }
+  #digivated-root body #main .fl-dash .dash-browser-copy strong { color: #0b0b0c !important; font-size: 14.5px !important; font-weight: 650 !important; }
+  #digivated-root body #main .fl-dash .dash-browser-copy p { margin: 0 !important; color: #52525b !important; font-size: 13.5px !important; line-height: 1.5 !important; }
+  #digivated-root body #main .fl-dash .dash-browser-actions { display: flex !important; align-items: center !important; gap: 8px !important; flex-wrap: wrap !important; }
+  #digivated-root body #main .fl-dash .dash-browser-link {
+    display: inline-flex !important; align-items: center !important; min-height: 34px !important; padding: 0 12px !important; border: 1px solid #dcdce2 !important; border-radius: 8px !important;
+    background: #fff !important; color: #0b0b0c !important; font-size: 13px !important; font-weight: 600 !important; text-decoration: none !important; transition: border-color .15s !important;
+  }
+  #digivated-root body #main .fl-dash .dash-browser-link:hover { border-color: #a1a1aa !important; }
+
+  #digivated-root body #main .fl-dash .maker-role-switch { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px !important; }
+  #digivated-root body #main .fl-dash .maker-role-option { position: relative !important; display: block !important; margin: 0 !important; cursor: pointer !important; }
+  #digivated-root body #main .fl-dash .maker-role-option input { position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important; margin: 0 !important; opacity: 0 !important; cursor: pointer !important; }
+  #digivated-root body #main .fl-dash .maker-role-option span {
+    display: grid !important; gap: 2px !important; padding: 12px 14px 12px 40px !important; border: 1px solid #dcdce2 !important; border-radius: 12px !important; background: #fff !important;
+    transition: border-color .15s, background-color .15s, box-shadow .15s !important; position: relative !important;
+  }
+  #digivated-root body #main .fl-dash .maker-role-option span::before {
+    content: '' !important; position: absolute !important; top: 15px !important; left: 14px !important; width: 16px !important; height: 16px !important; box-sizing: border-box !important;
+    border: 1.5px solid #c4c4cc !important; border-radius: 999px !important; background: #fff !important; transition: border-color .15s, box-shadow .15s !important;
+  }
+  #digivated-root body #main .fl-dash .maker-role-option strong { color: #0b0b0c !important; font-size: 14px !important; font-weight: 650 !important; }
+  #digivated-root body #main .fl-dash .maker-role-option small { color: #71717a !important; font-size: 12.5px !important; font-weight: 400 !important; line-height: 1.4 !important; }
+  #digivated-root body #main .fl-dash .maker-role-option:hover span { border-color: #a1a1aa !important; }
+  #digivated-root body #main .fl-dash .maker-role-option input:checked + span { border-color: #141414 !important; background: #fafafb !important; }
+  #digivated-root body #main .fl-dash .maker-role-option input:checked + span::before { border-color: #141414 !important; box-shadow: inset 0 0 0 4px #141414 !important; }
+  #digivated-root body #main .fl-dash .maker-role-option input:focus-visible + span { box-shadow: 0 0 0 3px rgba(20, 20, 20, .15) !important; }
+  #digivated-root body #main .fl-dash .maker-role-status { margin: 0 !important; color: #52525b !important; font-size: 12.5px !important; }
+  #digivated-root body #main .fl-dash .maker-role-status:empty { display: none !important; }
+  #digivated-root body #main .fl-dash .maker-preview-card [data-preview-role]:not([hidden]) {
+    display: inline-flex !important; align-items: center !important; justify-self: start !important; height: 20px !important; margin: 2px 0 !important; padding: 0 8px !important; border-radius: 999px !important;
+    border: 1px solid #141414 !important; background: #141414 !important; color: #fff !important; font: 650 10.5px/1 var(--fl-sans, Inter, sans-serif) !important; letter-spacing: .04em !important; text-transform: uppercase !important;
+  }
+  #digivated-root body #main .fl-dash .maker-preview-card [data-preview-role][data-role="browser"] { border-color: #d4d4da !important; background: #fff !important; color: #3f3f46 !important; }
+
+  @keyframes dash-role-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { #digivated-root body #main .fl-dash .dash-role-choice { animation: none !important; } }
+  @media (max-width: 640px) {
+    #digivated-root body #main .fl-dash :is(.dash-role-options, .maker-role-switch) { grid-template-columns: minmax(0, 1fr) !important; }
+    #digivated-root body #main .fl-dash .dash-browser-actions { width: 100% !important; }
+  }
+}

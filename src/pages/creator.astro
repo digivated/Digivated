@@ -14,29 +14,38 @@ import '../styles/creator-identity.css';
         <div class="creator-identity-main">
           <div class="creator-heading-row">
             <div class="creator-heading-copy">
-              <h1 id="creator-title">Creator profile</h1>
+              <div class="creator-name-row"><h1 id="creator-title">Creator profile</h1><span id="creator-role" class="creator-role-pill" hidden></span></div>
               <p id="creator-headline" class="creator-headline" hidden></p>
             </div>
             <div class="creator-profile-actions"><button class="button" id="creator-follow" type="button" hidden>Follow</button><button class="button" id="creator-share" type="button"><UiIcon name="share" size={15}/>Share profile</button></div>
           </div>
           <p class="creator-meta-row"><span id="creator-location" hidden><UiIcon name="pin" size={14}/><span></span></span><span id="creator-joined" hidden><UiIcon name="calendar" size={14}/><span></span></span><span id="creator-reputation" class="creator-followers" hidden></span></p>
           <p id="creator-bio"></p>
-          <div class="creator-profile-links"><a id="creator-website" hidden target="_blank" rel="noopener noreferrer"><UiIcon name="external" size={14}/>Website</a><a id="creator-social" hidden target="_blank" rel="noopener noreferrer"><UiIcon name="share" size={14}/>Social</a><a id="creator-github" hidden target="_blank" rel="noopener noreferrer"><UiIcon name="tool" size={14}/>GitHub</a><a id="creator-linkedin" hidden target="_blank" rel="noopener noreferrer"><UiIcon name="user" size={14}/>LinkedIn</a></div>
+          <div class="creator-profile-links"><a id="creator-website" hidden target="_blank" rel="noopener noreferrer"><UiIcon name="external" size={14}/>Website</a><a id="creator-social" hidden target="_blank" rel="noopener noreferrer"><UiIcon name="share" size={14}/>Social</a><a id="creator-github" hidden target="_blank" rel="noopener noreferrer"><UiIcon name="tool" size={14}/>GitHub</a><a id="creator-linkedin" hidden target="_blank" rel="noopener noreferrer"><UiIcon name="profile" size={14}/>LinkedIn</a></div>
           <p id="creator-action-status" role="status"></p>
         </div>
       </div>
       <dl class="creator-stats">
         <div><dt>Projects</dt><dd id="creator-stat-projects">—</dd></div>
-        <div><dt>Followers</dt><dd id="creator-followers">—</dd></div>
-        <div><dt>Following</dt><dd id="creator-stat-following">—</dd></div>
+        <div><dt>Followers</dt><dd><button type="button" class="creator-stat-link" data-connections="followers" aria-label="See followers"><span id="creator-followers">—</span></button></dd></div>
+        <div><dt>Following</dt><dd><button type="button" class="creator-stat-link" data-connections="following" aria-label="See who this member follows"><span id="creator-stat-following">—</span></button></dd></div>
         <div><dt>Posts</dt><dd id="creator-stat-posts">—</dd></div>
       </dl>
     </div>
     <div class="creator-details" id="creator-details" hidden>
       <section class="creator-detail-card" id="creator-building-card" hidden><h2><UiIcon name="tool" size={15}/>Currently building</h2><p id="creator-building"></p></section>
       <section class="creator-detail-card" id="creator-skills-card" hidden><h2><UiIcon name="sparkle" size={15}/>Skills</h2><div class="creator-chips" id="creator-skills"></div></section>
-      <section class="creator-detail-card" id="creator-opento-card" hidden><h2><UiIcon name="message" size={15}/>Open to</h2><div class="creator-chips creator-chips--open" id="creator-opento"></div></section>
+      <section class="creator-detail-card" id="creator-opento-card" hidden><h2><UiIcon name="comment" size={15}/>Open to</h2><div class="creator-chips creator-chips--open" id="creator-opento"></div></section>
     </div>
+    <dialog class="creator-connections" id="creator-connections" aria-labelledby="creator-connections-title">
+      <div class="creator-connections-head">
+        <div class="creator-connections-tabs" role="tablist" aria-label="Connections"><button type="button" role="tab" data-connections-tab="followers" aria-selected="true">Followers</button><button type="button" role="tab" data-connections-tab="following" aria-selected="false">Following</button></div>
+        <h2 id="creator-connections-title" class="creator-connections-title">Followers</h2>
+        <button type="button" class="creator-connections-close" data-close-connections aria-label="Close"><UiIcon name="close" size={16}/></button>
+      </div>
+      <ul class="creator-connections-list" id="creator-connections-list"></ul>
+      <p class="creator-connections-status" id="creator-connections-status" role="status"></p>
+    </dialog>
     <nav class="creator-tabs" aria-label="Creator profile sections"><button class="active" type="button" data-profile-tab="posts" aria-pressed="true" disabled>Posts</button><button type="button" data-profile-tab="projects" aria-pressed="false" disabled>Projects</button></nav>
     <p id="creator-public-status" role="status">Loading profile…</p>
     <div id="creator-posts" class="creator-timeline"></div>

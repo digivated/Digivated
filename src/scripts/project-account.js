@@ -284,6 +284,36 @@ if(state){
   }
   profileForm?.addEventListener('input',updatePreview);
   const showProfile=async({profile,id})=>{profileSaved=!!profile?.name;profileForm.elements.name.value=profile?.name||'';profileForm.elements.bio.value=profile?.bio||'';profileForm.elements.website.value=profile?.website||'';profileForm.elements.social.value=profile?.social||'';for(const field of ['headline','location','building','github','linkedin'])profileForm.elements[field].value=profile?.[field]||'';profileForm.elements.skills.value=Array.isArray(profile?.skills)?profile.skills.join(', '):'';for(const box of profileForm.querySelectorAll('input[name=openTo]'))box.checked=Array.isArray(profile?.openTo)&&profile.openTo.includes(box.value);profileForm.elements.public.checked=!!profile?.public;updatePreview();profileLink.href='/creator?id='+encodeURIComponent(id);profileLink.hidden=!profile?.public;if(profile?.hasLogo){try{const response=await fetch('/api/creator-profile?logo='+encodeURIComponent(id),{headers:profileHeaders,cache:'no-store',signal:AbortSignal.timeout(8000)});if(response.ok){setLogo(URL.createObjectURL(await response.blob()),profile.name);return;}}catch{}}setLogo('',profile?.name);};
+  // Maker / Browser: chosen once after signup, switchable from the profile editor.
+  const roleChoice=document.getElementById('dash-role-choice'),roleChoiceStatus=document.getElementById('dash-role-status'),roleStatus=document.getElementById('maker-role-status'),browserNote=document.getElementById('dash-browser-note');
+  const dashTitle=document.getElementById('dash-title'),dashLede=document.getElementById('dash-lede');
+  let currentRole=null;
+  function applyRole(role){
+   currentRole=role;const shown=role||'maker';
+   for(const input of profileForm.querySelectorAll('input[name=role]'))input.checked=input.value===shown;
+   const pill=preview?.querySelector('[data-preview-role]');if(pill){pill.textContent=shown==='browser'?'Browser':'Maker';pill.dataset.role=shown;pill.hidden=false;}
+   if(roleChoice)roleChoice.hidden=role!==null;
+   if(browserNote)browserNote.hidden=shown!=='browser';
+   if(dashTitle)dashTitle.textContent=shown==='browser'?'Your dashboard':'Maker dashboard';
+   if(dashLede)dashLede.textContent=shown==='browser'?'Follow makers, give feedback and manage your profile and settings.':'Manage your projects, profile, and settings.';
+  }
+  async function saveRole(role){
+   const response=await fetch('/api/creator-profile?action=role',{method:'POST',headers:{...profileHeaders,'Content-Type':'application/json'},body:JSON.stringify({role})});
+   const data=await response.json().catch(()=>({}));if(!response.ok)throw Error(data.error||'Could not save that choice.');
+   applyRole(data.role);return data.role;
+  }
+  for(const option of document.querySelectorAll('[data-role-choice]'))option.onclick=async()=>{
+   const buttons=[...document.querySelectorAll('[data-role-choice]')];buttons.forEach(button=>{button.disabled=true;button.classList.toggle('is-picked',button===option);});
+   roleChoiceStatus.textContent='Saving…';
+   try{const role=await saveRole(option.dataset.roleChoice);roleStatus.textContent=`You’re listed as a ${role==='browser'?'Browser':'Maker'}.`;roleChoiceStatus.textContent='';}
+   catch(error){roleChoiceStatus.textContent=error.message;}
+   finally{buttons.forEach(button=>{button.disabled=false;button.classList.remove('is-picked');});}
+  };
+  for(const input of profileForm.querySelectorAll('input[name=role]'))input.onchange=async()=>{
+   if(!input.checked)return;const previous=currentRole;roleStatus.textContent='Saving…';
+   try{const role=await saveRole(input.value);roleStatus.textContent=`Saved. You’re listed as a ${role==='browser'?'Browser':'Maker'}.`;}
+   catch(error){applyRole(previous);roleStatus.textContent=error.message;}
+  };
   const retryProfile = document.getElementById('creator-profile-retry');
   async function loadProfile() {
    retryProfile.hidden = true;
@@ -293,6 +323,7 @@ if(state){
     const data = await response.json();
     if (!response.ok) throw Error(data.error || 'Profile is temporarily unavailable.');
     await showProfile(data);
+    applyRole(data.role === 'browser' || data.role === 'maker' ? data.role : null);
     profileStatus.textContent = '';
     profileForm.hidden = false;
    } catch {

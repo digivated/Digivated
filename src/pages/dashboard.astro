@@ -20,6 +20,14 @@ import SettingsMasthead from '../components/SettingsMasthead.astro';
     <div id="account-sign-in" class="account-actions fl-card fl-panel-pad fl-empty" hidden><div class="fl-actions"><a class="button primary" href="/login">Log in or sign up</a><a class="fl-btn" href="/discover?view=featured">Browse featured projects</a></div></div>
     <div id="account-signed-in" hidden>
       <div class="fl-dash-bar"><p>Signed in as <strong id="account-email"></strong></p><button class="fl-link" id="account-sign-out" type="button"><UiIcon name="external" size={15}/>Sign out</button></div>
+      <section class="dash-role-choice" id="dash-role-choice" aria-labelledby="dash-role-choice-title" hidden>
+        <div class="dash-role-choice-copy"><p class="dash-role-kicker">Welcome to Digivated</p><h2 id="dash-role-choice-title">How will you use Digivated?</h2><p>Pick what fits you best. You can switch anytime from your profile.</p></div>
+        <div class="dash-role-options">
+          <button type="button" class="dash-role-option" data-role-choice="maker"><span class="dash-role-icon" aria-hidden="true"><UiIcon name="tool" size={18}/></span><span class="dash-role-copy"><strong>Maker</strong><small>I build and launch projects, and want feedback on them.</small></span><span class="dash-role-arrow" aria-hidden="true"><UiIcon name="arrow" size={16}/></span></button>
+          <button type="button" class="dash-role-option" data-role-choice="browser"><span class="dash-role-icon" aria-hidden="true"><UiIcon name="eye" size={18}/></span><span class="dash-role-copy"><strong>Browser</strong><small>I explore launches, give feedback and join discussions.</small></span><span class="dash-role-arrow" aria-hidden="true"><UiIcon name="arrow" size={16}/></span></button>
+        </div>
+        <p class="dash-role-status" id="dash-role-status" role="status" aria-live="polite"></p>
+      </section>
       <MakerNavigation/>
       <section id="account-panel-projects" role="tabpanel" aria-labelledby="account-tab-projects" class="fl-tabpanel">
         <h2 id="account-submissions-title" class="sr-only">My submissions</h2>
@@ -29,6 +37,11 @@ import SettingsMasthead from '../components/SettingsMasthead.astro';
           <div><dt><span class="dash-stat-icon" aria-hidden="true"><UiIcon name="flame" size={16}/></span>Live</dt><dd data-count="live"></dd></div>
         </dl>
         <p class="dash-note" id="account-plan-note"><span class="dash-note-tag" data-plan-tag>Plan</span><span data-plan-copy>Checking your plan…</span></p>
+        <div class="dash-browser-note" id="dash-browser-note" hidden>
+          <span class="dash-link-icon" aria-hidden="true"><UiIcon name="eye" size={18}/></span>
+          <div class="dash-browser-copy"><strong>You’re here as a Browser</strong><p>Give feedback on launches and join discussions to earn Feedback Points and climb the ranks. Ready to launch something? Switch to Maker in Profile.</p></div>
+          <div class="dash-browser-actions"><a class="dash-section-action" href="/discover">Explore launches</a><a class="dash-browser-link" href="/threads">Discussions</a></div>
+        </div>
         <div class="dash-section-head"><h2>Your projects</h2><a class="dash-section-action" href="/new-launch"><UiIcon name="plus" size={15}/>New launch</a></div>
         <div id="account-submissions" aria-live="polite"><p class="fl-status dash-loading">Loading your projects…</p></div>
         <div class="dash-link-grid">
@@ -52,8 +65,16 @@ import SettingsMasthead from '../components/SettingsMasthead.astro';
         <div class="maker-profile-layout">
         <section class="creator-profile-editor fl-card fl-panel-pad" aria-labelledby="creator-profile-title">
           <form id="creator-profile-form" class="fl-form creator-profile-grid" hidden>
+            <fieldset class="maker-profile-group creator-field-wide maker-role-group">
+              <legend><UiIcon name="layers" size={15}/>How you use Digivated</legend>
+              <div class="maker-role-switch" role="radiogroup" aria-label="Member type">
+                <label class="maker-role-option"><input type="radio" name="role" value="maker"/><span><strong>Maker</strong><small>Builds and launches projects</small></span></label>
+                <label class="maker-role-option"><input type="radio" name="role" value="browser"/><span><strong>Browser</strong><small>Explores, gives feedback and joins discussions</small></span></label>
+              </div>
+              <p class="maker-role-status" id="maker-role-status" role="status" aria-live="polite"></p>
+            </fieldset>
             <fieldset class="maker-profile-group creator-field-wide">
-              <legend><UiIcon name="user" size={15}/>Basics</legend>
+              <legend><UiIcon name="profile" size={15}/>Basics</legend>
               <div class="creator-logo-editor">
                 <span class="creator-avatar" id="creator-logo-preview" aria-hidden="true">D</span>
                 <div class="maker-photo-details">
@@ -69,7 +90,7 @@ import SettingsMasthead from '../components/SettingsMasthead.astro';
               <label><span class="maker-field-label">Location <small>Optional</small></span><input name="location" maxlength="60" placeholder="Indianapolis, US" autocomplete="address-level2"/></label>
             </fieldset>
             <fieldset class="maker-profile-group creator-field-wide">
-              <legend><UiIcon name="message" size={15}/>About</legend>
+              <legend><UiIcon name="comment" size={15}/>About</legend>
               <label><span class="maker-field-label">Short bio <small data-count-for="bio">Up to 240 characters</small></span><textarea name="bio" maxlength="240" rows="3" placeholder="What do you build?"></textarea></label>
               <label><span class="maker-field-label">Currently building <small>Optional</small></span><input name="building" maxlength="120" placeholder="A launch platform for indie makers"/></label>
               <label><span class="maker-field-label">Skills <small>Up to 8, separated by commas</small></span><input name="skills" maxlength="240" placeholder="Design, Astro, Supabase, Growth"/></label>
@@ -110,6 +131,7 @@ import SettingsMasthead from '../components/SettingsMasthead.astro';
             <div class="maker-preview-cover" aria-hidden="true"></div>
             <span class="maker-preview-avatar" data-preview-avatar>D</span>
             <strong data-preview-name>Your name</strong>
+            <span class="creator-role-pill" data-preview-role hidden></span>
             <span class="maker-preview-headline" data-preview-headline></span>
             <span class="maker-preview-meta" data-preview-location></span>
             <p data-preview-bio></p>

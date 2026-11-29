@@ -7,6 +7,7 @@ import {imageBytes} from './member-community.mjs';
 import {randomUUID,createHash} from 'node:crypto';
 import {createClient} from '@supabase/supabase-js';
 import {addNotification} from './notifications.mjs';
+import {ROLES,roleKey,readRoles} from './member-role.mjs';
 
 // Optional maker profile details: headline, location, what they are building, skills,
 // what they are open to, and GitHub / LinkedIn links.
@@ -35,6 +36,7 @@ export function publicExtras(profile){
 
 const UUID=/^[a-f0-9]{8}-[a-f0-9]{4}-[1-5][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
 const key=id=>`digivated:creator:profile:${id}`;
+
 const logoKey=id=>`digivated:creator:logo:${id}`;
 const publicIndex='digivated:creator:public';
 const postIndex='digivated:creator:posts';
@@ -117,6 +119,21 @@ export function makeCreatorProfileHandler(deps={}){
     const enriched=await Promise.all(publicPosts.map(async post=>({id:post.id,body:post.body,media:post.media&&env.COMMUNITY_SUPABASE_URL?{type:post.media.type,url:mediaUrl(env,post.media.path)}:null,createdAt:post.createdAt,parentId:post.parentId||null,replies:post.replies||0,likes:Number(await redis(['SCARD',likeKey(post.id)]))||0,liked:viewer?Number(await redis(['SISMEMBER',likeKey(post.id),viewer.id]))===1:false,saved:viewerSaved.has(post.id),author:{id:post.authorId,name:people.get(post.authorId).name,logoUrl:people.get(post.authorId).hasLogo?`/api/creator-profile?logo=${post.authorId}`:''}})));
     return send(200,{posts:saved?enriched.sort((a,b)=>Date.parse(b.createdAt)-Date.parse(a.createdAt)):enriched,next:nextOffset});
    }
+   // Followers / following lists for a public profile, with the viewer's follow state for each person.
+   if(req.method==='GET'&&url.searchParams.get('action')==='connections'){
+    const id=String(url.searchParams.get('id')||''),type=url.searchParams.get('type');
+    if(!UUID.test(id)||!['followers','following'].includes(type))return send(400,{error:'Choose a profile.'});
+    const owner=await redis(['GET',key(id)]);let ownerProfile=null;try{ownerProfile=owner?JSON.parse(owner):null;}catch{}
+    if(!ownerProfile?.public)return send(404,{error:'Profile not found.'});
+    const members=(await redis(['SMEMBERS',`digivated:creator:${type}:${id}`])||[]).filter(item=>UUID.test(item)).slice(0,200);
+    const raws=members.length?await redis(['MGET',...members.map(key)]):[];
+    const viewer=req.headers.authorization?await(deps.verifyAccount||verifiedAccount)(req,env,deps.fetcher||fetch).catch(()=>null):null;
+    const mine=viewer?new Set(await redis(['SMEMBERS',`digivated:creator:following:${viewer.id}`])||[]):new Set();
+    const roles=await readRoles(redis,members);
+    const people=members.flatMap((member,index)=>{try{const p=JSON.parse(raws[index]);return p?.public?[{id:member,name:String(p.name||'Member').slice(0,60),headline:String(p.headline||'').slice(0,80),logoUrl:p.hasLogo?`/api/creator-profile?logo=${member}`:'',role:roles.get(member)||'maker',following:mine.has(member),self:viewer?.id===member}]:[];}catch{return[];}})
+     .sort((a,b)=>a.name.localeCompare(b.name)).slice(0,100);
+    return send(200,{people,total:members.length});
+   }
    if(req.method==='GET'&&url.searchParams.get('id')){
     const id=url.searchParams.get('id');if(!UUID.test(id))return send(404,{error:'Profile not found.'});
     const raw=await redis(['GET',key(id)]);if(!raw)return send(404,{error:'Profile not found.'});
@@ -130,7 +147,8 @@ export function makeCreatorProfileHandler(deps={}){
     const reputation = env.DIGIVATED_REPUTATION === '1'
       ? (await readPublicReputations(redis, [id]).catch(() => new Map())).get(id) : null;
     const followingCount=Number(await redis(['SCARD',`digivated:creator:following:${id}`]))||0;
-    return send(200,{profile:{...(reputation ? { reputation } : {}),name:profile.name,bio:profile.bio,website:profile.website,social:profile.social||'',...publicExtras(profile),joinedAt:profile.createdAt||profile.updatedAt||'',logoUrl:profile.hasLogo?`/api/creator-profile?logo=${id}`:'',id},projects,followers,followingCount,following,ownProfile:viewer?.id===id});
+    const role=(await readRoles(redis,[id])).get(id)||'maker';
+    return send(200,{profile:{...(reputation ? { reputation } : {}),name:profile.name,bio:profile.bio,website:profile.website,social:profile.social||'',...publicExtras(profile),role,joinedAt:profile.createdAt||profile.updatedAt||'',logoUrl:profile.hasLogo?`/api/creator-profile?logo=${id}`:'',id},projects,followers,followingCount,following,ownProfile:viewer?.id===id});
    }
    if(!['GET','POST'].includes(req.method))return send(405,{error:'Method not allowed.'});
    const account=await(deps.verifyAccount||verifiedAccount)(req,env,deps.fetcher||fetch);if(!account)return send(401,{error:'Sign in to manage your profile.'});
@@ -151,7 +169,8 @@ export function makeCreatorProfileHandler(deps={}){
    if(req.method==='GET'){
     const raw=await redis(['GET',key(account.id)]);
     if(raw){try{const saved=JSON.parse(raw);if(saved.public)await redis(['ZADD',publicIndex,Date.parse(saved.updatedAt)||Date.now(),account.id]);}catch{}}
-    return send(200,{profile:raw?JSON.parse(raw):{name:'',bio:'',website:'',social:'',public:false},id:account.id,following:Number(await redis(['SCARD',`digivated:creator:following:${account.id}`]))||0,followingIds:await redis(['SMEMBERS',`digivated:creator:following:${account.id}`])});
+    const chosenRole=await redis(['GET',roleKey(account.id)]).catch(()=>null);
+    return send(200,{profile:raw?JSON.parse(raw):{name:'',bio:'',website:'',social:'',public:false},id:account.id,role:ROLES.includes(chosenRole)?chosenRole:null,followers:Number(await redis(['SCARD',`digivated:creator:followers:${account.id}`]))||0,following:Number(await redis(['SCARD',`digivated:creator:following:${account.id}`]))||0,followingIds:await redis(['SMEMBERS',`digivated:creator:following:${account.id}`])});
    }
    if(req.headers.origin!=='https://digivated.com'||req.headers['sec-fetch-site']==='cross-site'||!/^application\/json(?:;|$)/i.test(req.headers['content-type']||''))return send(403,{error:'Open your account on Digivated.'});
    const body=typeof req.body==='string'?JSON.parse(req.body):req.body;
@@ -212,6 +231,11 @@ export function makeCreatorProfileHandler(deps={}){
     const profile={...JSON.parse(previous),hasLogo:true,updatedAt:new Date().toISOString()};
     await redis(['SET',logoKey(account.id),body.image]);await redis(['SET',key(account.id),JSON.stringify(profile)]);
     return send(200,{logoUrl:`/api/creator-profile?logo=${account.id}`});
+   }
+   if(url.searchParams.get('action')==='role'){
+    const role=String(body?.role||'');if(!ROLES.includes(role))return send(400,{error:'Choose Maker or Browser.'});
+    await redis(['SET',roleKey(account.id),role]);
+    return send(200,{role});
    }
    if(url.searchParams.get('action')==='follow'){
     const id=String(body?.id||'');if(!UUID.test(id)||id===account.id||!['follow','unfollow'].includes(body?.operation))return send(400,{error:'Choose a valid creator.'});

@@ -128,3 +128,10 @@
     }
   }
 }
+/* Members who joined as Browsers get a quiet label beside their name. */
+@layer ascii {
+  #digivated-root .dg-discussion .dg-role-pill {
+    display: inline-flex; align-items: center; height: 18px; padding: 0 7px; border: 1px solid #d4d4da; border-radius: 999px; background: #fff;
+    color: #3f3f46; font: 650 10px/1 var(--fl-sans, Inter, sans-serif); letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; vertical-align: middle;
+  }
+}

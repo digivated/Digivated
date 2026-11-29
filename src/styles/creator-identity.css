@@ -187,6 +187,95 @@
   #digivated-root body #main .creator-public--v2 .creator-profile-actions #creator-follow[hidden],
   #digivated-root body #main .creator-public--v2 .creator-profile-links a[hidden] { display: none !important; }
 }
+
+/* Follow / Following, Maker / Browser labels and the connections list. */
+@layer clean-first {
+  #digivated-root body #main .creator-public--v2 .creator-name-row { display: flex !important; flex-wrap: wrap !important; align-items: center !important; gap: 8px 10px !important; }
+  #digivated-root body #main :is(.creator-public--v2, .fl-dash) .creator-role-pill:not([hidden]) {
+    display: inline-flex !important; align-items: center !important; height: 22px !important; padding: 0 9px !important; border-radius: 999px !important;
+    border: 1px solid #141414 !important; background: #141414 !important; color: #fff !important;
+    font: 650 11px/1 var(--fl-sans, Inter, sans-serif) !important; letter-spacing: .04em !important; text-transform: uppercase !important; white-space: nowrap !important; vertical-align: middle !important;
+  }
+  #digivated-root body #main :is(.creator-public--v2, .fl-dash) .creator-role-pill[data-role="browser"] { border-color: #d4d4da !important; background: #fff !important; color: #3f3f46 !important; }
+
+  #digivated-root body #main .creator-public--v2 #creator-follow { min-width: 112px !important; justify-content: center !important; }
+  #digivated-root body #main .creator-public--v2 :is(#creator-follow, .creator-person-follow) svg { flex: none !important; }
+  #digivated-root body #main .creator-public--v2 :is(#creator-follow, .creator-person-follow) { text-decoration: none !important; }
+  #digivated-root body #main .creator-public--v2 :is(#creator-follow, .creator-person-follow) span { text-decoration: none !important; border: 0 !important; }
+  #digivated-root body #main .creator-public--v2 :is(#creator-follow, .creator-person-follow).is-following { border-color: #dcdce2 !important; background: #fff !important; color: #0b0b0c !important; }
+  #digivated-root body #main .creator-public--v2 :is(#creator-follow, .creator-person-follow) .follow-state { display: inline-flex !important; align-items: center !important; gap: 6px !important; }
+  #digivated-root body #main .creator-public--v2 :is(#creator-follow, .creator-person-follow) .follow-hover { display: none !important; }
+  @media (hover: hover) {
+    #digivated-root body #main .creator-public--v2 :is(#creator-follow, .creator-person-follow).is-following:hover { border-color: #e4b4b4 !important; background: #fdf4f4 !important; color: #b42318 !important; }
+    #digivated-root body #main .creator-public--v2 :is(#creator-follow, .creator-person-follow).is-following:hover .follow-state { display: none !important; }
+    #digivated-root body #main .creator-public--v2 :is(#creator-follow, .creator-person-follow).is-following:hover .follow-hover { display: inline !important; }
+  }
+  #digivated-root body #main .creator-public--v2 :is(#creator-follow, .creator-person-follow):disabled { opacity: .6 !important; cursor: progress !important; }
+
+  #digivated-root body #main .creator-public--v2 .creator-stat-link {
+    display: inline-flex !important; align-items: baseline !important; margin: 0 !important; padding: 0 !important; border: 0 !important; background: none !important;
+    color: inherit !important; font: inherit !important; letter-spacing: inherit !important; cursor: pointer !important; text-decoration: none !important;
+    text-underline-offset: 4px !important; text-decoration-thickness: 1.5px !important; text-decoration-color: #c9c9cf !important;
+  }
+  #digivated-root body #main .creator-public--v2 .creator-stat-link:hover,
+  #digivated-root body #main .creator-public--v2 .creator-stat-link:focus-visible { text-decoration-line: underline !important; }
+  #digivated-root body #main .creator-public--v2 .creator-stat-link:focus-visible { outline: 2px solid #141414 !important; outline-offset: 4px !important; border-radius: 4px !important; }
+
+  #digivated-root body #main .creator-public--v2 .creator-connections {
+    width: min(460px, calc(100vw - 32px)) !important; max-height: min(620px, calc(100dvh - 48px)) !important; margin: auto !important; padding: 0 !important;
+    border: 1px solid #e4e4e9 !important; border-radius: 16px !important; background: #fff !important; color: #0b0b0c !important;
+    box-shadow: 0 24px 64px -20px rgba(15, 15, 20, .35) !important; overflow: hidden !important;
+  }
+  #digivated-root body #main .creator-public--v2 .creator-connections[open] { display: flex !important; flex-direction: column !important; animation: creator-in .25s ease-out; }
+  #digivated-root body #main .creator-public--v2 .creator-connections::backdrop { background: rgba(10, 10, 12, .42) !important; backdrop-filter: blur(2px); }
+  #digivated-root body #main .creator-public--v2 .creator-connections-head {
+    display: grid !important; grid-template-columns: minmax(0, 1fr) auto !important; align-items: center !important; gap: 10px 12px !important;
+    padding: 16px 16px 12px 20px !important; border-bottom: 1px solid #f0f0f3 !important;
+  }
+  #digivated-root body #main .creator-public--v2 .creator-connections-tabs { display: inline-flex !important; gap: 2px !important; width: max-content !important; padding: 3px !important; border-radius: 10px !important; background: #f4f4f6 !important; }
+  #digivated-root body #main .creator-public--v2 .creator-connections-tabs button {
+    min-height: 30px !important; padding: 0 12px !important; border: 0 !important; border-radius: 8px !important; background: none !important;
+    color: #52525b !important; font: 600 13px/1 var(--fl-sans, Inter, sans-serif) !important; font-variant-numeric: tabular-nums !important; cursor: pointer !important; transition: background-color .15s, color .15s;
+  }
+  #digivated-root body #main .creator-public--v2 .creator-connections-tabs button.active { background: #fff !important; color: #0b0b0c !important; box-shadow: 0 1px 2px rgba(15, 15, 20, .12) !important; }
+  #digivated-root body #main .creator-public--v2 .creator-connections-title { grid-column: 1 / -1 !important; grid-row: 2 !important; margin: 0 !important; color: #6b6b74 !important; font: 500 13px/1.4 var(--fl-sans, Inter, sans-serif) !important; }
+  #digivated-root body #main .creator-public--v2 .creator-connections-close {
+    display: grid !important; place-items: center !important; width: 32px !important; height: 32px !important; padding: 0 !important; border: 1px solid transparent !important; border-radius: 8px !important;
+    background: none !important; color: #52525b !important; cursor: pointer !important;
+  }
+  #digivated-root body #main .creator-public--v2 .creator-connections-close:hover { border-color: #e4e4e9 !important; background: #fafafa !important; color: #0b0b0c !important; }
+  #digivated-root body #main .creator-public--v2 .creator-connections-status { margin: 0 !important; padding: 18px 20px !important; color: #6b6b74 !important; font-size: 13.5px !important; line-height: 1.5 !important; }
+  #digivated-root body #main .creator-public--v2 .creator-connections-status:empty { display: none !important; }
+  #digivated-root body #main .creator-public--v2 .creator-connections-list { display: grid !important; margin: 0 !important; padding: 6px 8px 10px !important; overflow-y: auto !important; list-style: none !important; }
+  #digivated-root body #main .creator-public--v2 .creator-connections-list:empty { display: none !important; }
+  #digivated-root body #main .creator-public--v2 .creator-connections-list:not(:empty) + .creator-connections-status { padding: 4px 20px 16px !important; font-size: 12.5px !important; }
+  #digivated-root body #main .creator-public--v2 .creator-connections-list li { display: flex !important; align-items: center !important; gap: 12px !important; margin: 0 !important; padding: 8px 10px 8px 12px !important; border-radius: 12px !important; transition: background-color .15s; }
+  #digivated-root body #main .creator-public--v2 .creator-connections-list li::before { content: none !important; }
+  #digivated-root body #main .creator-public--v2 .creator-connections-list li:hover { background: #f7f7f9 !important; }
+  #digivated-root body #main .creator-public--v2 .creator-person { display: flex !important; flex: 1 !important; align-items: center !important; gap: 12px !important; min-width: 0 !important; color: inherit !important; text-decoration: none !important; }
+  #digivated-root body #main .creator-public--v2 .creator-person-avatar {
+    display: grid !important; flex: none !important; place-items: center !important; width: 40px !important; height: 40px !important; overflow: hidden !important;
+    border-radius: 11px !important; background: #141414 !important; color: #fff !important; font: 700 16px/1 var(--fl-sans, Inter, sans-serif) !important;
+  }
+  #digivated-root body #main .creator-public--v2 .creator-person-avatar img { width: 100% !important; height: 100% !important; object-fit: cover !important; background: #fff !important; }
+  #digivated-root body #main .creator-public--v2 .creator-person-copy { display: grid !important; gap: 2px !important; min-width: 0 !important; }
+  #digivated-root body #main .creator-public--v2 .creator-person-copy strong { display: flex !important; align-items: center !important; gap: 7px !important; min-width: 0 !important; color: #0b0b0c !important; font-size: 14px !important; font-weight: 650 !important; }
+  #digivated-root body #main .creator-public--v2 .creator-person-name { min-width: 0 !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
+  #digivated-root body #main .creator-public--v2 .creator-person-copy .creator-role-pill { flex: none !important; }
+  @media (max-width: 480px) {
+    #digivated-root body #main .creator-public--v2 .creator-connections-list li { gap: 10px !important; padding: 8px !important; }
+    #digivated-root body #main .creator-public--v2 :is(.creator-person-follow, .creator-person-you) { min-width: 88px !important; padding: 0 10px !important; }
+  }
+  #digivated-root body #main .creator-public--v2 .creator-person-copy .creator-role-pill { height: 18px !important; padding: 0 7px !important; font-size: 10px !important; }
+  #digivated-root body #main .creator-public--v2 .creator-person-headline { overflow: hidden !important; color: #6b6b74 !important; font-size: 12.5px !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
+  #digivated-root body #main .creator-public--v2 .creator-person-follow {
+    display: inline-flex !important; flex: none !important; align-items: center !important; justify-content: center !important; gap: 5px !important; min-width: 96px !important; min-height: 32px !important; padding: 0 12px !important;
+    border: 1px solid #141414 !important; border-radius: 8px !important; background: #141414 !important; color: #fff !important;
+    font: 600 12.5px/1 var(--fl-sans, Inter, sans-serif) !important; cursor: pointer !important; transition: background-color .15s, border-color .15s, color .15s;
+  }
+  #digivated-root body #main .creator-public--v2 .creator-person-you { flex: none !important; min-width: 96px !important; color: #8a8a93 !important; font-size: 12.5px !important; font-weight: 600 !important; text-align: center !important; }
+  @media (prefers-reduced-motion: reduce) { #digivated-root body #main .creator-public--v2 .creator-connections[open] { animation: none !important; } }
+}
 @layer clean-first {
   #digivated-root body #main .creator-public--v2 .creator-post-delete { color: #b42318 !important; }
   #digivated-root body #main .creator-public--v2 .creator-post-delete.is-armed { background: #fef3f2 !important; border-color: #fecdca !important; color: #b42318 !important; font-weight: 650 !important; }

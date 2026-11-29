@@ -76,7 +76,7 @@ async function anonymizeComments(redis, accountId) {
 async function clearPersonalData(redis, account, secret) {
   const id = account.id;
   // Maker profile and photo.
-  await redis(['DEL', `digivated:creator:profile:${id}`, `digivated:creator:logo:${id}`]);
+  await redis(['DEL', `digivated:creator:profile:${id}`, `digivated:creator:logo:${id}`, `digivated:creator:role:${id}`]);
   await redis(['ZREM', 'digivated:creator:public', id]);
   // Follows, both directions.
   const following = await redis(['SMEMBERS', `digivated:creator:following:${id}`]);
