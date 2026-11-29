@@ -275,4 +275,7 @@
   }
   #digivated-root body #main .creator-public--v2 .creator-person-you { flex: none !important; min-width: 96px !important; color: #8a8a93 !important; font-size: 12.5px !important; font-weight: 600 !important; text-align: center !important; }
   @media (prefers-reduced-motion: reduce) { #digivated-root body #main .creator-public--v2 .creator-connections[open] { animation: none !important; } }
+@layer clean-first {
+  #digivated-root body #main .creator-public--v2 .creator-post-delete { color: #b42318 !important; }
+  #digivated-root body #main .creator-public--v2 .creator-post-delete.is-armed { background: #fef3f2 !important; border-color: #fecdca !important; color: #b42318 !important; font-weight: 650 !important; }
 }
