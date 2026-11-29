@@ -17,8 +17,9 @@ for(const width of [320,390,768,1440])test(`launch explanation and rolling pulse
  await expect(page.locator('[data-home-metric] .dg-roll-track')).toHaveCount(3);
  const before=await page.locator('.dg-hero-panel').boundingBox();
  const actions=await page.locator('.dg-hero-actions').boundingBox();
- expect(Math.abs(before!.x-actions!.x)).toBeLessThan(1);
- expect(Math.abs(before!.width-actions!.width)).toBeLessThan(1);
+ // Stats sit centered under the search row and never wider than it.
+ expect(Math.abs((before!.x+before!.width/2)-(actions!.x+actions!.width/2))).toBeLessThan(1);
+ expect(before!.width).toBeLessThanOrEqual(actions!.width+1);
  await metric(page,'[data-site-online]','10');await metric(page,'[data-site-visits]','12,014');
  await page.waitForTimeout(900);
  const after=await page.locator('.dg-hero-panel').boundingBox();expect(after!.height).toBe(before!.height);

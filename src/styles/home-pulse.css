@@ -66,3 +66,79 @@
     }
   }
 }
+
+/* Homepage stats (Nov 29): no card. A small, quiet row that sits on the page
+   background, narrower than the search bar. Same markup and counters. */
+@layer clean-first {
+  #digivated-root .home-refresh #main .dg-hero-panel {
+    width: min(100%, 460px) !important;
+    margin: 2px auto 20px !important;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  #digivated-root .home-refresh .dg-hero-stats {
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  #digivated-root .home-refresh .dg-hero-stat {
+    gap: 1px;
+    padding: 4px 6px !important;
+    border: 0 !important;
+  }
+
+  #digivated-root .home-refresh .dg-hero-stat + .dg-hero-stat {
+    border-inline-start: 1px solid #e6e6ea !important;
+  }
+
+  #digivated-root .home-refresh .dg-hero-stat dt {
+    font-size: 11px !important;
+    letter-spacing: .01em;
+  }
+
+  #digivated-root .home-refresh .dg-hero-stat dd {
+    font-size: 15px !important;
+    font-weight: 620 !important;
+  }
+
+  #digivated-root .home-refresh .dg-hero-stat.is-countdown dd {
+    font-size: 14px !important;
+  }
+
+  @media (max-width: 640px) {
+    #digivated-root .home-refresh #main .dg-hero-panel {
+      width: min(100%, 320px) !important;
+      margin: 0 auto 16px !important;
+    }
+
+    #digivated-root .home-refresh .dg-hero-stats {
+      gap: 8px 0 !important;
+      padding-block: 0 !important;
+    }
+
+    #digivated-root .home-refresh .dg-hero-stat {
+      padding: 2px 6px !important;
+    }
+
+    #digivated-root .home-refresh .dg-hero-stat + .dg-hero-stat,
+    #digivated-root .home-refresh .dg-hero-stat:nth-child(n+3) {
+      border: 0 !important;
+    }
+
+    #digivated-root .home-refresh .dg-hero-stat:nth-child(even) {
+      border-inline-start: 1px solid #e6e6ea !important;
+    }
+
+    #digivated-root .home-refresh .dg-hero-stat dd {
+      font-size: 14px !important;
+    }
+
+    #digivated-root .home-refresh .dg-hero-stat.is-countdown dd {
+      font-size: 13.5px !important;
+    }
+  }
+}
