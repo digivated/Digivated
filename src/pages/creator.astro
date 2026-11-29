@@ -5,6 +5,43 @@ import '../styles/project-account.css';
 import '../styles/creator-identity.css';
 ---
 <Platform showBreadcrumb={false} title="Creator profile" description="Meet builders and explore their published projects on Digivated.">
-  <section class="creator-public" aria-labelledby="creator-title"><a class="creator-back" href="/discover">← Explore projects</a><div class="creator-public-intro"><span class="creator-avatar" id="creator-avatar" aria-hidden="true">D</span><div><h1 id="creator-title">Creator profile</h1><p id="creator-reputation" class="creator-followers" hidden></p><p id="creator-bio"></p><div class="creator-profile-links"><a id="creator-website" hidden target="_blank" rel="noopener noreferrer">Website <UiIcon name="external" size={14}/></a><a id="creator-social" hidden target="_blank" rel="noopener noreferrer">Social <UiIcon name="external" size={14}/></a></div><p class="creator-followers" id="creator-followers"></p><div class="creator-profile-actions"><button class="button" id="creator-follow" type="button" hidden>Follow</button><button class="button" id="creator-share" type="button">Share profile</button></div><p id="creator-action-status" role="status"></p></div></div><nav class="creator-tabs" aria-label="Creator profile sections"><button class="active" type="button" data-profile-tab="posts" aria-pressed="true" disabled>Posts</button><button type="button" data-profile-tab="projects" aria-pressed="false" disabled>Projects</button></nav><p id="creator-public-status" role="status">Loading profile…</p><div id="creator-posts" class="creator-timeline"></div><h2 id="creator-projects-title" hidden>Published projects</h2><div id="creator-projects" class="creator-projects" hidden></div></section>
+  <section class="creator-public creator-public--v2" aria-labelledby="creator-title">
+    <a class="creator-back" href="/discover">← Explore projects</a>
+    <div class="creator-hero">
+      <div class="creator-cover" aria-hidden="true"><span></span></div>
+      <div class="creator-public-intro">
+        <span class="creator-avatar" id="creator-avatar" aria-hidden="true">D</span>
+        <div class="creator-identity-main">
+          <div class="creator-heading-row">
+            <div class="creator-heading-copy">
+              <h1 id="creator-title">Creator profile</h1>
+              <p id="creator-headline" class="creator-headline" hidden></p>
+            </div>
+            <div class="creator-profile-actions"><button class="button" id="creator-follow" type="button" hidden>Follow</button><button class="button" id="creator-share" type="button"><UiIcon name="share" size={15}/>Share profile</button></div>
+          </div>
+          <p class="creator-meta-row"><span id="creator-location" hidden><UiIcon name="pin" size={14}/><span></span></span><span id="creator-joined" hidden><UiIcon name="calendar" size={14}/><span></span></span><span id="creator-reputation" class="creator-followers" hidden></span></p>
+          <p id="creator-bio"></p>
+          <div class="creator-profile-links"><a id="creator-website" hidden target="_blank" rel="noopener noreferrer"><UiIcon name="external" size={14}/>Website</a><a id="creator-social" hidden target="_blank" rel="noopener noreferrer"><UiIcon name="share" size={14}/>Social</a><a id="creator-github" hidden target="_blank" rel="noopener noreferrer"><UiIcon name="tool" size={14}/>GitHub</a><a id="creator-linkedin" hidden target="_blank" rel="noopener noreferrer"><UiIcon name="user" size={14}/>LinkedIn</a></div>
+          <p id="creator-action-status" role="status"></p>
+        </div>
+      </div>
+      <dl class="creator-stats">
+        <div><dt>Projects</dt><dd id="creator-stat-projects">—</dd></div>
+        <div><dt>Followers</dt><dd id="creator-followers">—</dd></div>
+        <div><dt>Following</dt><dd id="creator-stat-following">—</dd></div>
+        <div><dt>Posts</dt><dd id="creator-stat-posts">—</dd></div>
+      </dl>
+    </div>
+    <div class="creator-details" id="creator-details" hidden>
+      <section class="creator-detail-card" id="creator-building-card" hidden><h2><UiIcon name="tool" size={15}/>Currently building</h2><p id="creator-building"></p></section>
+      <section class="creator-detail-card" id="creator-skills-card" hidden><h2><UiIcon name="sparkle" size={15}/>Skills</h2><div class="creator-chips" id="creator-skills"></div></section>
+      <section class="creator-detail-card" id="creator-opento-card" hidden><h2><UiIcon name="message" size={15}/>Open to</h2><div class="creator-chips creator-chips--open" id="creator-opento"></div></section>
+    </div>
+    <nav class="creator-tabs" aria-label="Creator profile sections"><button class="active" type="button" data-profile-tab="posts" aria-pressed="true" disabled>Posts</button><button type="button" data-profile-tab="projects" aria-pressed="false" disabled>Projects</button></nav>
+    <p id="creator-public-status" role="status">Loading profile…</p>
+    <div id="creator-posts" class="creator-timeline"></div>
+    <h2 id="creator-projects-title" hidden>Published projects</h2>
+    <div id="creator-projects" class="creator-projects" hidden></div>
+  </section>
   <script>import '../scripts/creator-profile.js';</script>
 </Platform>
