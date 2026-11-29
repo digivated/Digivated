@@ -127,3 +127,20 @@ test('real Redis: legacy project guest cleanup previews, preserves member replie
   }, { as: 'maker' })).data.comment;
   assert.equal(followUp.parentId, memberReply.id);
 });
+
+test('real Redis: posting returns the saved comment even if the discussion list cannot load', real, async () => {
+  const { testRedis } = await import('./helpers/redis.mjs');
+  const redis = testRedis(5); await seed(redis);
+  const writeWithoutList = command => {
+    if (command[0] === 'ZREVRANGE' && command[1] === commentIndex('project', 'project-one')) throw new Error('Listing unavailable');
+    return redis(command);
+  };
+  const call = caller(makeDiscussionHandler({ redis: writeWithoutList, env: { SUBMISSIONS_ORIGIN: 'https://digivated.com' }, verifyAccount }));
+  const result = await call('POST', '/api/discussions', {
+    action: 'post', id: 'project-one', displayName: 'Sam', body: 'The setup was easy to follow.',
+  }, { as: 'sam' });
+  assert.equal(result.status, 201);
+  assert.equal(result.data.comment.body, 'The setup was easy to follow.');
+  assert.equal(result.data.comment.mine, true);
+  assert.equal(JSON.parse(await redis(['GET', commentKey(result.data.comment.id)])).body, result.data.comment.body);
+});

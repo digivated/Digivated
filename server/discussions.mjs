@@ -65,6 +65,20 @@ export async function resolveSubject(redis, type, id) {
   return null;
 }
 
+function publicComment(entry, subject, viewerId, { status, likes = 0, liked = false, helpful = false, reputation = false } = {}) {
+  const owner = entry.maker || (entry.accountId && entry.accountId === subject.ownerId);
+  return {
+    id: entry.id, ...(entry.parentId ? { parentId: entry.parentId } : {}), ...(entry.replyTo ? { replyTo: entry.replyTo } : {}),
+    author: { name: entry.name || 'Member', avatar: entry.avatar || '', profileUrl: entry.profileUrl || '', ...(status && status.status !== 'Newcomer' ? { reputation: status } : {}) },
+    ...(owner ? { badge: subject.ownerLabel } : {}), body: entry.body, date: entry.date,
+    likes: Math.max(0, Number(likes) || 0), ...(liked ? { liked: true } : {}),
+    ...(viewerId && entry.accountId === viewerId ? { mine: true } : {}),
+    ...(reputation && helpful ? { reputationHelpful: true } : {}),
+    ...(reputation && viewerId === subject.ownerId && entry.accountId && !owner && entry.visitReview
+      && !helpful && scoreReview({ comment: entry.body }).useful ? { canEndorse: true } : {}),
+  };
+}
+
 export async function readComments(redis, subject, viewerId, reputation = false) {
   const ids = await redis(['ZREVRANGE', commentIndex(subject.type, subject.id), 0, MAX_COMMENTS - 1]);
   if (!ids.length) return [];
@@ -80,18 +94,9 @@ export async function readComments(redis, subject, viewerId, reputation = false)
   ]) : [new Map(), []];
   const entries = parsed.map((entry, index) => {
     if (!entry || entry.status !== 'approved' || entry.itemId !== subject.id || entry.type !== subject.type) return null;
-    const status = statuses.get(entry.accountId);
-    const owner = entry.maker || (entry.accountId && entry.accountId === subject.ownerId);
-    return {
-      id: entry.id, ...(entry.parentId ? { parentId: entry.parentId } : {}), ...(entry.replyTo ? { replyTo: entry.replyTo } : {}),
-      author: { name: entry.name || 'Member', avatar: entry.avatar || '', profileUrl: entry.profileUrl || '', ...(status && status.status !== 'Newcomer' ? { reputation: status } : {}) },
-      ...(owner ? { badge: subject.ownerLabel } : {}), body: entry.body, date: entry.date,
-      likes: Math.max(0, Number(likes[index]) || 0), ...(liked[index] ? { liked: true } : {}),
-      ...(viewerId && entry.accountId === viewerId ? { mine: true } : {}),
-      ...(reputation && marks?.[index] ? { reputationHelpful: true } : {}),
-      ...(reputation && viewerId === subject.ownerId && entry.accountId && !owner && entry.visitReview
-        && !marks?.[index] && scoreReview({ comment: entry.body }).useful ? { canEndorse: true } : {}),
-    };
+    return publicComment(entry, subject, viewerId, {
+      status: statuses.get(entry.accountId), likes: likes[index], liked: liked[index], helpful: marks?.[index], reputation,
+    });
   }).filter(Boolean);
   const roots = new Set(entries.filter(entry => !entry.parentId).map(entry => entry.id));
   const missingParents = [...new Set(entries.map(entry => entry.parentId).filter(id => id && !roots.has(id)))];
@@ -244,8 +249,10 @@ export function makeDiscussionHandler(deps = {}) {
       if (body.action === 'post') {
         const identity = await ensureIdentity(redis, account, body.displayName);
         const entry = await postComment(redis, { subject, account, identity, body: body.body, parentId: body.parentId, now });
-        const [comment] = (await readComments(redis, subject, account.id, type === 'project' && env.DIGIVATED_REPUTATION === '1')).filter(item => item.id === entry.id);
-        return send(201, { comment: comment || null });
+        const statuses = type === 'project' && env.DIGIVATED_REPUTATION === '1'
+          ? await readPublicReputations(redis, [account.id]).catch(() => new Map())
+          : null;
+        return send(201, { comment: publicComment(entry, subject, account.id, { status: statuses?.get(account.id) }) });
       }
       if (body.action === 'helpful' && type === 'project' && env.DIGIVATED_REPUTATION === '1') {
         return send(200, await markProjectFeedbackHelpful(redis, subject, account, body.commentId, now));

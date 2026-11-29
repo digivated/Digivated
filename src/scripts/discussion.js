@@ -26,16 +26,21 @@ export function personName(person, tag = 'strong') {
   return el(tag, person?.name || 'Member', 'dg-person');
 }
 
-export async function session() {
-  return import('./account-session.js').then(m => m.accountSession({optional:true})).then(s => s.state === 'signed-in' ? s.session.access_token : '').catch(() => '');
+export async function session({ fresh = false } = {}) {
+  return import('./account-session.js').then(m => m.accountSession({ optional: true, fresh })).then(s => s.state === 'signed-in' ? s.session.access_token : '').catch(() => '');
 }
 export async function api(path, body) {
   const token = await session();
-  const response = await fetch(path, {
+  const request = accessToken => fetch(path, {
     method: body ? 'POST' : 'GET', cache: 'no-store', credentials:'same-origin',
-    headers: { ...(body ? { 'Content-Type': 'application/json' } : {}), ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    headers: { ...(body ? { 'Content-Type': 'application/json' } : {}), ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}) },
     ...(body ? { body: JSON.stringify(body) } : {}), signal: AbortSignal.timeout(15000),
   });
+  let response = await request(token);
+  if (response.status === 401 && body) {
+    const refreshed = await session({ fresh: true });
+    if (refreshed && refreshed !== token) response = await request(refreshed);
+  }
   const data = await response.json().catch(() => ({}));
   if (!response.ok) { const error = Error(data.error || 'Try again in a moment.'); error.status = response.status; error.data = data; throw error; }
   return data;
@@ -79,7 +84,7 @@ export function mountDiscussion(root, { type = 'project', id, onCount, helpful }
     let nameInput = null;
     if (viewer.needsName) {
       const nameLabel = el('label', null, 'dg-d-name'); nameLabel.append(el('span', 'Display name (shown with your posts)'));
-      nameInput = el('input'); nameInput.maxLength = 40; nameInput.required = true; nameInput.autocomplete = 'nickname'; nameInput.placeholder = 'e.g. Sam Rivera';
+      nameInput = el('input'); nameInput.maxLength = 40; nameInput.autocomplete = 'nickname'; nameInput.placeholder = 'e.g. Sam Rivera';
       nameLabel.append(nameInput); fields.append(nameLabel);
     }
     const area = el('textarea'); area.rows = compact ? 2 : 3; area.maxLength = COMMENT_MAX; area.placeholder = placeholder; area.setAttribute('aria-label', label);
@@ -88,24 +93,59 @@ export function mountDiscussion(root, { type = 'project', id, onCount, helpful }
     const hint = el('span', '⌘/Ctrl + Enter to post', 'dg-d-hint');
     actions.append(hint);
     if (onCancel) { const cancel = el('button', 'Cancel', 'dg-d-link'); cancel.type = 'button'; cancel.addEventListener('click', onCancel); actions.append(cancel); }
-    const send = el('button', compact ? 'Reply' : 'Comment', 'dg-btn dg-btn-primary'); send.type = 'submit'; send.disabled = true;
+    const send = el('button', compact ? 'Reply' : 'Comment', 'dg-btn dg-btn-primary'); send.type = 'submit';
     actions.append(send);
     const note = el('p', null, 'dg-d-note'); note.setAttribute('role', 'status');
     form.append(row, actions, note);
-    const sync = () => { send.disabled = area.value.trim().length < 2 || (nameInput && nameInput.value.trim().length < 2); };
-    area.addEventListener('input', sync); nameInput?.addEventListener('input', sync);
-    area.addEventListener('keydown', event => { if ((event.metaKey || event.ctrlKey) && event.key === 'Enter' && !send.disabled) form.requestSubmit(); });
+    area.addEventListener('keydown', event => {
+      if ((event.metaKey || event.ctrlKey) && event.key === 'Enter' && !send.disabled) {
+        event.preventDefault();
+        form.requestSubmit();
+      }
+    });
     form.addEventListener('submit', async event => {
       event.preventDefault();
-      send.disabled = true; send.setAttribute('aria-busy', 'true'); note.textContent = '';
+      if (send.disabled) return;
+      if (nameInput && nameInput.value.trim().length < 2) {
+        note.textContent = 'Enter a display name with at least 2 characters.';
+        nameInput.focus();
+        return;
+      }
+      if (area.value.trim().length < 2) {
+        note.textContent = 'Write at least 2 characters to post.';
+        area.focus();
+        return;
+      }
+
+      send.disabled = true;
+      send.setAttribute('aria-busy', 'true');
+      area.readOnly = true;
+      if (nameInput) nameInput.readOnly = true;
+      note.textContent = 'Posting…';
       try {
         const { comment } = await api('/api/discussions', { action: 'post', type, id, body: area.value, ...(parentId ? { parentId } : {}), ...(nameInput ? { displayName: nameInput.value } : {}) });
+        area.value = '';
+        if (!comment?.id) {
+          note.textContent = 'Comment posted. Refresh the discussion to see it.';
+          return;
+        }
         if (nameInput) viewer = { ...viewer, needsName: false, name: comment.author.name };
-        comments.push(comment); area.value = ''; onDone?.(comment, Boolean(nameInput));
+        if (!comments.some(entry => entry.id === comment.id)) comments.push(comment);
+        note.textContent = '';
+        onDone?.(comment, Boolean(nameInput));
       } catch (error) {
-        if (error.status === 401) { viewer = { signedIn: false }; render(undefined, { keepComposer: false }); return; }
-        note.textContent = error.message; send.disabled = false;
-      } finally { send.removeAttribute('aria-busy'); }
+        note.textContent = error.status === 401 ? 'Your session expired. Copy your draft, then log in again to post.' : error.message;
+        if (error.status === 401) {
+          const login = el('a', 'Log in');
+          login.href = `/login?next=${encodeURIComponent(location.pathname + location.search + location.hash)}`;
+          note.append(' ', login);
+        }
+      } finally {
+        send.disabled = false;
+        send.removeAttribute('aria-busy');
+        area.readOnly = false;
+        if (nameInput) nameInput.readOnly = false;
+      }
     });
     queueMicrotask(() => { if (compact) (nameInput || area).focus({ preventScroll: true }); });
     return form;
