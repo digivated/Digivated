@@ -32,8 +32,10 @@ export const NEWS_SOURCES=Object.freeze([
  {id:'mozilla',name:'Mozilla',feedUrl:'https://blog.mozilla.org/en/feed/',hosts:['blog.mozilla.org'],category:'ai-tech'},
  {id:'huggingface',name:'Hugging Face Blog',feedUrl:'https://huggingface.co/blog/feed.xml',hosts:['huggingface.co'],category:'ai-tech'},
  {id:'stackoverflow',name:'Stack Overflow Blog',feedUrl:'https://stackoverflow.blog/feed/',hosts:['stackoverflow.blog'],category:'indie-building'},
- {id:'alternativeto',name:'AlternativeTo News',feedUrl:'https://alternativeto.net/feeds/news/',hosts:['alternativeto.net'],category:'indie-building',sourceType:'independent-reporting'},
  {id:'raycast',name:'Raycast Changelog',feedUrl:'https://www.raycast.com/changelog/feed.xml',hosts:['www.raycast.com'],category:'ai-tech'},
+ {id:'docker-blog',name:'Docker Blog',feedUrl:'https://www.docker.com/feed/',hosts:['www.docker.com'],category:'ai-tech'},
+ {id:'netlify-changelog',name:'Netlify Changelog',feedUrl:'https://www.netlify.com/changelog/feed.xml',hosts:['www.netlify.com'],category:'ai-tech'},
+ {id:'alternativeto',name:'AlternativeTo News',paused:true,feedUrl:'https://alternativeto.net/feeds/news/',hosts:['alternativeto.net'],category:'indie-building',sourceType:'independent-reporting'},
  {id:'nasdaq-markets',name:'Nasdaq',paused:true,feedUrl:'https://www.nasdaq.com/feed/rssoutbound?category=Markets',hosts:['www.nasdaq.com'],category:'markets',sourceType:'independent-reporting'},
  {id:'prnewswire-earnings',name:'PR Newswire',paused:true,feedUrl:'https://www.prnewswire.com/rss/financial-services-latest-news/earnings-list.rss',hosts:['www.prnewswire.com'],category:'markets',sourceType:'issuer-release'},
  {id:'globenewswire',name:'GlobeNewswire',paused:true,feedUrl:'https://www.globenewswire.com/RssFeed/subjectcode/27-Company%20Announcement/feedTitle/GlobeNewswire%20-%20Company%20Announcement',hosts:['www.globenewswire.com'],category:'markets',sourceType:'issuer-release'},
@@ -85,6 +87,8 @@ export function canonicalNewsUrl(value,source){
   if(source.id==='huggingface'&&!u.pathname.startsWith('/blog/'))return '';
   if(source.id==='alternativeto'&&!/^\/news\/20\d\d\/\d\d\/[a-z0-9-]+\/?$/.test(u.pathname))return '';
   if(source.id==='raycast'&&!/^\/changelog\/macos\/\d+(?:-\d+)+\/?$/.test(u.pathname))return '';
+  if(source.id==='docker-blog'&&!/^\/blog\/[a-z0-9-]+\/?$/.test(u.pathname))return '';
+  if(source.id==='netlify-changelog'&&!/^\/changelog\/[a-z0-9-]+\/?$/.test(u.pathname))return '';
   if(source.id==='nasdaq-markets'&&!u.pathname.startsWith('/articles/'))return '';
   u.hash='';for(const name of [...u.searchParams.keys()])if(/^(utm_|fbclid$|gclid$)/i.test(name))u.searchParams.delete(name);
   return u.href;
@@ -184,8 +188,8 @@ let summarySupported=!!sourceText&&norm(text).includes(norm(sourceText));
  // authoritative when it confirms that same publication day.
  if(!matchingDate&&source.id==='stripe'&&feedTime?.endsWith('T00:00:00.000Z'))matchingDate=original.find(date=>date.slice(0,10)===feedTime.slice(0,10));
  let articlePublishedDate=null,timeSource='article_metadata';
- if(!matchingDate&&!original.length&&feedTime&&source.id==='supabase'){
-  const days=[...html.matchAll(/["']datePublished["']\s*:\s*["'](\d{4}-\d{2}-\d{2})["']/g)].map(match=>match[1]);
+ if(!matchingDate&&!original.length&&feedTime&&['supabase','netlify-changelog'].includes(source.id)){
+  const days=source.id==='supabase'?[...html.matchAll(/["']datePublished["']\s*:\s*["'](\d{4}-\d{2}-\d{2})["']/g)].map(match=>match[1]):metas.filter(m=>m.property==='article:published_time').map(m=>m.content);
   if(days.includes(feedTime.slice(0,10))){matchingDate=feedTime;articlePublishedDate=feedTime.slice(0,10);timeSource='official_feed_with_article_date';}
  }
  if(!matchingDate&&!original.length&&feedTime&&['fed','sec','raycast'].includes(source.id)){
@@ -213,7 +217,7 @@ export async function collectCandidates({fetcher=fetch,now=Date.now(),knownUrls=
  let active=0;const waiting=[];
  const articleTask=async task=>{if(active>=12)await new Promise(resolve=>waiting.push(resolve));else active++;try{return await task();}finally{if(waiting.length)waiting.shift()();else active--;}};
  // Paused sources keep their trusted hosts (earlier stories stay valid) but are not fetched.
- // GlobeNewswire answers HTTP 403, Nasdaq refuses the feed fetch and PR Newswire answers HTTP 403 for every article from our servers; remove `paused` to retry.
+ // GlobeNewswire and Nasdaq fail at the feed. PR Newswire and AlternativeTo reject article requests from production.
  await Promise.all(NEWS_SOURCES.filter(source=>!source.paused).map(async source=>{
   const status={id:source.id,name:source.name,status:'ok',checkedAt,feedUrl:source.feedUrl,found:0,verified:0,unverified:0,alreadyChecked:0,why:{}};
   const tally=result=>{for(const reason of result.evidence?.verificationReasons||[])status.why[reason]=(status.why[reason]||0)+1;};
