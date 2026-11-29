@@ -165,3 +165,129 @@ html body.platform.light-theme .creator-picks-heading{grid-column:1/-1;padding:1
   .maker-field-label { display: flex; justify-content: space-between; gap: 8px; }
   #creator-profile-form .maker-field-label small { color: var(--fl-muted); font-weight: 400; }
 }
+
+/* Login, Stripe-style (Nov 29): small logo above one clean white card, title inside it,
+   Google first, quiet inputs, black primary button. Markup IDs and login.js are unchanged. */
+@layer clean-first {
+  #digivated-root #main:has(> .login-page) > .site-breadcrumbs { display: none !important; }
+
+  #digivated-root #main .login-page.fl-auth {
+    max-width: 420px !important;
+    margin: clamp(28px, 8vw, 72px) auto 72px !important;
+    padding: 0 !important;
+  }
+
+  #digivated-root body #main .login-page .login-logo {
+    display: flex; align-items: center; justify-content: center; gap: 9px;
+    margin: 0 0 22px; color: #0b0b0c !important; text-decoration: none !important;
+    font-size: 18px; font-weight: 700; letter-spacing: -.02em;
+  }
+  #digivated-root body #main .login-page .login-logo .login-brand-mark { width: 30px !important; height: 30px !important; margin: 0 !important; }
+
+  #digivated-root body #main .login-page .login-panel.fl-auth-card {
+    padding: clamp(24px, 6vw, 36px) clamp(20px, 6vw, 36px) 26px !important;
+    border: 1px solid #e6e6eb !important;
+    border-radius: 14px !important;
+    background: #fff !important;
+    box-shadow: 0 1px 2px rgba(15, 15, 20, .04), 0 12px 32px -12px rgba(15, 15, 20, .12) !important;
+  }
+
+  #digivated-root body #main .login-page .login-heading.fl-auth-heading { text-align: left !important; margin: 0 0 22px !important; }
+  #digivated-root body #main .login-page .login-heading h1 {
+    margin: 0 0 6px !important; font-size: 24px !important; line-height: 1.2 !important;
+    font-weight: 680 !important; letter-spacing: -.02em !important; color: #0b0b0c !important;
+  }
+  #digivated-root body #main .login-page .login-heading p { margin: 0 !important; font-size: 14px !important; line-height: 1.5 !important; color: #6b6b74 !important; }
+
+  /* Mode is switched from the link at the bottom of the card, like Stripe. */
+  #digivated-root body #main .login-page .login-tabs { display: none !important; }
+  #digivated-root body #main .login-page .login-explanation { display: none !important; }
+
+  #digivated-root body #main .login-page .fl-btn-oauth {
+    display: flex !important; align-items: center; justify-content: center; gap: 10px;
+    width: 100% !important; min-height: 44px !important; padding: 0 16px !important;
+    border: 1px solid #dcdce2 !important; border-radius: 8px !important;
+    background: #fff !important; color: #0b0b0c !important;
+    font-size: 14.5px !important; font-weight: 600 !important;
+    box-shadow: 0 1px 1px rgba(15, 15, 20, .04) !important;
+    transition: background-color .15s, border-color .15s !important;
+  }
+  #digivated-root body #main .login-page .fl-btn-oauth:hover { background: #f7f7f9 !important; border-color: #c9c9cf !important; }
+
+  #digivated-root body #main .login-page .fl-divider { margin: 18px 0 !important; color: #8a8a93 !important; font-size: 12px !important; }
+  #digivated-root body #main .login-page .fl-divider::before,
+  #digivated-root body #main .login-page .fl-divider::after { background: #ececf0 !important; }
+
+  #digivated-root body #main .login-page .fl-form { display: grid; gap: 6px; }
+  #digivated-root body #main .login-page .fl-form[hidden] { display: none !important; }
+  #digivated-root body #main .login-page .fl-form label,
+  #digivated-root body #main .login-page .fl-label-row label { margin: 8px 0 0 !important; color: #3a3a40 !important; font-size: 13px !important; font-weight: 600 !important; }
+  #digivated-root body #main .login-page .fl-label-row { display: flex !important; grid-template-columns: none !important; align-items: baseline !important; justify-content: space-between !important; width: 100% !important; margin-top: 8px !important; }
+  #digivated-root body #main .login-page .fl-label-row label { margin: 0 !important; }
+  #digivated-root body #main .login-page .fl-label-row .fl-link { flex: 0 0 auto !important; width: auto !important; min-width: 0 !important; margin: 0 0 0 auto !important; text-align: right !important; font-size: 13px !important; color: #3a3a40 !important; text-decoration: underline; text-underline-offset: 2px; text-decoration-color: #c9c9cf; }
+
+  #digivated-root body #main .login-page .fl-form input,
+  #digivated-root body #main .login-page .fl-form input:is([type=email],[type=password],[type=text]) {
+    width: 100% !important; min-height: 44px !important; padding: 0 12px !important;
+    border: 1px solid #dcdce2 !important; border-radius: 8px !important;
+    background: #fff !important; color: #0b0b0c !important;
+    font-size: 16px !important; /* 16px stops iOS from zooming in */
+    box-shadow: 0 1px 1px rgba(15, 15, 20, .03) !important;
+    transition: border-color .15s, box-shadow .15s !important;
+  }
+  #digivated-root body #main .login-page .fl-form input::placeholder { color: #a1a1aa !important; }
+  #digivated-root body #main .login-page .fl-form input:focus {
+    outline: none !important; border-color: #141414 !important;
+    box-shadow: 0 0 0 3px rgba(20, 20, 20, .1) !important;
+  }
+  #digivated-root body #main .login-page .fl-password { position: relative; }
+  #digivated-root body #main .login-page .fl-password input { padding-right: 64px !important; }
+  #digivated-root body #main .login-page .fl-password .fl-link {
+    position: absolute; top: 50%; right: 10px; transform: translateY(-50%);
+    min-height: 32px; padding: 0 6px !important; font-size: 13px !important; color: #3a3a40 !important; text-decoration: none !important;
+  }
+
+  #digivated-root body #main .login-page .fl-btn-primary {
+    width: 100% !important; min-height: 44px !important; margin-top: 14px !important;
+    border: 0 !important; border-radius: 8px !important;
+    background: #141414 !important; color: #fff !important;
+    font-size: 14.5px !important; font-weight: 600 !important;
+    box-shadow: 0 1px 2px rgba(15, 15, 20, .12) !important;
+    transition: background-color .15s !important;
+  }
+  #digivated-root body #main .login-page .fl-btn-primary:hover { background: #2a2a2e !important; }
+  #digivated-root body #main .login-page .fl-btn-primary[aria-busy="true"] { opacity: .7; }
+
+  /* Verification code step. */
+  #digivated-root body #main .login-page #login-code-help { margin: 0 0 6px !important; color: #6b6b74 !important; font-size: 14px !important; line-height: 1.5 !important; }
+  #digivated-root body #main .login-page #login-code {
+    text-align: center; letter-spacing: .5em !important; font-size: 22px !important;
+    font-weight: 600 !important; font-variant-numeric: tabular-nums; min-height: 52px !important;
+  }
+  #digivated-root body #main .login-page #login-code-form .fl-link { justify-self: center; margin-top: 4px; font-size: 13px !important; color: #3a3a40 !important; }
+
+  #digivated-root body #main .login-page .fl-status:empty { display: none; }
+  #digivated-root body #main .login-page .fl-status { margin: 12px 0 0 !important; font-size: 13px !important; line-height: 1.45 !important; }
+
+  #digivated-root body #main .login-page .fl-alt { margin-top: 18px !important; padding-top: 14px !important; border-top: 1px solid #f0f0f3 !important; }
+  #digivated-root body #main .login-page .fl-alt summary { color: #3a3a40 !important; font-size: 13px !important; }
+  #digivated-root body #main .login-page .fl-alt .fl-btn {
+    width: 100%; min-height: 40px !important; border: 1px solid #dcdce2 !important; border-radius: 8px !important;
+    background: #fff !important; color: #0b0b0c !important; font-size: 14px !important; font-weight: 600 !important;
+  }
+
+  #digivated-root body #main .login-page .fl-switch {
+    margin: 20px -36px -26px !important; padding: 16px 20px !important;
+    border-top: 1px solid #f0f0f3; border-radius: 0 0 14px 14px;
+    background: #fafafb; text-align: center !important; color: #6b6b74 !important; font-size: 14px !important;
+  }
+  #digivated-root body #main .login-page .fl-switch .fl-link { color: #0b0b0c !important; font-weight: 600 !important; }
+  #digivated-root body #main .login-page .fl-fineprint { margin: 12px 0 0 !important; color: #8a8a93 !important; font-size: 12px !important; text-align: center; }
+
+  #digivated-root body #main .login-page .login-browse { margin: 22px auto 0 !important; color: #6b6b74 !important; font-size: 13px !important; text-align: center; }
+  #digivated-root body #main .login-page .login-browse a { color: #0b0b0c !important; font-weight: 600; }
+
+  @media (max-width: 480px) {
+    #digivated-root body #main .login-page .fl-switch { margin-inline: -20px !important; }
+  }
+}

@@ -13,9 +13,11 @@ test('login entry point exposes sign-in and sign-up email flows', async ({ page 
   await expect(page).toHaveURL(/\/discover\?view=featured$/);
   await expect(page.getByRole('button', { name: /^Featured$/ })).toHaveAttribute('aria-pressed', 'true');
   await page.goto('http://127.0.0.1:4321/login');
-  await expect(page.getByRole('tab', { name: 'Sign in' })).toHaveAttribute('aria-selected', 'true');
-  await page.getByRole('tab', { name: 'Create account' }).click();
-  await expect(page.getByRole('tab', { name: 'Create account' })).toHaveAttribute('aria-selected', 'true');
+  // Stripe-style card: mode switches from the link at the bottom of the card; the tab state still tracks it.
+  await expect(page.locator('#login-tab-signin')).toHaveAttribute('aria-selected', 'true');
+  await page.locator('#login-switch-button').click();
+  await expect(page.locator('#login-tab-signup')).toHaveAttribute('aria-selected', 'true');
+  await expect(page.locator('#login-switch-button')).toHaveText('Sign in');
   await expect(page.getByRole('heading', { name: 'Join Digivated.' })).toBeVisible();
   await expect(page.locator('#login-submit')).toHaveText('Create account');
   await expect(page.getByText('Account sign-in is temporarily unavailable.')).toBeVisible();
