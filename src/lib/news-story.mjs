@@ -61,7 +61,25 @@ const timeTag = (value, text) => {
 const tickers = story => (Array.isArray(story?.tickers) ? story.tickers : [])
   .filter(t => /^[A-Z][A-Z0-9.-]{0,11}$/.test(t?.symbol || '') && /^[A-Z]+$/.test(t?.exchange || '')).slice(0, 8);
 
-const readMinutes = story => Math.max(1, Math.round(String(story?.summary || '').split(/\s+/).filter(Boolean).length / 200));
+const readMinutes = story => Math.max(1, Math.round(String(story?.details || story?.summary || '').split(/\s+/).filter(Boolean).length / 200));
+
+// Sentences, without breaking on "U.S." or "Inc." and the like.
+const SENTENCE_BREAK = /(?<!\b(?:U\.S|U\.K|E\.U|Mr|Ms|Mrs|Dr|Inc|Corp|Co|Ltd|vs|St|Jr|Sr|No|Fig|approx|est))(?<=[.!?][”’)]?)\s+(?=[A-Z“‘$0-9])/;
+export const newsSentences = text => String(text || '').split(SENTENCE_BREAK).map(part => part.trim()).filter(Boolean);
+
+// Figures with a unit (36 percent, $10,000, 2.5 billion) are set in bold so the numbers stand out.
+const FIGURE = /\$\s?\d[\d,]*(?:\.\d+)?(?:\s?(?:billion|million|trillion|thousand|bn)\b)?|\b\d[\d,]*(?:\.\d+)?\s?(?:%|percent\b|percentage points?\b|billion\b|million\b|trillion\b|thousand\b|times\b)/gi;
+export function highlightFigures(text) {
+  const value = String(text || '');
+  let html = '', last = 0;
+  for (const match of value.matchAll(FIGURE)) {
+    html += escapeHtml(value.slice(last, match.index)) + `<strong class="news-num">${escapeHtml(match[0])}</strong>`;
+    last = match.index + match[0].length;
+  }
+  return html + escapeHtml(value.slice(last));
+}
+
+const monogram = name => escapeHtml((String(name || '?').replace(/^the\s+/i, '').trim()[0] || '?').toUpperCase());
 
 function storyCard(story) {
   const category = NEWS_CATEGORIES[story.category] || 'News';
@@ -81,13 +99,20 @@ export function newsArticleMarkup(story, related = []) {
   if (story.sourceType === 'issuer-release') chips.push('<span class="news-chip">Company announcement</span>');
   for (const t of tickers(story)) chips.push(`<span class="news-chip news-chip--ticker">${escapeHtml(t.exchange)}: ${escapeHtml(t.symbol)}</span>`);
   const summary = String(story.summary || '').trim();
-  const paragraphs = summary ? summary.split(/\n{2,}/).map(p => `<p>${escapeHtml(p.trim())}</p>`).join('') : '';
-  const why = typeof story.whyItMatters === 'string' && story.whyItMatters.trim() ? `<p class="news-why">Why it matters: ${escapeHtml(story.whyItMatters.trim())}</p>` : '';
+  const text = String(story.details || '').trim() || summary;
+  const sentences = text.split(/\n{2,}/).length > 1 ? text.split(/\n{2,}/).map(p => p.trim()).filter(Boolean) : newsSentences(text);
+  const lead = sentences.length ? `<div class="news-article-lead"><p>${highlightFigures(sentences[0])}</p></div>` : '';
+  const rest = sentences.slice(1);
+  const points = rest.length >= 2
+    ? `<section class="news-keypoints" aria-labelledby="news-keypoints-title"><h2 id="news-keypoints-title">Key points</h2><ul>${rest.slice(0, 5).map((line, i) => `<li style="--i:${i}">${highlightFigures(line)}</li>`).join('')}</ul></section>`
+    : rest.map(line => `<p>${highlightFigures(line)}</p>`).join('');
+  const paragraphs = lead + points;
+  const why = typeof story.whyItMatters === 'string' && story.whyItMatters.trim() ? `<div class="news-why" role="note"><span class="news-why-label">Why it matters</span><p>${escapeHtml(story.whyItMatters.trim())}</p></div>` : '';
   const also = (Array.isArray(story.alsoCoveredBy) ? story.alsoCoveredBy : []).flatMap(item => {
     const href = safeSourceUrl(item?.sourceUrl);
-    return href ? [`<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${escapeHtml(item.sourceName || 'Source')}</a>`] : [];
+    return href ? [`<a class="news-coverage-chip" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer"><span class="news-mono" aria-hidden="true">${monogram(item.sourceName)}</span>${escapeHtml(item.sourceName || 'Source')}</a>`] : [];
   });
-  const alsoLine = also.length ? `<p class="news-also">Also covered by ${also.join(', ')}</p>` : '';
+  const alsoLine = also.length ? `<div class="news-coverage"><p class="news-also">Also covered by</p><div class="news-coverage-list">${also.join('')}</div></div>` : '';
   const sourceButton = source
     ? `<a class="news-article-source" href="${escapeHtml(source)}" target="_blank" rel="noopener noreferrer"><span>Read the full story on ${escapeHtml(sourceName)}</span>${cardIconMarkup('external')}</a>`
     : '';
@@ -102,18 +127,19 @@ export function newsArticleMarkup(story, related = []) {
     ...(story.correctedAt ? [['Corrected', timeTag(story.correctedAt, absoluteTime(story.correctedAt))]] : []),
   ].filter(([, value]) => value);
   const more = related.filter(item => item && item.id !== story.id && validNewsId(item.id)).slice(0, 4);
-  return `<p class="news-article-crumbs"><a href="/news">News</a><span aria-hidden="true">/</span><a href="/news?category=${escapeHtml(story.category)}">${escapeHtml(category)}</a></p>`
+  return `<div class="news-progress" aria-hidden="true"><span data-news-progress></span></div>`
+    + `<p class="news-article-crumbs"><a href="/news">News</a><span aria-hidden="true">/</span><a href="/news?category=${escapeHtml(story.category)}">${escapeHtml(category)}</a></p>`
     + `<article class="news-article" data-news-cat="${escapeHtml(story.category)}">`
     + `<header class="news-article-head">`
     + `<div class="news-article-kicker"><span class="news-article-icon" data-news-cat="${escapeHtml(story.category)}">${cardIconMarkup(NEWS_CATEGORY_ICONS[story.category] || 'layers')}</span><span class="news-article-category">${escapeHtml(category)}</span>${chips.join('')}</div>`
     + `<h1 id="news-article-title">${escapeHtml(story.headline)}</h1>`
-    + `<p class="news-article-byline"><span>${escapeHtml(sourceName)}</span><span aria-hidden="true">·</span>${timeTag(story.sourcePublishedAt, relativeTime(story.sourcePublishedAt)).replace('data-news-time', 'data-news-relative')}<span aria-hidden="true">·</span><span>${readMinutes(story)} min read</span></p>`
+    + `<p class="news-article-byline"><span class="news-mono news-mono--byline" aria-hidden="true">${monogram(sourceName)}</span><span>${escapeHtml(sourceName)}</span><span aria-hidden="true">·</span>${timeTag(story.sourcePublishedAt, relativeTime(story.sourcePublishedAt)).replace('data-news-time', 'data-news-relative')}<span aria-hidden="true">·</span><span>${readMinutes(story)} min read</span></p>`
     + `</header>`
     + (paragraphs ? `<div class="news-article-body">${paragraphs}${why}</div>` : `<div class="news-article-body"><p>This one is short on our side. The full report is on ${escapeHtml(sourceName)}.</p>${why}</div>`)
     + alsoLine
     + `<div class="news-article-actions">${sourceButton}${discussButton}<button type="button" class="news-article-share" data-news-share>${cardIconMarkup('share')}<span>Copy link</span></button></div>`
     + `<dl class="news-article-facts">${facts.map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join('')}</dl>`
-    + `<p class="news-article-note">We summarize and link to the original. The source has the full story and any updates.</p>`
+    + `<p class="news-article-note">This is a short excerpt from ${escapeHtml(sourceName)}, credited and linked. Read the original for the full story and any updates.</p>`
     + `</article>`
     + (more.length ? `<section class="news-article-more" aria-labelledby="news-more-title"><div class="news-article-more-head"><h2 id="news-more-title">Keep reading</h2><a href="/news">All news</a></div><div class="news-read-grid">${more.map(storyCard).join('')}</div></section>` : '');
 }

@@ -2,7 +2,35 @@ import { newsArticleMarkup, newsIdFromPath, newsMissingMarkup, relativeTime } fr
 
 const root = document.querySelector('[data-news-story-root]');
 
+// Reading progress and gentle reveals for the cards further down.
+function motion() {
+  const bar = root.querySelector('[data-news-progress]');
+  if (bar && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    let queued = false;
+    const update = () => {
+      queued = false;
+      const article = root.querySelector('.news-article');
+      if (!article) return;
+      const box = article.getBoundingClientRect();
+      const span = Math.max(1, box.height - innerHeight * .6);
+      const progress = Math.min(1, Math.max(0, -box.top / span));
+      bar.style.setProperty('--news-progress', progress.toFixed(3));
+    };
+    addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(update); } }, { passive: true });
+    update();
+  }
+  const cards = [...root.querySelectorAll('.news-read-card')];
+  if (cards.length && 'IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    cards.forEach((card, i) => { card.dataset.reveal = ''; card.style.setProperty('--i', i % 4); });
+    const io = new IntersectionObserver(entries => {
+      for (const entry of entries) if (entry.isIntersecting) { entry.target.classList.add('is-in'); io.unobserve(entry.target); }
+    }, { rootMargin: '0px 0px -8% 0px' });
+    cards.forEach(card => io.observe(card));
+  }
+}
+
 function enhance() {
+  try { motion(); } catch { /* Motion is decoration only. */ }
   const local = new Intl.DateTimeFormat(undefined, { month:'short', day:'numeric', year:'numeric', hour:'numeric', minute:'2-digit', timeZoneName:'short' });
   for (const time of root.querySelectorAll('time[data-news-time]')) {
     const n = Date.parse(time.dateTime);

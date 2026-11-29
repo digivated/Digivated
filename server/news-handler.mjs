@@ -2,18 +2,22 @@ import {NEWS,CATEGORIES,newsStatus} from './news-store.mjs';
 import {redisClient} from './submissions.mjs';
 import {safeSourceUrl,validNewsId} from '../src/lib/news-story.mjs';
 import {stocksInTheNews,storyMentions,validStockSymbol} from '../src/lib/news-companies.mjs';
-import {clusterNewsItems,diversifyBySource,headlineLocked,nextNewsCheck,pickFeatured,presentHeadline,presentSummary,suppressFromFeed} from '../src/lib/news-editorial.mjs';
+import {clusterNewsItems,diversifyBySource,extendedNewsText,headlineLocked,nextNewsCheck,pickFeatured,presentHeadline,presentSummary,suppressFromFeed} from '../src/lib/news-editorial.mjs';
 const parse=value=>{try{return value?JSON.parse(value):null;}catch{return null;}};
 // One published story plus a few others to read next (same topic first).
 export async function loadNewsStory(redis,id,now=Date.now()){
  if(!validNewsId(id))return null;
- const [raw,score,ids]=await Promise.all([redis(['GET',NEWS+'public:'+id]),redis(['ZSCORE',NEWS+'index:published',id]),redis(['ZREVRANGE',NEWS+'index:published',0,40])]);
+ const [raw,score,ids,full]=await Promise.all([redis(['GET',NEWS+'public:'+id]),redis(['ZSCORE',NEWS+'index:published',id]),redis(['ZREVRANGE',NEWS+'index:published',0,40]),redis(['GET',NEWS+'story:'+id]).catch(()=>null)]);
  const record=parse(raw);
  if(!record||record.id!==id||score===null||score===undefined)return null;
  const others=(ids||[]).filter(other=>other!==id);
  const rows=others.length?(await redis(['MGET',...others.map(other=>NEWS+'public:'+other)])).map(parse).filter(item=>item&&validNewsId(item.id)):[];
  const related=[...rows.filter(item=>item.category===record.category),...rows.filter(item=>item.category!==record.category)].slice(0,4);
- return {story:publicNewsItem(record,now),related:related.map(item=>publicNewsItem(item,now))};
+ const story=publicNewsItem(record,now);
+ // The story page shows a fuller, attributed excerpt from the publisher's verified summary when there is one.
+ let details='';try{const source=parse(full);if(source&&source.id===id)details=extendedNewsText({...source,summary:story.summary});}catch{}
+ if(details)story.details=details;
+ return {story,related:related.map(item=>publicNewsItem(item,now))};
 }
 // News is free for everyone: every visitor gets the full archive, summaries and market snapshot.
 export function publicNewsItem(record,now=Date.now()){
