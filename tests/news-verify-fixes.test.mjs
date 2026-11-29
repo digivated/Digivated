@@ -115,3 +115,25 @@ test('discovery feeds verify original articles and leave publisher feeds indepen
  assert.equal(unavailable.discovery.techmeme.verified,1);
  assert.ok(unavailable.candidates.some(candidate=>candidate.sourceUrl===duplicate));
 });
+
+test('Reuters discovery verifies an original article without a Reuters RSS feed',()=>{
+ const source=NEWS_SOURCES.find(s=>s.id==='reuters-tech');
+ const link='https://www.reuters.com/world/asia-pacific/samsung-robot-debut-2026-11-29/';
+ const headline='Samsung gears up for debut of its first humanoid robot';
+ const [candidate]=parseFeed(`<rss><item><title>${headline}</title><link>${link}</link></item></rss>`,source);
+ const html=`<main><h1>${headline}</h1><meta property="article:published_time" content="2026-11-29T03:31:52Z"><div data-testid="paragraph-0">Samsung showed its robot prototype to its board last week and plans to debut the robot at an industry trade show in January, a person familiar with the plans said.</div></main>`;
+ const verified=verifyArticle(candidate,html);
+ assert.equal(verified.evidence.verified,true);
+ assert.equal(verified.sourcePublishedAt,'2026-11-29T03:31:52.000Z');
+ assert.equal(verifyArticle(candidate,html.replace('content="2026-11-29T03:31:52Z"','content=""')).evidence.verified,false);
+});
+
+test('a Guardian update timestamp cannot replace the first-publication dateline',()=>{
+ const source=NEWS_SOURCES.find(s=>s.id==='guardian-tech');
+ const [candidate]=parseFeed('<rss><item><title>New AI research published</title><link>https://www.theguardian.com/technology/2026/nov/28/new-ai-research</link></item></rss>',source);
+ const html=`<main><h1>New AI research published</h1><meta property="article:published_time" content="2026-11-28T20:00:47Z"><details data-gu-name="dateline"><summary>Sat 28 Nov 2026 15.00 EST</summary>First published on Sat 28 Nov 2026 11.46 EST</details><p>${para}</p></main>`;
+ assert.equal(verifyArticle(candidate,html).evidence.verified,false);
+ const verified=verifyArticle(candidate,html.replace('20:00:47','16:46:27'));
+ assert.equal(verified.evidence.verified,true);
+ assert.equal(verified.sourcePublishedAt,'2026-11-28T16:46:27.000Z');
+});

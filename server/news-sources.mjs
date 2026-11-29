@@ -38,6 +38,9 @@ export const NEWS_SOURCES=Object.freeze([
  {id:'neon-blog',name:'Neon Blog',feedUrl:'https://neon.com/blog/rss.xml',hosts:['neon.com'],category:'ai-tech'},
  {id:'sentry-changelog',name:'Sentry Changelog',feedUrl:'https://sentry.io/changelog/feed.xml',hosts:['sentry.io'],category:'ai-tech'},
  {id:'the-decoder',name:'The Decoder',feedUrl:'https://the-decoder.com/feed/',hosts:['the-decoder.com'],category:'ai-tech',sourceType:'independent-reporting'},
+ {id:'cnbc-tech',name:'CNBC Tech',feedUrl:'https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=19854910',hosts:['www.cnbc.com'],category:'ai-tech',sourceType:'independent-reporting',articleLimit:2_400_000},
+ {id:'guardian-tech',name:'The Guardian',feedUrl:'https://www.theguardian.com/us/technology/rss',hosts:['www.theguardian.com'],category:'ai-tech',sourceType:'independent-reporting'},
+ {id:'reuters-tech',name:'Reuters',hosts:['www.reuters.com'],category:'ai-tech',sourceType:'independent-reporting'},
  {id:'venturebeat',name:'VentureBeat',paused:true,feedUrl:'https://venturebeat.com/feed',hosts:['venturebeat.com'],category:'ai-tech',sourceType:'independent-reporting'},
  {id:'geekwire',name:'GeekWire',feedUrl:'https://www.geekwire.com/feed/',hosts:['www.geekwire.com'],category:'ai-tech',sourceType:'independent-reporting'},
  {id:'alternativeto',name:'AlternativeTo News',paused:true,feedUrl:'https://alternativeto.net/feeds/news/',hosts:['alternativeto.net'],category:'indie-building',sourceType:'independent-reporting'},
@@ -89,7 +92,7 @@ export function canonicalNewsUrl(value,source){
   if(source.id==='globenewswire'&&!u.pathname.startsWith('/news-release/'))return '';
   if(source.id==='openai'&&!u.pathname.startsWith('/index/'))return '';
   if(source.id==='marketwatch'&&!u.pathname.startsWith('/story/'))return '';
-  if(source.id==='cnbc-finance'&&!/^\/20\d\d\/\d\d\/\d\d\/[a-z0-9-]+\.html$/.test(u.pathname))return '';
+  if(['cnbc-finance','cnbc-tech'].includes(source.id)&&!/^\/20\d\d\/\d\d\/\d\d\/[a-z0-9-]+\.html$/.test(u.pathname))return '';
   if(source.id==='the-register'&&!u.pathname.startsWith('/security/'))return '';
   if(source.id==='wired-business'&&!u.pathname.startsWith('/story/'))return '';
   if(['mit-tr','stackoverflow'].includes(source.id)&&!/^\/20\d\d\/\d\d\/\d\d\//.test(u.pathname))return '';
@@ -103,6 +106,8 @@ export function canonicalNewsUrl(value,source){
   if(source.id==='sentry-changelog'&&!/^\/changelog\/[a-z0-9-]+\/?$/.test(u.pathname))return '';
   if(source.id==='the-decoder'&&!/^\/[a-z0-9]+(?:-[a-z0-9]+)+\/$/.test(u.pathname))return '';
   if(source.id==='venturebeat'&&!/^\/(?:technology|ai|data|security|infrastructure|programming-development)\/[a-z0-9-]+\/?$/.test(u.pathname))return '';
+  if(source.id==='guardian-tech'&&!/^\/technology\/20\d\d\/[a-z]{3}\/\d\d\/[a-z0-9-]+\/?$/.test(u.pathname))return '';
+  if(source.id==='reuters-tech'&&!/^\/(?:technology|business|world)\/(?:[a-z0-9-]+\/){0,2}[a-z0-9-]+-20\d\d-\d\d-\d\d\/?$/.test(u.pathname))return '';
   if(source.id==='geekwire'&&!/^\/20\d\d\/[a-z0-9-]+\/$/.test(u.pathname))return '';
   if(source.id==='nasdaq-markets'&&!u.pathname.startsWith('/articles/'))return '';
   u.hash='';for(const name of [...u.searchParams.keys()])if(/^(utm_|fbclid$|gclid$)/i.test(name))u.searchParams.delete(name);
@@ -185,12 +190,16 @@ export function verifyArticle(candidate,html,checkedAt=new Date().toISOString())
   const published=header.match(/<time\b(?=[^>]*\bitemprop=["']datePublished["'])[^>]*\bdatetime=["']([^"']+)["']/i)?.[1];
   if(published)dates.push(validTimestamp(published));
  }
- const original=[...new Set(dates.filter(Boolean))];
+ const guardianDateline=source.id==='guardian-tech'?html.match(/<details\b[^>]*\bdata-gu-name=["']dateline["'][^>]*>[\s\S]*?<\/details>/i)?.[0]:null;
+ const firstPublished=guardianDateline?.match(/First published on\s+([^<]+)/i)?.[1];
+ const firstPublishedMinute=firstPublished?Date.parse(firstPublished.replace(/(\d{1,2})\.(\d{2})\b/,'$1:$2')):NaN;
+ const original=[...new Set(dates.filter(date=>date&&(!firstPublished||Number.isFinite(firstPublishedMinute)&&Math.abs(Date.parse(date)-firstPublishedMinute)<60000)))];
  const norm=s=>plainText(s).toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
  const exactTitle=!!norm(candidate.headline)&&titles.some(title=>norm(title).includes(norm(candidate.headline)));
  const finalHeadlineMatched=exactTitle;
  const normalizedArticle=norm(text);
- const firstParagraph=[...scope.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi)].map(m=>plainText(m[1])).find(p=>p.length>=100&&!/cookie|newsletter|subscribe|copyright|register|advertisement|sponsored|image credits/i.test(p)&&normalizedArticle.includes(norm(p)))||'';
+ const paragraphPattern=source.id==='reuters-tech'?/<div\b[^>]*\bdata-testid=["']paragraph-\d+["'][^>]*>([\s\S]*?)<\/div>/gi:/<p\b[^>]*>([\s\S]*?)<\/p>/gi;
+ const firstParagraph=[...scope.matchAll(paragraphPattern)].map(m=>plainText(m[1])).find(p=>p.length>=100&&!/cookie|newsletter|subscribe|copyright|register|advertisement|sponsored|image credits/i.test(p)&&normalizedArticle.includes(norm(p)))||'';
  const untruncated=(candidate.feedSummary||'').replace(/\s*(?:\[\s*(?:…|\.{3})\s*\]|…|\.{3})\s*$/,'').trim();
  let sourceText=candidate.feedSummary?.length>=60&&normalizedArticle.includes(norm(candidate.feedSummary))?candidate.feedSummary:untruncated.length>=60&&normalizedArticle.includes(norm(untruncated))?untruncated:firstParagraph;
  let summarySupported=!!sourceText&&normalizedArticle.includes(norm(sourceText));
@@ -249,7 +258,7 @@ export async function collectCandidates({fetcher=fetch,now=Date.now(),knownUrls=
   try{return {feed,links:parseFeed(await getText(feed.feedUrl,source,fetcher,150_000),source)};}
   catch{return {feed,links:null};}
  }));
- await Promise.all(publishers.map(async source=>{
+ await Promise.all(publishers.filter(source=>source.feedUrl).map(async source=>{
   const status={id:source.id,name:source.name,status:'ok',checkedAt,feedUrl:source.feedUrl,found:0,verified:0,unverified:0,alreadyChecked:0,why:{}};
   const tally=result=>{for(const reason of result.evidence?.verificationReasons||[])status.why[reason]=(status.why[reason]||0)+1;};
   try{
@@ -263,7 +272,7 @@ export async function collectCandidates({fetcher=fetch,now=Date.now(),knownUrls=
    status.alreadyChecked=fresh.filter(c=>checked.has(c.sourceUrl)).length;
    const current=fresh.filter(c=>!checked.has(c.sourceUrl)).slice(0,Math.max(1,Math.min(15,maxPerSource)));
    await Promise.all(current.map(c=>articleTask(async()=>{
-    try{const result=verifyArticle(c,await getText(c.sourceUrl,source,fetcher),checkedAt);candidates.push(result);if(result.evidence.verified)status.verified++;else{status.unverified++;tally(result);}}
+    try{const result=verifyArticle(c,await getText(c.sourceUrl,source,fetcher,source.articleLimit),checkedAt);candidates.push(result);if(result.evidence.verified)status.verified++;else{status.unverified++;tally(result);}}
     catch(error){status.unverified++;{const why=/^(source_http_\d{3}|source_too_large|source_url_not_allowed|source_redirect_limit)$/.test(error.message||'')?error.message:/timeout|abort/i.test(error.name+' '+error.message)?'timeout':'network';const key='article_fetch_'+why;status.why[key]=(status.why[key]||0)+1;}candidates.push({...c,sourceText:c.feedSummary,evidence:{verified:false,checkedAt,feedUrl:source.feedUrl,timePrecision:c.sourcePublishedAt?'second':'unknown',verificationReasons:['article_could_not_be_verified']}});}
    })));
   }catch(error){status.status='failed';status.error=/^(source_http_\d{3}|source_too_large|source_url_not_allowed|xml_entities_not_allowed|invalid_feed)$/.test(error.message||'')?error.message:'source_fetch_failed';}
@@ -288,7 +297,7 @@ export async function collectCandidates({fetcher=fetch,now=Date.now(),knownUrls=
  await Promise.all(selected.map(([sourceUrl,{source,feed,status}])=>articleTask(async()=>{
   status.checked++;
   try{
-   const html=await getText(sourceUrl,source,fetcher);
+   const html=await getText(sourceUrl,source,fetcher,source.articleLimit);
    const metas=metadata(html);
    const headline=plainText(metas.find(meta=>meta.property==='og:title')?.content||tag(html,'h1')).slice(0,300);
    // Discovery feeds provide links. Display only information verified against the publisher page.
