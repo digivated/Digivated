@@ -8,7 +8,6 @@ import '../styles/reputation.css';
 import { COMMUNITY_STATUSES, REPUTATION_AWARDS, REPUTATION_ACHIEVEMENTS } from '../lib/reputation.mjs';
 const reputation = process.env.DIGIVATED_REPUTATION === '1';
 const discovery = process.env.DIGIVATED_REPUTATION_DISCOVERY === '1';
-const achievementIcons = ['tool', 'eye', 'sparkle', 'layers', 'calendar', 'like', 'upload'];
 const awardIcons = ['comment', 'like', 'eye', 'cpu', 'tool', 'book', 'calendar', 'sparkle'];
 const sections = [
   ['reputation-overview', 'Points', 'grid'], ['reputation-statuses', 'Statuses', 'shield'],
@@ -114,9 +113,9 @@ const sections = [
           <p>Equip one unlocked achievement alongside your community status.</p>
         </div></div>
         <ul class="reputation-achievements">
-          {REPUTATION_ACHIEVEMENTS.map((item, index) => <li data-achievement={item.id} data-target={item.target}>
+          {REPUTATION_ACHIEVEMENTS.map(item => <li data-achievement={item.id} data-target={item.target}>
             <div class="reputation-achievement-top">
-              <span class="reputation-icon"><UiIcon name={achievementIcons[index]} size={23}/></span>
+              <span class="reputation-icon"><ReputationMark achievement={item.id} size={23}/></span>
               <span class="reputation-lock" data-achievement-lock><UiIcon name="lock" size={15}/><span class="sr-only">Locked</span></span>
             </div>
             <h3>{item.name}</h3>

@@ -31,6 +31,7 @@ if (page && header) {
   let boardRequest = 0;
   const activityEmpty = find('[data-reputation-activity-empty]');
   const boardEmpty = find('[data-reputation-board-empty]');
+  const tierPicker = find('.reputation-tier-picker');
   const tierOptions = [...page.querySelectorAll('[data-tier-option]')];
   const tierPreviews = [...page.querySelectorAll('[data-tier-preview]')];
   const milestones = [...page.querySelectorAll('[data-reputation-milestone]')];
@@ -38,6 +39,7 @@ if (page && header) {
   let selectedManually = false;
 
   function selectTier(index, announce = false) {
+    tierPicker?.style.setProperty('--selected-tier', String(index));
     tierPreviews.forEach((preview, position) => { preview.hidden = position !== index; });
     tierOptions.forEach((option, position) => { option.setAttribute('aria-pressed', String(position === index)); });
     if (announce) tierAnnouncement.textContent = tierPreviews[index].textContent.trim().replace(/\s+/g, ' ');
