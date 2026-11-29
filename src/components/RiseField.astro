@@ -1,7 +1,9 @@
 ---
-// Homepage hero art: a field of small cells that builds up into a rising skyline,
-// with a few loose cells drifting above it and one "point" popping out of the tallest column.
-// Pure SVG + CSS. Static (fully drawn) when the visitor prefers reduced motion.
+// Homepage hero art: a field of small cells that builds up into a rising skyline.
+// After it builds, it keeps moving: a crest rolls across the column tops like an
+// equalizer, some top cells flicker, loose gray cells float up and fade, and one
+// "point" pops out of the tallest column.
+// Pure SVG + CSS (transform/opacity/fill only). Static when the visitor prefers reduced motion.
 const COLS = 34;
 const ROWS = 11;
 const STEP = 11;
@@ -11,25 +13,30 @@ const SIZE = 8;
 let seed = 7;
 const rand = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
 
-type Cell = { x: number; y: number; d: number; kind: 'base' | 'dust' };
+type Cell = { x: number; y: number; d: number; kind: 'base' | 'tip' | 'dust' | 'crest' | 'crest-soft' };
 const cells: Cell[] = [];
 const heights: number[] = [];
 for (let c = 0; c < COLS; c++) {
   const t = c / (COLS - 1);
-  const h = Math.max(1, Math.min(ROWS - 1, Math.round(1 + 8.4 * Math.pow(t, 1.5) + (rand() - 0.5) * 2.2)));
+  const h = Math.max(1, Math.min(ROWS - 2, Math.round(1 + 8.2 * Math.pow(t, 1.5) + (rand() - 0.5) * 2.2)));
   heights.push(h);
   for (let r = 0; r < h; r++) {
-    cells.push({ x: c * STEP, y: (ROWS - 1 - r) * STEP, d: c * 28 + r * 34, kind: 'base' });
+    // About a third of the column tops flicker now and then.
+    const tip = r === h - 1 && rand() < 0.35;
+    cells.push({ x: c * STEP, y: (ROWS - 1 - r) * STEP, d: tip ? Math.round(rand() * 5000) : c * 28 + r * 34, kind: tip ? 'tip' : 'base' });
   }
-  // Loose cells above the skyline, thinning out with height.
-  for (let r = h + 1; r < ROWS; r++) {
-    if (rand() < 0.16 * (1 - (r - h) / ROWS)) {
-      cells.push({ x: c * STEP, y: (ROWS - 1 - r) * STEP, d: Math.round(rand() * 4200), kind: 'dust' });
+  // The rolling crest: one solid cell and one soft cell just above each column.
+  cells.push({ x: c * STEP, y: (ROWS - 1 - h) * STEP, d: c * 95, kind: 'crest' });
+  if (h + 1 < ROWS) cells.push({ x: c * STEP, y: (ROWS - 2 - h) * STEP, d: c * 95, kind: 'crest-soft' });
+  // Loose cells above the skyline that float up and fade.
+  for (let r = h + 2; r < ROWS; r++) {
+    if (rand() < 0.2 * (1 - (r - h) / ROWS)) {
+      cells.push({ x: c * STEP, y: (ROWS - 1 - r) * STEP, d: Math.round(rand() * 6000), kind: 'dust' });
     }
   }
 }
 const peak = heights.indexOf(Math.max(...heights));
-const peakTop = (ROWS - heights[peak]) * STEP - STEP;
+const peakTop = (ROWS - heights[peak]) * STEP - STEP * 2;
 const width = COLS * STEP - (STEP - SIZE);
 const height = ROWS * STEP - (STEP - SIZE);
 ---
@@ -59,27 +66,52 @@ const height = ROWS * STEP - (STEP - SIZE);
     overflow: visible;
   }
 
-  .rise-cell {
+  .rise-cell,
+  .rise-point {
     transform-box: fill-box;
     transform-origin: center;
   }
 
+  /* 1. Build-up on load. */
   .rise-cell.is-base {
     fill: #141414;
     animation: rise-build .55s cubic-bezier(.2, .8, .2, 1) both;
     animation-delay: var(--d);
   }
 
+  /* 2. Some column tops flicker to gray and back. */
+  .rise-cell.is-tip {
+    fill: #141414;
+    animation:
+      rise-build .55s cubic-bezier(.2, .8, .2, 1) both,
+      rise-flicker 5.5s ease-in-out infinite;
+    animation-delay: 1.2s, calc(1.8s + var(--d));
+  }
+
+  /* 3. A crest rolls left to right across the skyline, over and over. */
+  .rise-cell.is-crest,
+  .rise-cell.is-crest-soft {
+    opacity: 0;
+    animation: rise-crest 3.4s cubic-bezier(.4, 0, .2, 1) infinite;
+    animation-delay: calc(1.6s + var(--d));
+  }
+  .rise-cell.is-crest { fill: #141414; }
+  .rise-cell.is-crest-soft {
+    fill: #c9c9cf;
+    animation-name: rise-crest-soft;
+  }
+
+  /* 4. Loose cells float up and fade. */
   .rise-cell.is-dust {
     fill: #c9c9cf;
-    animation: rise-twinkle 4.8s ease-in-out infinite;
+    opacity: 0;
+    animation: rise-float 6s ease-in-out infinite;
     animation-delay: var(--d);
   }
 
+  /* 5. A point pops out of the tallest column. */
   .rise-point {
     fill: #141414;
-    transform-box: fill-box;
-    transform-origin: center;
     animation: rise-climb 5.2s cubic-bezier(.45, 0, .2, 1) 1.4s infinite both;
   }
 
@@ -88,13 +120,30 @@ const height = ROWS * STEP - (STEP - SIZE);
     to { opacity: 1; transform: none; }
   }
 
-  @keyframes rise-twinkle {
-    0%, 100% { opacity: .35; }
-    45% { opacity: 1; }
-    60% { opacity: .6; }
+  @keyframes rise-flicker {
+    0%, 70%, 100% { fill: #141414; }
+    78%, 86% { fill: #c9c9cf; }
   }
 
-  /* The point rises out of the tallest column, holds at the top, then resets. */
+  @keyframes rise-crest {
+    0%, 62%, 100% { opacity: 0; transform: translateY(4px) scale(.5); }
+    14%, 34% { opacity: 1; transform: none; }
+    50% { opacity: 0; transform: translateY(2px) scale(.7); }
+  }
+
+  @keyframes rise-crest-soft {
+    0%, 8%, 56%, 100% { opacity: 0; transform: translateY(4px) scale(.5); }
+    20%, 30% { opacity: 1; transform: none; }
+    44% { opacity: 0; transform: translateY(2px) scale(.7); }
+  }
+
+  @keyframes rise-float {
+    0% { opacity: 0; transform: translateY(6px); }
+    25% { opacity: .9; }
+    70% { opacity: .5; }
+    100% { opacity: 0; transform: translateY(-16px); }
+  }
+
   @keyframes rise-climb {
     0% { opacity: 0; transform: translateY(var(--climb)); }
     8% { opacity: 1; transform: translateY(var(--climb)); }
@@ -104,10 +153,25 @@ const height = ROWS * STEP - (STEP - SIZE);
     100% { opacity: 0; transform: translateY(0) scale(1); }
   }
 
+  /* Pause the motion while the art is off screen or the tab is hidden (set by the script below). */
+  .rise-field[data-paused] :is(.rise-cell, .rise-point) { animation-play-state: paused; }
+
   @media (prefers-reduced-motion: reduce) {
-    .rise-cell.is-base,
-    .rise-cell.is-dust,
-    .rise-point { animation: none; }
+    .rise-cell,
+    .rise-point { animation: none !important; }
+    .rise-cell.is-crest,
+    .rise-cell.is-crest-soft { display: none; }
     .rise-cell.is-dust { opacity: .6; }
   }
 </style>
+
+<script>
+  // Saves battery: pause the endless motion when the art can't be seen.
+  const field = document.querySelector<HTMLElement>('.rise-field');
+  if (field && 'IntersectionObserver' in window) {
+    let visible = true;
+    const sync = () => field.toggleAttribute('data-paused', !visible || document.hidden);
+    new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; sync(); }).observe(field);
+    document.addEventListener('visibilitychange', sync);
+  }
+</script>
