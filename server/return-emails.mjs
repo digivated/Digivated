@@ -4,7 +4,7 @@ import { createClient } from '@supabase/supabase-js';
 import { verifiedAccount } from './project-account.mjs';
 import { redisClient } from './submissions.mjs';
 import { notificationPreferencesKey } from './notifications.mjs';
-import { renderEmail, renderEmailAvatar } from './email-layout.mjs';
+import { renderEmail } from './email-layout.mjs';
 import { weeklyMembers as MEMBERS, weeklyPreference as preference, emailSubscriberId, isEmailSubscriber, weeklyOptOut, stopWeeklyEmail } from './weekly-subscriptions.mjs';
 
 // Small on-theme pages for the unsubscribe link.
@@ -43,8 +43,8 @@ async function sendConfirmation(redis, { id, email }, mailer, fetcher, logger) {
  const key = tokenKey(token);
  await redis(['SET', key, JSON.stringify({ id, email }), 'EX', 86400]);
  const message = renderEmail({
-  label: 'DIGIVATED / WEEKLY', showAvatar: true, title: 'Confirm your weekly digest',
-  paragraphs: ['Confirm to get a weekly email with new launches on Digivated.'],
+  label: 'DIGIVATED / WEEKLY', title: 'Confirm your weekly email',
+  paragraphs: ['Get a short roundup of new indie projects every Monday. Confirm below to get the next issue.'],
   cta: { label: 'Confirm subscription', href: `https://digivated.com/email-preferences?token=${token}` },
   after: ['If you didn’t request this, ignore this email. The link expires in 24 hours.'],
  });
@@ -150,9 +150,6 @@ export function makeReturnEmailHandler(deps={}){return async(req,res)=>{
  }catch{return json(res,503,{error:'Email preferences are temporarily unavailable.'});}
 };}
 
-const escapeHtml = value => String(value).replace(/[&<>"']/g, char => ({
- '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-})[char]);
 const directoryUrl = 'https://digivated.com/discover';
 
 const notificationsUrl = 'https://digivated.com/notifications';
@@ -162,44 +159,20 @@ const announcementCopy = 'When your project goes live, you’ll now see its appr
 const FIRST_MONDAY_DIGEST = Date.UTC(2026, 10, 23, 15);
 const LAST_SUNDAY_DIGEST = Date.UTC(2026, 10, 22, 15);
 function digestContent(projects, unsubscribe, address, announce = false) {
- const link = project => `https://digivated.com/projects/listing/${encodeURIComponent(project.id)}`;
- const text = [
-  ...(announce ? [announcementTitle, announcementCopy, `Open Notifications: ${notificationsUrl}`] : []),
-  ...(projects.length ? ['New this week on Digivated', 'A short list of indie projects that went live this week.'] : []),
-  ...projects.map(project => `${project.name}\n${link(project)}`),
-  `Browse all projects: ${directoryUrl}`,
-  `Unsubscribe: ${unsubscribe}\n\nDigivated\n${address}`
- ].join('\n\n');
- const items = projects.map(project =>
-  `<li style="margin:0 0 14px"><a style="color:#f1f1f1;text-decoration:underline;overflow-wrap:anywhere" href="${link(project)}">${escapeHtml(project.name)}</a></li>`
- ).join('');
- const announcement = announce ? `<h1 style="margin:0 0 12px;color:#f1f1f1;font:700 23px/1.3 'Courier New',monospace">${announcementTitle}</h1>
-<p style="margin:0 0 14px;color:#c8c8c8">${announcementCopy}</p>
-<p style="margin:0 0 30px"><a href="${notificationsUrl}" style="color:#f1f1f1;text-decoration:underline">Open Notifications &rarr;</a></p>` : '';
- const projectHeading = announce ? 'h2' : 'h1';
- const projectList = projects.length ? `<${projectHeading} style="margin:0 0 12px;color:#f1f1f1;font:700 25px/1.2 'Courier New',monospace">New this week</${projectHeading}>
-<p style="margin:0 0 24px;color:#c8c8c8">A short list of indie projects that went live this week.</p>
-<ul style="margin:0 0 24px;padding-left:24px;color:#bfc2c5">${items}</ul>` : '';
- const html = `<!doctype html>
-<html lang="en" dir="ltr">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="color-scheme" content="dark"><meta name="supported-color-schemes" content="dark">
-<title>New this week on Digivated</title></head>
-<body bgcolor="#0b0b0b" style="margin:0;background-color:#0b0b0b;color:#e7e7e7">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#0b0b0b" style="background-color:#0b0b0b">
-<tr><td align="center">
-<!--[if mso]><table role="presentation" width="560" cellpadding="0" cellspacing="0"><tr><td><![endif]-->
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;text-align:left;background-color:#0b0b0b">
-<tr><td style="padding:36px 24px 32px;color:#e7e7e7;font:16px/1.65 Arial,sans-serif">
-<p style="margin:0 0 22px;color:#bfc2c5;font:700 13px/1.5 'Courier New',monospace;letter-spacing:1px">${renderEmailAvatar()}[ DIGIVATED / WEEKLY ]</p>
-${announcement}${projectList}
-<p style="margin:0 0 32px;font:700 15px/1.5 'Courier New',monospace"><a href="${directoryUrl}" style="color:#f1f1f1;text-decoration:underline">Browse all projects &rarr;</a></p>
-<p style="margin:0;color:#a9a9a9;font-size:13px;line-height:1.6">Digivated<br>${escapeHtml(address).replace(/\r?\n/g, '<br>')}<br><a style="color:#c8c8c8;text-decoration:underline" href="${escapeHtml(unsubscribe)}">Unsubscribe</a></p>
-</td></tr></table>
-<!--[if mso]></td></tr></table><![endif]-->
-</td></tr></table>
-</body></html>`;
- return { text, html };
+ const projectIntro = 'A short list of indie projects that went live this week.';
+ return renderEmail({
+  label: 'DIGIVATED / WEEKLY',
+  title: announce ? announcementTitle : 'New this week',
+  preheader: announce ? 'Project approvals and activity settings now have a home in Notifications.' : projectIntro,
+  paragraphs: [announce ? announcementCopy : projectIntro],
+  links: announce ? [{ label: 'Open Notifications', href: notificationsUrl }] : [],
+  listTitle: announce ? 'New this week' : undefined,
+  list: projects.map(project => ({
+   label: project.name, href: `https://digivated.com/projects/listing/${encodeURIComponent(project.id)}`,
+  })),
+  cta: { label: 'Browse the directory', href: directoryUrl },
+  footer: [address, { label: 'Unsubscribe', href: unsubscribe }],
+ });
 }
 
 export function makeWeeklyDigestHandler(deps={}){return async(req,res)=>{

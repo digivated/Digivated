@@ -54,7 +54,8 @@ export async function sendActivityEmail(redis, item, {
     const message = renderEmail({
       label: 'DIGIVATED / ACTIVITY',
       title,
-      paragraphs: ['Sign in to Digivated to see the activity.'],
+      preheader: 'Open Notifications to catch up on Digivated.',
+      paragraphs: ['You can catch up in your Digivated notifications whenever you’re ready.'],
       cta: { label: 'Open Notifications', href: notificationsUrl },
       footer: [{ label: 'Manage activity emails', href: `${notificationsUrl}#notification-preferences` }],
     });

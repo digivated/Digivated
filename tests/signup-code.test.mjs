@@ -53,7 +53,7 @@ function harness() {
     await handleSignup({ body, ip: '203.0.113.9', env, redis: store.redis, fetcher, createUser, send: (status, data) => { result = { status, data }; } });
     return result;
   };
-  const codeFrom = message => /verification code is (\d{6})/.exec(message.html || message.text || '')?.[1];
+  const codeFrom = message => /verification code is (\d{6})/.exec(message.text || '')?.[1];
   return { store, sent, created, call, codeFrom };
 }
 

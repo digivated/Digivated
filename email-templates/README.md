@@ -1,7 +1,7 @@
 # Email templates
 
-All automatic emails share one look from `server/email-layout.mjs` (dark,
-`[ DIGIVATED / … ]` label, one button, plain-text version).
+App-generated emails use the shared Digivated layout in `server/email-layout.mjs` and include a plain-text version.
+Verification emails keep the code in a single selectable text block.
 
 The `supabase-*.html` files are the same look for Supabase Auth's own emails.
 Paste each into Supabase → Authentication → Email Templates:

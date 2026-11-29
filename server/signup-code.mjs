@@ -86,10 +86,11 @@ export async function handleSignup({ body, ip, env, redis, fetcher, createUser, 
   await redis(['EVAL', storeCode, 2, key, recentKey, digest(email, challenge, code), String(codeLifetime), challenge, String(recentCodes)]);
   const message = renderEmail({
     label: 'DIGIVATED / ACCOUNT',
-    title: 'Verify your email.',
+    title: 'Verify your email',
     preheader: 'Enter the code on Digivated to finish signing up.',
-    paragraphs: [`Your Digivated verification code is ${code}.`, 'Enter it on the signup page within 30 minutes. If you asked for more than one code, any of the latest ones works.'],
-    after: ['If you didn’t request this code, you can ignore this email.'],
+    paragraphs: ['Enter this code on Digivated to finish signing up.'],
+    code,
+    after: ['This code expires in 30 minutes. If you didn’t request it, you can ignore this email.'],
   });
   const delivered = await sendEmail(mailEnv, fetcher, { ...message, to: email, subject: 'Your Digivated verification code', idempotencyKey: 'signup-' + challenge }).catch(() => false);
   if (!delivered) {

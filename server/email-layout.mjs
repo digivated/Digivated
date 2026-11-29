@@ -1,43 +1,65 @@
-// One look for every Digivated email: dark, monospace labels in [ brackets ],
-// a single clear button, plain-text twin for every message. Inline styles and
-// tables only, so it renders the same in Gmail, Apple Mail and Outlook.
+// Shared layout for transactional emails and the weekly digest.
+// Tables and inline styles keep the hierarchy intact in older email clients.
 const escape = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
-const MONO = "'Courier New',Courier,monospace";
 const SANS = 'Arial,Helvetica,sans-serif';
+const MONO = "'Courier New',Courier,monospace";
+const HOME = 'https://digivated.com/';
 
-export function renderEmailAvatar() {
-  return '<img src="https://digivated.com/email/digivated-profile.jpg" width="48" height="48" alt="" style="display:inline-block;vertical-align:middle;margin-right:10px;border:0;border-radius:50%;background:#111111">';
+const paragraph = text => `<p style="margin:0 0 14px;color:#3f3f49;font:16px/1.6 ${SANS};overflow-wrap:anywhere">${escape(text)}</p>`;
+const textLink = ({ href, label }) => `<a href="${escape(href)}" style="color:#343044;text-decoration:underline">${escape(label)}</a>`;
+const asTextLink = ({ href, label }) => `${label}: ${href}`;
+
+function renderRows(list, listTitle) {
+  if (!list.length) return '';
+  return `${listTitle ? `<h2 style="margin:0 0 8px;color:#201e28;font:700 18px/1.4 ${SANS}">${escape(listTitle)}</h2>` : ''}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 20px;border:1px solid #e5e3eb;border-radius:12px;background-color:#faf9fc">
+${list.map((item, index) => `<tr><td style="padding:13px 15px;${index ? 'border-top:1px solid #e5e3eb;' : ''}color:#24212d;font:700 15px/1.5 ${SANS};overflow-wrap:anywhere">${item.href ? textLink(item) : escape(item.label)}${item.note ? `<br><span style="font-weight:400;color:#4d495a">${escape(item.note)}</span>` : ''}</td></tr>`).join('')}
+</table>`;
 }
 
-// paragraphs: strings (escaped). list: [{label, href?, note?}]. cta: {label, href}.
-export function renderEmail({ label = 'DIGIVATED', title, preheader = '', showAvatar = false, paragraphs = [], list = [], cta, after = [], footer = [] }) {
-  const p = text => `<p style="margin:0 0 16px;color:#c8c8c8;font:15px/1.65 ${SANS}">${escape(text)}</p>`;
-  const items = list.length ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:4px 0 22px;border-top:1px dashed #2e2e2e">${list.map(item => `<tr><td style="padding:12px 0;border-bottom:1px dashed #2e2e2e;font:15px/1.5 ${SANS}">${item.href ? `<a href="${escape(item.href)}" style="color:#f1f1f1;font-weight:700;text-decoration:none">${escape(item.label)}</a>` : `<span style="color:#f1f1f1;font-weight:700">${escape(item.label)}</span>`}${item.note ? `<br><span style="color:#9a9a9a;font:13px/1.5 ${SANS}">${escape(item.note)}</span>` : ''}</td></tr>`).join('')}</table>` : '';
-  const button = cta ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:6px 0 26px"><tr><td bgcolor="#ececec" style="background-color:#ececec;border:1px solid #ececec"><a href="${escape(cta.href)}" style="display:inline-block;padding:12px 20px;color:#0a0a0a;font:700 14px/1 ${SANS};text-decoration:none">${escape(cta.label)} &rarr;</a></td></tr></table>` : '';
-  const foot = footer.map(line => typeof line === 'string' ? escape(line) : `<a href="${escape(line.href)}" style="color:#c8c8c8;text-decoration:underline">${escape(line.label)}</a>`).join('<br>');
+export function renderEmail({
+  label = 'DIGIVATED', title, preheader = '', paragraphs = [], list = [], listTitle,
+  links = [], code, cta, after = [], callout, footer = [],
+}) {
+  const category = label.replace(/^DIGIVATED(?:\s*\/\s*)?/i, '');
+  const codeCard = code ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 18px;border:1px solid #ddd6f0;border-radius:12px;background-color:#f3effb"><tr><td align="center" style="padding:17px 12px 18px">
+<p style="margin:0 0 4px;color:#54486f;font:700 12px/1.4 ${SANS}">Verification code</p>
+<p dir="ltr" style="margin:0;color:#222033;font:700 39px/1.25 ${MONO};letter-spacing:4px">${escape(code)}</p>
+</td></tr></table>` : '';
+  const button = cta ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:2px 0 16px"><tr><td bgcolor="#24212d" style="border:1px solid #24212d;border-radius:9px;mso-padding-alt:13px 20px"><a href="${escape(cta.href)}" style="display:inline-block;padding:13px 20px;color:#ffffff;font:700 14px/1.3 ${SANS};text-decoration:none;mso-padding-alt:0">${escape(cta.label)}</a></td></tr></table>` : '';
+  const aside = callout ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 6px;border-left:3px solid #b6a6df;background-color:#f6f3fc"><tr><td style="padding:12px 14px;color:#42394e;font:14px/1.55 ${SANS};overflow-wrap:anywhere"><strong>${escape(callout.title)}</strong><br>${escape(callout.body)}</td></tr></table>` : '';
+  const foot = footer.map(line => typeof line === 'string' ? escape(line).replace(/\r?\n/g, '<br>') : textLink(line)).join('<br>');
   const html = `<!doctype html>
-<html lang="en" dir="ltr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="color-scheme" content="dark"><meta name="supported-color-schemes" content="dark"><title>${escape(title)}</title></head>
-<body bgcolor="#0b0b0b" style="margin:0;padding:0;background-color:#0b0b0b;color:#e7e7e7">
-<span style="display:none;max-height:0;overflow:hidden;opacity:0;color:#0b0b0b">${escape(preheader || title)}</span>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#0b0b0b" style="background-color:#0b0b0b"><tr><td align="center" style="padding:0 12px">
+<html lang="en" dir="ltr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"><title>${escape(title)}</title></head>
+<body bgcolor="#f4f3f7" style="margin:0;padding:0;background-color:#f4f3f7;color:#201e28">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all">${escape(preheader || title)}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#f4f3f7"><tr><td align="center" style="padding:22px 12px">
 <!--[if mso]><table role="presentation" width="560" cellpadding="0" cellspacing="0"><tr><td><![endif]-->
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;text-align:left;background-color:#0b0b0b">
-<tr><td style="padding:34px 12px 8px">${showAvatar ? renderEmailAvatar() : ''}<a href="https://digivated.com/" style="color:#bfc2c5;font:700 12px/1.5 ${MONO};letter-spacing:1.5px;text-decoration:none">[ ${escape(label)} ]</a></td></tr>
-<tr><td style="padding:10px 12px 0">
-<h1 style="margin:0 0 16px;color:#f4f4f4;font:700 24px/1.3 ${SANS};letter-spacing:-.3px">${escape(title)}</h1>
-${paragraphs.map(p).join('')}${items}${button}${after.map(p).join('')}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#ffffff" style="max-width:560px;text-align:left;border:1px solid #e5e3eb;border-radius:16px">
+<tr><td style="padding:18px 22px 12px;border-top:4px solid #a99acb;border-radius:16px 16px 0 0">
+<table role="presentation" cellpadding="0" cellspacing="0"><tr>
+<td style="padding-right:11px"><img src="${HOME}digivated-daylight-mark.png" width="48" height="48" alt="" style="display:block;border:0;border-radius:11px;background-color:#ffffff"></td>
+<td style="font:700 19px/1.35 ${SANS}"><a href="${HOME}" style="color:#201e28;text-decoration:none">Digivated</a>${category ? `<br><span style="color:#645a78;font:700 11px/1.4 ${SANS};letter-spacing:1px">${escape(category)}</span>` : ''}</td>
+</tr></table>
 </td></tr>
-<tr><td style="padding:18px 12px 36px"><p style="margin:0 0 14px;padding-top:14px;border-top:1px dashed #2e2e2e;color:#4a4a4a;font:12px/1 ${MONO}">+</p>
-<p style="margin:0;color:#8f8f8f;font:12px/1.7 ${SANS}">Digivated &middot; Keep looking forward.${foot ? `<br>${foot}` : ''}</p></td></tr>
+<tr><td style="padding:9px 22px 19px">
+<h1 style="margin:0 0 13px;color:#201e28;font:700 28px/1.2 ${SANS};letter-spacing:-.35px;overflow-wrap:anywhere">${escape(title)}</h1>
+${paragraphs.map(paragraph).join('')}${codeCard}
+${links.map(link => `<p style="margin:0 0 17px;font:700 14px/1.5 ${SANS}">${textLink(link)}</p>`).join('')}
+${renderRows(list, listTitle)}${button}${after.map(paragraph).join('')}${aside}
+</td></tr>
+<tr><td bgcolor="#faf9fc" style="padding:14px 22px 17px;border-top:1px solid #e5e3eb;border-radius:0 0 16px 16px;color:#575363;font:13px/1.65 ${SANS}"><p style="margin:0">Digivated${foot ? `<br>${foot}` : ''}</p></td></tr>
 </table>
 <!--[if mso]></td></tr></table><![endif]-->
 </td></tr></table></body></html>`;
   const text = [
-    `[ ${label} ]`, title, ...paragraphs,
-    ...list.map(item => `- ${item.label}${item.href ? `: ${item.href}` : ''}${item.note ? `\n  ${item.note}` : ''}`),
-    ...(cta ? [`${cta.label}: ${cta.href}`] : []), ...after,
-    ['Digivated', ...footer.map(line => typeof line === 'string' ? line : `${line.label}: ${line.href}`)].join('\n'),
+    category ? `Digivated / ${category}` : 'Digivated', title, ...paragraphs,
+    ...(code ? [`Your Digivated verification code is ${code}.`] : []),
+    ...links.map(asTextLink), ...(list.length && listTitle ? [listTitle] : []),
+    ...list.map(item => `- ${item.href ? asTextLink(item) : item.label}${item.note ? `\n  ${item.note}` : ''}`),
+    ...(cta ? [asTextLink(cta)] : []), ...after,
+    ...(callout ? [`${callout.title}\n${callout.body}`] : []),
+    ['Digivated', ...footer.map(line => typeof line === 'string' ? line : asTextLink(line))].join('\n'),
   ].join('\n\n');
   return { html, text };
 }

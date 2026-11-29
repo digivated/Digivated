@@ -38,7 +38,7 @@ test('owner emails are on theme, escape project names and never carry private fe
   const named = { ...saved, name: 'Pocket <script>alert(1)</script>' };
   const live = projectUpdate(previous, named);
   assert.match(live.subject, /is live on Digivated/);
-  assert.match(live.html, /\[ DIGIVATED \/ LIVE \]/);
+  assert.match(live.html, />LIVE<\/span>/);
   assert.match(live.html, /projects\/listing\/project-1/);
   assert.doesNotMatch(live.html, /<script>alert/);
   assert.match(live.html, /&lt;script&gt;/);

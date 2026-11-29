@@ -12,38 +12,38 @@ const listing = record => `https://digivated.com/projects/listing/${encodeURICom
 const updates = {
   approved: record => ({
     subject: `${record.name || 'Your project'} is live on Digivated`,
-    label: 'DIGIVATED / LIVE', title: 'Your project is live.',
-    paragraphs: [`${record.name || 'Your project'} is now public on Digivated and in this week’s launches.`, 'Share the link with people who’d try it. Upvotes and comments this week decide the weekly podium.'],
+    label: 'DIGIVATED / LIVE', title: 'Your project is live',
+    paragraphs: [`${record.name || 'Your project'} is now public on Digivated and in this week’s launches.`, 'Share your listing with people who’d try it. Upvotes and comments help decide this week’s podium.'],
     cta: { label: 'View your listing', href: listing(record) },
     after: ['Your dashboard shows views, visits, upvotes and comments as they come in.'],
   }),
   featured: record => ({
     subject: `${record.name || 'Your project'} is featured on Digivated`,
-    label: 'DIGIVATED / FEATURED', title: 'Your project is featured.',
+    label: 'DIGIVATED / FEATURED', title: 'Your project is featured',
     paragraphs: [`${record.name || 'Your project'} now has a featured spot on the Digivated homepage.`],
     cta: { label: 'View your listing', href: listing(record) },
   }),
   rejected: record => ({
     subject: 'Your Digivated project has an update',
-    label: 'DIGIVATED / REVIEW', title: 'Your project was reviewed.',
-    paragraphs: [`${record.name || 'Your project'} was reviewed and not approved this time. Sign in to read the reviewer’s notes and update it.`],
+    label: 'DIGIVATED / REVIEW', title: 'Your project was reviewed',
+    paragraphs: [`${record.name || 'Your project'} didn’t get approved this time. You can review your project and any notes in your dashboard.`],
     cta: { label: 'Open your projects', href: ACCOUNT },
   }),
   archived: record => ({
     subject: 'Your Digivated project has an update',
-    label: 'DIGIVATED / UPDATE', title: 'Your project was archived.',
+    label: 'DIGIVATED / UPDATE', title: 'Your project was archived',
     paragraphs: [`${record.name || 'Your project'} is no longer listed. Sign in for details.`],
     cta: { label: 'Open your projects', href: ACCOUNT },
   }),
   pending: record => ({
     subject: 'Your Digivated project has an update',
-    label: 'DIGIVATED / REVIEW', title: 'Your project is back in review.',
+    label: 'DIGIVATED / REVIEW', title: 'Your project is back in review',
     paragraphs: [`${record.name || 'Your project'} is being reviewed again. We’ll email you when that’s done.`],
     cta: { label: 'Open your projects', href: ACCOUNT },
   }),
   feedback: record => ({
     subject: 'New private feedback on your Digivated project',
-    label: 'DIGIVATED / FEEDBACK', title: 'You have new private feedback.',
+    label: 'DIGIVATED / FEEDBACK', title: 'You have new private feedback',
     paragraphs: [`The Digivated team left private feedback on ${record.name || 'your project'}. Sign in to read it.`],
     cta: { label: 'Read your feedback', href: ACCOUNT },
   }),
@@ -57,7 +57,7 @@ export function projectUpdate(previous, record) {
   const make = statusChanged ? (updates[record.status] || updates.pending) : updates.feedback;
   const { subject, ...content } = record.badgeHold && statusChanged && record.status === 'pending' ? {
     subject: 'Add your badge to restore your Digivated listing',
-    label: 'DIGIVATED / LISTING', title: 'Your listing is paused.',
+    label: 'DIGIVATED / LISTING', title: 'Your listing is paused',
     paragraphs: [
       `${record.name || 'Your project'} is off the public board because we couldn’t find its Digivated badge. Your project details and votes are saved.`,
       'Open Your Projects, copy the badge to the listed page on your website, publish your site, then choose Check my website to verify and restore your listing.',
@@ -65,7 +65,7 @@ export function projectUpdate(previous, record) {
     cta: { label: 'Open Your Projects', href: `${ACCOUNT}#project-${encodeURIComponent(record.id)}` },
   } : previous.badgeHold && statusChanged && ['approved','featured'].includes(record.status) ? {
     subject: 'Your Digivated listing is back online',
-    label: 'DIGIVATED / LISTING', title: 'Badge verified.',
+    label: 'DIGIVATED / LISTING', title: 'Badge verified',
     paragraphs: [`${record.name || 'Your project'} is back on Digivated with its original listing and votes.`, 'Keep the badge published on your project website.'],
     cta: { label: 'View your listing', href: listing(record) },
   } : make(record);
@@ -100,7 +100,7 @@ export function awardEmail(record, rank, weekStart) {
     to: record.email,
     subject: `${record.name || 'Your project'} placed ${place} this week on Digivated`,
     ...renderEmail({
-      label: 'DIGIVATED / WEEKLY PODIUM', title: `★ ${place} launch of the week.`,
+      label: 'DIGIVATED / WEEKLY PODIUM', title: `You placed ${place} this week`,
       preheader: `${record.name || 'Your project'} finished ${place} in the week of ${week}.`,
       paragraphs: [`${record.name || 'Your project'} finished ${place} in Digivated’s launches for the week of ${week}. See the result in Last week’s launches.`, 'Your dashboard has an award badge you can add to your site.'],
       cta: { label: 'Get your award badge', href: ACCOUNT },
@@ -124,34 +124,45 @@ export async function sendAwardEmail(record, rank, weekStart, env = process.env,
 
 // Free launches only go live once the badge is on the maker's site.
 const launchDay = record => new Date(freeLaunchTime(record)).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric', timeZone: 'America/New_York' });
-const badgeTip = 'Using an AI site builder or coding assistant? Copy your badge HTML from Digivated and paste it into the chat with this prompt: “Add this exact HTML to my homepage footer. Keep the link, image, and data attributes intact, and make sure the badge is in the published page’s HTML. Show me what changed so I can publish it.” Paste your badge HTML below the prompt.';
+const badgeTip = {
+  title: 'Using an AI site builder?',
+  body: 'Paste your badge HTML with this prompt: “Add this exact HTML to my homepage footer. Keep the link, image, and data attributes intact.”',
+};
 const badgeWhen = record => freeLaunchTime(record) > Date.now() ? `is booked for ${launchDay(record)}` : 'is waiting to go live';
-const badgeSteps = 'Copy the badge from Your Projects, add it to your homepage footer, and publish your site. We check automatically every 15 minutes; you do not need to click anything. Once we find the badge, your project is ready for launch.';
+const badgeSteps = [
+  { label: '1. Copy the badge HTML from Your Projects.' },
+  { label: '2. Add it to your homepage footer.' },
+  { label: '3. Publish your website.' },
+];
+const badgeCheck = 'We check automatically every 15 minutes. Your launch can go live once we find the badge.';
 const badgeMessages = {
   finish: record => ({
     subject: `One step left to launch ${record.name || 'your project'}`,
-    label: 'DIGIVATED / LAUNCH', title: 'Your badge is the last step.',
-    paragraphs: [`${record.name || 'Your project'} ${badgeWhen(record)}. It stays off the board until the Digivated badge is on your site.`, badgeSteps],
+    label: 'DIGIVATED / LAUNCH', title: 'Your badge is the last step',
+    paragraphs: [`${record.name || 'Your project'} ${badgeWhen(record)}. It stays off the board until the Digivated badge is on your site.`],
+    list: badgeSteps,
     cta: { label: 'Open your badge', href: `${ACCOUNT}#project-${encodeURIComponent(record.id)}` },
-    after: [badgeTip],
+    after: [badgeCheck], callout: badgeTip,
   }),
   nudge: record => ({
     subject: `One step left to launch ${record.name || 'your project'}`,
-    label: 'DIGIVATED / LAUNCH', title: 'Add your badge to launch.',
-    paragraphs: [`${record.name || 'Your project'} ${badgeWhen(record)}. It only goes live once the Digivated badge is on your site.`, badgeSteps],
+    label: 'DIGIVATED / LAUNCH', title: 'Add your badge to launch',
+    paragraphs: [`${record.name || 'Your project'} ${badgeWhen(record)}. It only goes live once the Digivated badge is on your site.`],
+    list: badgeSteps,
     cta: { label: 'Open your badge', href: `${ACCOUNT}#project-${encodeURIComponent(record.id)}` },
-    after: [badgeTip],
+    after: [badgeCheck], callout: badgeTip,
   }),
   'last-call': record => ({
     subject: `${record.name || 'Your project'} launches ${launchDay(record)}. Your badge is still missing`,
-    label: 'DIGIVATED / LAST CALL', title: 'Your launch is almost here.',
-    paragraphs: [`${record.name || 'Your project'} launches ${launchDay(record)}, and the badge is still missing on ${record.url}.`, 'Add the badge to your homepage footer and publish your site. We check automatically every 15 minutes. Your launch waits until the badge is verified.'],
+    label: 'DIGIVATED / LAST CALL', title: 'Your launch is almost here',
+    paragraphs: [`${record.name || 'Your project'} launches ${launchDay(record)}, and the badge is still missing on ${record.url}.`],
+    list: badgeSteps,
     cta: { label: 'Add your badge now', href: `${ACCOUNT}#project-${encodeURIComponent(record.id)}` },
-    after: [badgeTip],
+    after: [badgeCheck], callout: badgeTip,
   }),
   verified: record => ({
     subject: `Badge found. ${record.name || 'Your project'} launches ${launchDay(record)}`,
-    label: 'DIGIVATED / LAUNCH', title: 'You’re all set.',
+    label: 'DIGIVATED / LAUNCH', title: 'You’re all set',
     paragraphs: [`We found the Digivated badge on your site, so ${record.name || 'your project'} is locked in for ${launchDay(record)} at 9:00 AM Eastern.`, 'Keep the badge up. It shows your live upvotes and links people to your listing.'],
     cta: { label: 'Open your dashboard', href: ACCOUNT },
   }),
