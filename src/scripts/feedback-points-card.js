@@ -1,5 +1,6 @@
 import { accountSession } from './account-session.js';
-import { communityProgress } from '../lib/reputation.mjs';
+import { COMMUNITY_STATUSES, communityProgress } from '../lib/reputation.mjs';
+import { cardIconMarkup } from '../lib/card-icons.mjs';
 import { boostProgress } from '../lib/feedback-score.mjs';
 
 const page = document.querySelector('[data-feedback-points]');
@@ -28,6 +29,48 @@ if (page && header) {
   const period = find('[data-reputation-period]');
   const boardState = find('[data-reputation-board-state]');
   let boardRequest = 0;
+  const activityEmpty = find('[data-reputation-activity-empty]');
+  const boardEmpty = find('[data-reputation-board-empty]');
+  const tierOptions = [...page.querySelectorAll('[data-tier-option]')];
+  const tierPreviews = [...page.querySelectorAll('[data-tier-preview]')];
+  const milestones = [...page.querySelectorAll('[data-reputation-milestone]')];
+  const tierAnnouncement = find('[data-tier-announcement]');
+  let selectedManually = false;
+
+  function selectTier(index, announce = false) {
+    tierPreviews.forEach((preview, position) => { preview.hidden = position !== index; });
+    tierOptions.forEach((option, position) => { option.setAttribute('aria-pressed', String(position === index)); });
+    if (announce) tierAnnouncement.textContent = tierPreviews[index].textContent.trim().replace(/\s+/g, ' ');
+  }
+
+  tierOptions.forEach((option, index) => {
+    option.addEventListener('click', () => {
+      selectedManually = true;
+      selectTier(index, true);
+    });
+  });
+
+  function feedIcon(name) {
+    const icon = document.createElement('span');
+    icon.className = 'reputation-icon';
+    icon.innerHTML = cardIconMarkup(name);
+    return icon;
+  }
+
+  function feedDetail(title, detail) {
+    const text = document.createElement('div');
+    const description = document.createElement('small');
+    description.textContent = detail;
+    text.append(title, description);
+    return text;
+  }
+
+  function feedAmount(value) {
+    const amount = document.createElement('span');
+    amount.className = 'reputation-feed-amount';
+    amount.textContent = value;
+    return amount;
+  }
 
   function renderAchievements(data = {}) {
     for (const card of achievements) {
@@ -37,8 +80,13 @@ if (page && header) {
       const equipped = data.label === card.dataset.achievement;
       button.textContent = equipped ? 'Remove label' : 'Equip label';
       button.setAttribute('aria-pressed', String(equipped));
-      card.querySelector('[data-achievement-progress]').textContent = entry?.unlocked ? 'Unlocked'
-        : entry ? `${format.format(entry.count)} completed` : 'Locked';
+      const target = Number(card.dataset.target);
+      const count = Math.max(0, Math.min(target, Number(entry?.count) || 0));
+      card.toggleAttribute('data-achievement-unlocked', Boolean(entry?.unlocked));
+      card.querySelector('[data-achievement-lock]').hidden = Boolean(entry?.unlocked);
+      card.style.setProperty('--achievement-progress', String(count / target));
+      card.querySelector('[data-achievement-progress]').textContent = equipped ? 'Equipped' : entry?.unlocked ? 'Unlocked'
+        : entry ? `${format.format(count)} / ${format.format(target)}` : 'Locked';
     }
   }
 
@@ -69,6 +117,7 @@ if (page && header) {
 
   async function loadBoard() {
     const request = ++boardRequest;
+    boardEmpty.hidden = false;
     boardState.textContent = 'Loading contributors…';
     board.replaceChildren();
     try {
@@ -77,12 +126,17 @@ if (page && header) {
       const { items } = await response.json();
       if (request !== boardRequest) return;
       boardState.textContent = items.length ? '' : 'No public contributors have earned points in this period yet.';
-      board.replaceChildren(...items.map(item => {
+      boardEmpty.hidden = items.length > 0;
+      board.replaceChildren(...items.map((item, index) => {
         const row = document.createElement('li');
         const link = document.createElement('a');
         link.textContent = item.name;
         link.href = item.href;
-        row.append(link, ` · ${item.emblem} ${item.status}${item.label ? ` · ${item.label}` : ''} · ${format.format(item.points)} FP`);
+        const rank = document.createElement('span');
+        rank.className = 'reputation-icon';
+        rank.textContent = String(index + 1);
+        rank.setAttribute('aria-label', `Rank ${index + 1}`);
+        row.append(rank, feedDetail(link, `${item.status}${item.label ? ` · ${item.label}` : ''}`), feedAmount(`${format.format(item.points)} FP`));
         return row;
       }));
     } catch {
@@ -103,14 +157,23 @@ if (page && header) {
     track.setAttribute('aria-label', 'Progress to your next community status');
     track.setAttribute('aria-valuenow', String(Math.round(progress * 100)));
     fill.style.setProperty('--points-progress', String(progress));
-    activityState.hidden = rows.length > 0;
+    if (!selectedManually) selectTier(COMMUNITY_STATUSES.indexOf(current));
+    milestones.forEach(milestone => {
+      const active = milestone.dataset.reputationMilestone === current.name;
+      milestone.toggleAttribute('data-tier-current', active);
+      if (active) milestone.setAttribute('aria-current', 'step');
+      else milestone.removeAttribute('aria-current');
+    });
+    activityEmpty.hidden = rows.length > 0;
     activityState.textContent = 'Your earned points will appear here.';
     activity.replaceChildren(...rows.map(row => {
       const item = document.createElement('li');
-      const description = row.type === 'status' ? `Status reached · ${row.label}`
-        : row.type === 'achievement' ? `Achievement unlocked · ${row.label}`
-        : `${row.label} · +${format.format(row.points)} FP`;
-      item.textContent = `${dates.format(row.date)} · ${description}`;
+      const title = document.createElement('strong');
+      title.textContent = row.label;
+      const type = row.type === 'status' ? { icon: 'shield', label: 'Status reached' }
+        : row.type === 'achievement' ? { icon: 'sparkle', label: 'Achievement unlocked' }
+        : { icon: 'comment', label: Number.isFinite(row.points) ? `+${format.format(row.points)} FP` : '' };
+      item.append(feedIcon(type.icon), feedDetail(title, dates.format(row.date)), feedAmount(type.label));
       return item;
     }));
     cancelAnimationFrame(counterFrame);
@@ -136,7 +199,12 @@ if (page && header) {
         renderAchievements();
         achievementResult.textContent = '';
         activity.replaceChildren();
-        activityState.hidden = false;
+        activityEmpty.hidden = false;
+        if (!selectedManually) selectTier(0);
+        milestones.forEach(milestone => {
+          milestone.removeAttribute('data-tier-current');
+          milestone.removeAttribute('aria-current');
+        });
         activityState.textContent = 'Sign in to see your recent Feedback Points.';
       }
       return;
