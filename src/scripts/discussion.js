@@ -164,6 +164,11 @@ export function mountDiscussion(root, { type = 'project', id, onCount, helpful }
       if (label) recognition.title = label;
       meta.append(recognition);
     }
+    if (c.author?.role === 'browser') {
+      const role = el('span', 'Browser', 'dg-role-pill');
+      role.title = 'Explores launches, gives feedback and joins discussions';
+      meta.append(role);
+    }
     if (c.badge) meta.append(el('span', c.badge, 'dg-d-badge'));
     if (c.id === helpfulId || c.reputationHelpful) meta.append(el('span', 'Most helpful', 'dg-d-badge'));
     const time = el('time', timeAgo(c.date)); time.dateTime = c.date; time.title = new Date(c.date).toLocaleString(); meta.append(time);

@@ -5,6 +5,7 @@ import { commentIndex, commentKey } from './card-interactions.mjs';
 import { addNotification, notifyUpvoteDigest } from './notifications.mjs';
 import { verifiedAccount } from './project-account.mjs';
 import { bumpStat, notePost } from './launch-score.mjs';
+import { readRoles } from './member-role.mjs';
 import { awardReputation, helpfulMarkKey, periods, readPublicReputations, verifiedAwardKey } from './reputation-store.mjs';
 import { scoreReview } from '../src/lib/feedback-score.mjs';
 import { COMMENT_MAX } from '../src/data/forums.mjs';
@@ -65,11 +66,11 @@ export async function resolveSubject(redis, type, id) {
   return null;
 }
 
-function publicComment(entry, subject, viewerId, { status, likes = 0, liked = false, helpful = false, reputation = false } = {}) {
+function publicComment(entry, subject, viewerId, { status, likes = 0, liked = false, helpful = false, reputation = false, role = '' } = {}) {
   const owner = entry.maker || (entry.accountId && entry.accountId === subject.ownerId);
   return {
     id: entry.id, ...(entry.parentId ? { parentId: entry.parentId } : {}), ...(entry.replyTo ? { replyTo: entry.replyTo } : {}),
-    author: { name: entry.name || 'Member', avatar: entry.avatar || '', profileUrl: entry.profileUrl || '', ...(status && status.status !== 'Newcomer' ? { reputation: status } : {}) },
+    author: { name: entry.name || 'Member', avatar: entry.avatar || '', profileUrl: entry.profileUrl || '', ...(status && status.status !== 'Newcomer' ? { reputation: status } : {}), ...(role === 'browser' && entry.accountId ? { role: 'browser' } : {}) },
     ...(owner ? { badge: subject.ownerLabel } : {}), body: entry.body, date: entry.date,
     likes: Math.max(0, Number(likes) || 0), ...(liked ? { liked: true } : {}),
     ...(viewerId && entry.accountId === viewerId ? { mine: true } : {}),
@@ -92,10 +93,11 @@ export async function readComments(redis, subject, viewerId, reputation = false)
     readPublicReputations(redis, parsed.map(entry => entry?.accountId)).catch(() => new Map()),
     redis(['MGET', ...ids.map(helpfulMarkKey)]).catch(() => []),
   ]) : [new Map(), []];
+  const roles = await readRoles(redis, parsed.map(entry => entry?.accountId)).catch(() => new Map());
   const entries = parsed.map((entry, index) => {
     if (!entry || entry.status !== 'approved' || entry.itemId !== subject.id || entry.type !== subject.type) return null;
     return publicComment(entry, subject, viewerId, {
-      status: statuses.get(entry.accountId), likes: likes[index], liked: liked[index], helpful: marks?.[index], reputation,
+      status: statuses.get(entry.accountId), likes: likes[index], liked: liked[index], helpful: marks?.[index], reputation, role: roles.get(entry.accountId),
     });
   }).filter(Boolean);
   const roots = new Set(entries.filter(entry => !entry.parentId).map(entry => entry.id));

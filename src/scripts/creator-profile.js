@@ -9,7 +9,7 @@ if(!id||!/^[a-f0-9-]{36}$/i.test(id))status.textContent='This profile could not 
 else (async()=>{
  const auth=await accountSession({optional:true}).catch(()=>null),headers=auth?.state==='signed-in'?{Authorization:`Bearer ${auth.session.access_token}`}:{},response=await fetch('/api/creator-profile?id='+encodeURIComponent(id),{headers,cache:'no-store'}),data=await response.json();
  if(!response.ok){if(response.status===404&&!document.querySelector('meta[name="robots"]')){const meta=document.createElement('meta');meta.name='robots';meta.content='noindex,follow';document.head.append(meta);}throw Error(data.error||'This profile could not be found.');}
- const {profile,projects=[],followers}=data;document.title=profile.name+' · Digivated';const summary=(profile.bio||`Projects and posts by ${profile.name} on Digivated.`).replace(/\s+/g,' ').slice(0,180);for(const selector of ['meta[name="description"]','meta[property="og:description"]','meta[name="twitter:description"]']){const node=document.querySelector(selector);if(node)node.setAttribute('content',summary);}for(const selector of ['meta[property="og:title"]','meta[name="twitter:title"]']){const node=document.querySelector(selector);if(node)node.setAttribute('content',profile.name+' · Digivated');}const canonical=document.querySelector('link[rel="canonical"]');if(canonical)canonical.href='https://digivated.com/creator?id='+encodeURIComponent(profile.id||id);document.getElementById('creator-title').textContent=profile.name;const avatar=document.getElementById('creator-avatar');avatar.textContent=profile.name.slice(0,1).toUpperCase();if(profile.logoUrl){const image=document.createElement('img');image.src=profile.logoUrl;image.alt='';avatar.replaceChildren(image);}document.getElementById('creator-bio').textContent=profile.bio||'Building and sharing on Digivated.';
+ const {profile,projects=[]}=data;document.title=profile.name+' · Digivated';const summary=(profile.bio||`Projects and posts by ${profile.name} on Digivated.`).replace(/\s+/g,' ').slice(0,180);for(const selector of ['meta[name="description"]','meta[property="og:description"]','meta[name="twitter:description"]']){const node=document.querySelector(selector);if(node)node.setAttribute('content',summary);}for(const selector of ['meta[property="og:title"]','meta[name="twitter:title"]']){const node=document.querySelector(selector);if(node)node.setAttribute('content',profile.name+' · Digivated');}const canonical=document.querySelector('link[rel="canonical"]');if(canonical)canonical.href='https://digivated.com/creator?id='+encodeURIComponent(profile.id||id);document.getElementById('creator-title').textContent=profile.name;const avatar=document.getElementById('creator-avatar');avatar.textContent=profile.name.slice(0,1).toUpperCase();if(profile.logoUrl){const image=document.createElement('img');image.src=profile.logoUrl;image.alt='';avatar.replaceChildren(image);}document.getElementById('creator-bio').textContent=profile.bio||'Building and sharing on Digivated.';
  const recognition = document.getElementById('creator-reputation');
  if (profile.reputation) {
    const { emblem, status, label } = profile.reputation;
@@ -28,11 +28,53 @@ else (async()=>{
  if(profile.building)document.getElementById('creator-building').textContent=profile.building;
  const detailBox=document.getElementById('creator-details');if(detailBox)detailBox.hidden=!details.some(Boolean);
  const stat=(id,value)=>{const node=document.getElementById(id);if(node)node.textContent=new Intl.NumberFormat('en-US',{notation:'compact'}).format(Number(value)||0);};
- stat('creator-stat-projects',projects.length);stat('creator-stat-following',data.followingCount);
+ stat('creator-stat-projects',projects.length);
  for(const [field,value] of [['website',profile.website],['social',profile.social],['github',profile.github],['linkedin',profile.linkedin]]){const href=safeUrl(value);if(href){const link=document.getElementById('creator-'+field);link.href=href;link.hidden=false;}}
- const followerLabel=count=>new Intl.NumberFormat('en-US',{notation:'compact'}).format(Number(count)||0);document.getElementById('creator-followers').textContent=followerLabel(followers);
+ // Maker / Browser label next to the name.
+ const rolePill=document.getElementById('creator-role');
+ if(rolePill){const role=profile.role==='browser'?'browser':'maker';rolePill.textContent=role==='browser'?'Browser':'Maker';rolePill.dataset.role=role;rolePill.title=role==='browser'?'Explores launches, gives feedback and joins discussions':'Builds and launches projects on Digivated';rolePill.hidden=false;}
+ const compact=count=>new Intl.NumberFormat('en-US',{notation:'compact'}).format(Math.max(0,Number(count)||0));
+ const followerCount=document.getElementById('creator-followers'),followingCount=document.getElementById('creator-stat-following');
+ let followers=Number(data.followers)||0,followingTotal=Number(data.followingCount)||0;
+ followerCount.textContent=compact(followers);followingCount.textContent=compact(followingTotal);
+ const signIn=()=>{location.href='/login?next='+encodeURIComponent(location.pathname+location.search);};
+ // One request shape for every follow button on the page.
+ const setFollow=async(targetId,next)=>{const result=await fetch('/api/creator-profile?action=follow',{method:'POST',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify({id:targetId,operation:next?'follow':'unfollow'})}),reply=await result.json().catch(()=>({}));if(!result.ok)throw Error(reply.error||'Could not update follow.');return reply;};
+ const plusIcon='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
+ const checkIcon='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m5 12.5 4.2 4.2L19 7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+ const paintFollow=(button,on)=>{button.classList.toggle('is-following',on);button.setAttribute('aria-pressed',String(on));button.innerHTML=on?`<span class="follow-state">${checkIcon}Following</span><span class="follow-hover">Unfollow</span>`:`${plusIcon}<span>Follow</span>`;};
  const follow=document.getElementById('creator-follow');let following=!!data.following;
- if(!data.ownProfile){follow.hidden=false;follow.textContent=following?'Following':'Follow';follow.onclick=async()=>{if(auth?.state!=='signed-in'){location.href='/login?next='+encodeURIComponent(location.pathname+location.search);return;}follow.disabled=true;try{const result=await fetch('/api/creator-profile?action=follow',{method:'POST',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify({id,operation:following?'unfollow':'follow'})}),reply=await result.json();if(!result.ok)throw Error(reply.error||'Could not update follow.');following=reply.following;follow.textContent=following?'Following':'Follow';document.getElementById('creator-followers').textContent=followerLabel(reply.followers);actionStatus.textContent=following?'You’re following this creator.':'You stopped following this creator.';}catch(error){actionStatus.textContent=error.message;}finally{follow.disabled=false;}};}
+ if(!data.ownProfile){follow.hidden=false;paintFollow(follow,following);follow.onclick=async()=>{if(auth?.state!=='signed-in')return signIn();follow.disabled=true;try{const reply=await setFollow(id,!following);following=!!reply.following;paintFollow(follow,following);followers=Number(reply.followers)||0;followerCount.textContent=compact(followers);actionStatus.textContent=following?`You’re following ${profile.name}.`:`You unfollowed ${profile.name}.`;}catch(error){actionStatus.textContent=error.message;}finally{follow.disabled=false;}};}
+ // Followers / Following lists.
+ const dialog=document.getElementById('creator-connections'),peopleList=document.getElementById('creator-connections-list'),listStatus=document.getElementById('creator-connections-status'),listTitle=document.getElementById('creator-connections-title');
+ let listType='followers',listRequest=0;
+ const personRow=person=>{const item=document.createElement('li'),link=document.createElement('a'),avatar=document.createElement('span'),copy=document.createElement('span'),name=document.createElement('strong'),meta=document.createElement('span');
+  link.className='creator-person';link.href='/creator?id='+encodeURIComponent(person.id);avatar.className='creator-person-avatar';avatar.textContent=(person.name||'M').slice(0,1).toUpperCase();
+  if(person.logoUrl){const image=document.createElement('img');image.src=person.logoUrl;image.alt='';image.loading='lazy';avatar.replaceChildren(image);}
+  copy.className='creator-person-copy';name.append(Object.assign(document.createElement('span'),{className:'creator-person-name',textContent:person.name}));const tag=document.createElement('span');tag.className='creator-role-pill';tag.dataset.role=person.role==='browser'?'browser':'maker';tag.textContent=person.role==='browser'?'Browser':'Maker';name.append(tag);
+  meta.className='creator-person-headline';meta.textContent=person.headline||(person.role==='browser'?'Exploring launches on Digivated':'Building on Digivated');copy.append(name,meta);link.append(avatar,copy);item.append(link);
+  if(person.self){const you=document.createElement('span');you.className='creator-person-you';you.textContent='You';item.append(you);}
+  else{const button=document.createElement('button');button.type='button';button.className='creator-person-follow';let on=!!person.following;paintFollow(button,on);button.setAttribute('aria-label',`${on?'Unfollow':'Follow'} ${person.name}`);
+   button.onclick=async()=>{if(auth?.state!=='signed-in')return signIn();button.disabled=true;try{const reply=await setFollow(person.id,!on);on=!!reply.following;paintFollow(button,on);button.setAttribute('aria-label',`${on?'Unfollow':'Follow'} ${person.name}`);
+    if(data.ownProfile){followingTotal=Math.max(0,followingTotal+(on?1:-1));followingCount.textContent=compact(followingTotal);}
+    if(person.id===id&&!data.ownProfile){following=on;paintFollow(follow,on);followers=Number(reply.followers)||0;followerCount.textContent=compact(followers);}
+   }catch(error){listStatus.textContent=error.message;listStatus.hidden=false;}finally{button.disabled=false;}};item.append(button);}
+  return item;};
+ const loadConnections=async type=>{listType=type;const request=++listRequest;listTitle.textContent=type==='followers'?`People following ${profile.name}`:`People ${profile.name} follows`;
+  for(const tab of dialog.querySelectorAll('[data-connections-tab]')){const active=tab.dataset.connectionsTab===type;tab.setAttribute('aria-selected',String(active));tab.classList.toggle('active',active);tab.textContent=(tab.dataset.connectionsTab==='followers'?'Followers ':'Following ')+compact(tab.dataset.connectionsTab==='followers'?followers:followingTotal);}
+  peopleList.replaceChildren();listStatus.hidden=false;listStatus.textContent='Loading…';
+  try{const result=await fetch(`/api/creator-profile?action=connections&id=${encodeURIComponent(id)}&type=${type}`,{headers,cache:'no-store'}),reply=await result.json().catch(()=>({}));if(request!==listRequest)return;if(!result.ok)throw Error(reply.error||'Could not load this list.');
+   const people=Array.isArray(reply.people)?reply.people:[];peopleList.replaceChildren(...people.map(personRow));
+   const hiddenCount=Math.max(0,(Number(reply.total)||0)-people.length);
+   if(!people.length)listStatus.textContent=hiddenCount?'These members keep their profiles private.':type==='followers'?`No followers yet. Be the first to follow ${profile.name}.`:`${profile.name} isn’t following anyone yet.`;
+   else if(hiddenCount)listStatus.textContent=`${hiddenCount} more ${hiddenCount===1?'member keeps their':'members keep their'} profile private.`;
+   else{listStatus.textContent='';listStatus.hidden=true;}
+  }catch(error){if(request===listRequest)listStatus.textContent=error.message;}};
+ const openConnections=type=>{if(!dialog)return;if(typeof dialog.showModal==='function'){if(!dialog.open)dialog.showModal();}else dialog.setAttribute('open','');loadConnections(type);};
+ for(const button of document.querySelectorAll('[data-connections]'))button.onclick=()=>openConnections(button.dataset.connections);
+ if(dialog){for(const tab of dialog.querySelectorAll('[data-connections-tab]'))tab.onclick=()=>{if(tab.dataset.connectionsTab!==listType)loadConnections(tab.dataset.connectionsTab);};
+  dialog.querySelector('[data-close-connections]').onclick=()=>dialog.close?.();
+  dialog.addEventListener('click',event=>{if(event.target===dialog)dialog.close?.();});}
  const postList=document.getElementById('creator-posts');
  let projectsShown = false;
  let postsStatus = 'Loading posts…';
