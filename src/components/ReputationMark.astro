@@ -1,16 +1,28 @@
 ---
-const { tier, size = 24 } = Astro.props;
-const marks = [
-  'M12 5.5 18.5 12 12 18.5 5.5 12Z',
-  'm5 13 7-7 7 7M8 16l4 4 4-4',
-  'm12 3 8 5v8l-8 5-8-5V8ZM9 12l2 2 4-4',
-  'M12 3v18M3 12h18M6 6l12 12M18 6 6 18',
-  'm4 17 5-5 3 3 7-9M14 6h5v5',
-  'm12 3 9 5-9 5-9-5ZM3 12l9 5 9-5M3 16l9 5 9-5',
-  'm12 2 3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1Z',
+const { tier, achievement, size = 24 } = Astro.props;
+const ranks = [
+  ['M12 2.5 21.5 12 12 21.5 2.5 12Z', 'M12 8.5 15.5 12 12 15.5 8.5 12Z'],
+  ['M4 5h16v11H4ZM8 16v4l4-4', 'M8 9h8m-8 3h5'],
+  ['M12 2.5 20 6v6c0 4-3.4 7-8 9.5C7.4 19 4 16 4 12V6Z', 'm8.5 12 2.5 2.5 4.5-5'],
+  ['M12 5.5 14 10l4.5 2-4.5 2-2 4.5-2-4.5L5.5 12l4.5-2Z', 'M12 2v2m0 16v2M2 12h2m16 0h2'],
+  ['M4 19h16M6 16v-4m4 4V9m4 7V6m4 10V3', 'm15.5 5.5 2.5-2.5 2.5 2.5'],
+  ['m12 2.5 8 4.5v10l-8 4.5-8-4.5V7Z', 'm4 7 8 4.5L20 7m-8 4.5v10m-4-7.8 4 2.3 4-2.3'],
+  ['M4 17 2.5 7l5.5 4 4-7 4 7 5.5-4L20 17ZM6 20h12', 'M10 14h4'],
 ];
+const achievements = {
+  bug: ['M8 8h8v7a4 4 0 0 1-8 0ZM10 8V5m4 3V5', 'M4 9l4 2m8 0 4-2M4 15h4m8 0h4m-8-4v7'],
+  'helpful-design': ['M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z', 'M14.5 12a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0Z'],
+  implemented: ['M12 3 21 8v8l-9 5-9-5V8ZM3 8l9 5 9-5m-9 5v8', 'm8 7 4-2 4 2'],
+  projects: ['M4 7h6l2 2h8v11H4Z', 'M10 14h4m-2-2v4'],
+  streak: ['M4 6h16v14H4ZM4 10h16M8 4v4m8-4v4', 'm8 15 2 2 5-4'],
+  helpful: ['M12 20 4.5 12.5A4.5 4.5 0 0 1 12 8a4.5 4.5 0 0 1 7.5 4.5Z', 'M9 12h6m-3-3v6'],
+  launch: ['M5 16c1-5 5-9 14-12-1 8-5 13-10 15Zm0 0-2 5 6-2', 'M14 9v3h3'],
+};
+const [outline, detail] = achievements[achievement] ?? ranks[tier];
 ---
 <svg class="reputation-mark" width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-  <path d={marks[tier]} stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/>
-  {tier === 0 && <circle cx="12" cy="12" r="1.5" fill="currentColor"/>}
+  <g stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round">
+    <path class="reputation-mark-outline" pathLength="1" d={outline}/>
+    <path class="reputation-mark-detail" pathLength="1" d={detail}/>
+  </g>
 </svg>
