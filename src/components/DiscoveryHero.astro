@@ -6,6 +6,11 @@ import UiIcon from './UiIcon.astro';
   <div class="launch-welcome">
     <h1 id="dg-home-title">Discover indie products.</h1>
     <p class="board-introduction">Browse new products from independent makers. Submit yours and add the Digivated badge to your site to launch free on Monday.</p>
+    <a class="feedback-points-bar" href="/feedback-points">
+      <UiIcon name="sparkle" size={14}/>
+      <span>Feedback Points</span>
+      <span class="feedback-points-track" aria-hidden="true"></span>
+    </a>
     <div class="dg-hero-actions">
       <form class="dg-launch-search" action="/discover" method="get" role="search" aria-label="Find a product" data-launch-search>
         <UiIcon name="search" size={18}/>
@@ -19,3 +24,57 @@ import UiIcon from './UiIcon.astro';
     <p class="dg-launch-search-status" data-launch-search-status role="status" hidden></p>
   </div>
 </section>
+
+<style>
+  .feedback-points-bar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    padding-inline: 10px;
+    border-radius: 8px;
+    color: var(--fl-ink, currentColor);
+    font-size: 13px;
+    font-weight: 650;
+    white-space: nowrap;
+    text-decoration: none;
+  }
+
+  .feedback-points-bar:hover span:first-of-type {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .feedback-points-bar:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+  }
+
+  .feedback-points-track {
+    position: relative;
+    overflow: hidden;
+    width: 48px;
+    height: 4px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #527ac8, #8263be 55%, #378a81);
+  }
+
+  .feedback-points-track::after {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 200%;
+    background: linear-gradient(90deg, transparent 0%, #fff9 25%, transparent 50%, #fff9 75%, transparent 100%);
+    content: '';
+    animation: feedback-points-shine 2.8s linear infinite;
+  }
+
+  @keyframes feedback-points-shine {
+    from { transform: translateX(-50%); }
+    to { transform: translateX(0); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .feedback-points-track::after { animation: none; }
+  }
+</style>
