@@ -5,6 +5,7 @@ import { verifiedAccount } from './project-account.mjs';
 import { DAILY_POINT_CAP, boostVotes, scoreReview } from '../src/lib/feedback-score.mjs';
 import { DiscussionError, ensureIdentity, guardPost, postComment, readJson, resolveSubject } from './discussions.mjs';
 import { inLaunchBatch } from '../src/lib/launch-calendar.mjs';
+import { COMMUNITY_STATUSES, REPUTATION_AWARDS } from '../src/lib/reputation.mjs';
 import { bumpStat } from './launch-score.mjs';
 
 // Visit → comment → points.
@@ -31,6 +32,21 @@ redis.call('ZADD',KEYS[3],ARGV[2],ARGV[3]..':'..points)
 redis.call('ZREMRANGEBYSCORE',KEYS[3],'-inf',tonumber(ARGV[2])-31536000000)
 local total=redis.call('INCRBY',KEYS[4],points)
 return {points,total}`;
+
+// The balance, activity and deduplication markers share one atomic write.
+export const AWARD_REPUTATION_REVIEW = `
+local total=tonumber(redis.call('GET',KEYS[4]) or '0')
+if redis.call('EXISTS',KEYS[1])==1 or redis.call('EXISTS',KEYS[5])==1 then return {0,total} end
+local used=tonumber(redis.call('GET',KEYS[2]) or '0')
+local points=tonumber(ARGV[1])
+if used+points>tonumber(ARGV[4]) then return {-1,total} end
+redis.call('SET',KEYS[1],ARGV[2])
+redis.call('SET',KEYS[5],ARGV[2],'EX',2592000)
+redis.call('INCRBY',KEYS[2],points)
+redis.call('EXPIRE',KEYS[2],172800)
+redis.call('ZADD',KEYS[3],ARGV[2],ARGV[3]..':'..points)
+return {points,redis.call('INCRBY',KEYS[4],points)}
+`;
 
 const sign = (secret, value) => createHmac('sha256', secret).update(value).digest('base64url');
 export function visitToken(secret, project, visitor, now = Date.now()) {
@@ -61,7 +77,7 @@ export async function recentPoints(redis, account, now = Date.now()) {
 // balance when several projects on the page belong to the same account.
 const DIRECTORY_POINTS = `
 local out, balances = {}, {}
-for i = 3, #ARGV do
+for i = 4, #ARGV do
   local points = 0
   local raw = redis.call('GET', 'digivated:submission:'..ARGV[i])
   if raw then
@@ -70,8 +86,12 @@ for i = 3, #ARGV do
     if type(owner) == 'string' and owner ~= '' then
       if balances[owner] == nil then
         local sum = 0
-        for _, entry in ipairs(redis.call('ZRANGEBYSCORE', 'digivated:points:ledger:'..owner, ARGV[1], ARGV[2])) do
-          sum = sum + (tonumber(string.match(entry, ':(%d+)$')) or 0)
+        if ARGV[3] == 'lifetime' then
+          sum = tonumber(redis.call('GET', 'digivated:points:total:'..owner) or '0')
+        else
+          for _, entry in ipairs(redis.call('ZRANGEBYSCORE', 'digivated:points:ledger:'..owner, ARGV[1], ARGV[2])) do
+            sum = sum + (tonumber(string.match(entry, ':(%d+)$')) or 0)
+          end
         end
         balances[owner] = sum
       end
@@ -82,12 +102,18 @@ for i = 3, #ARGV do
 end
 return out`;
 
-export async function withProjectBoosts(redis, items, now = Date.now(), fresh = false) {
+export async function withProjectBoosts(redis, items, now = Date.now(), fresh = false, reputationBoost = false) {
   const ids = items.filter(item => !fresh || !inLaunchBatch(item, 'current', now)).map(item => item.id);
   if (!ids.length) return items;
   try {
-    const rows = await redis(['EVAL', DIRECTORY_POINTS, 0, now - WEEK, now, ...ids]);
+    const rows = await redis(['EVAL', DIRECTORY_POINTS, 0, now - WEEK, now, reputationBoost ? 'lifetime' : 'rolling', ...ids]);
     if (!Array.isArray(rows) || rows.length !== ids.length) return items;
+    if (reputationBoost) {
+      const boosts = new Map(ids.map((id, index) => [id,
+        COMMUNITY_STATUSES.findLast(status => status.minimum <= Number(rows[index]))?.boost || 0,
+      ]));
+      return items.map(item => boosts.has(item.id) ? { ...item, reputationBoost: boosts.get(item.id) } : item);
+    }
     const boosts = new Map(ids.map((id, index) => [id, boostVotes(rows[index])]));
     return items.map(item => boosts.get(item.id) > 0 ? { ...item, directoryBoost: boosts.get(item.id) } : item);
   } catch { return items; }
@@ -115,7 +141,15 @@ export function makeFeedbackPointsHandler(deps = {}) {
         if (url.searchParams.get('action') !== 'me') return send(404, { error: 'Not found.' });
         if (!account) return send(401, { error: 'Sign in to see your points.' });
         const [total, week] = await Promise.all([redis(['GET', pointsTotalKey(account.id)]), recentPoints(redis, account.id, now)]);
-        return send(200, { total: Number(total || 0), week });
+        if (env.DIGIVATED_REPUTATION !== '1') return send(200, { total: Number(total || 0), week });
+        const rows = await redis(['ZREVRANGE', pointsLedgerKey(account.id), 0, 19, 'WITHSCORES']);
+        const activity = [];
+        for (let index = 0; index < (rows?.length || 0); index += 2) {
+          const [, , reason, points] = String(rows[index]).split(':');
+          activity.push({ label: points ? REPUTATION_AWARDS[reason]?.label || 'Feedback points' : 'Project feedback',
+            points: Number(points || reason), date: Number(rows[index + 1]) });
+        }
+        return send(200, { total: Number(total || 0), week, activity });
       }
 
       guardPost(req, env);
@@ -146,7 +180,18 @@ export function makeFeedbackPointsHandler(deps = {}) {
       if (!score.useful) return send(201, { ...result, reason: 'not-specific' });
       if (!score.visited) return send(201, { ...result, reason: 'short-visit' });
       const day = new Date(now).toISOString().slice(0, 10);
-      const [awarded, total] = await redis(['EVAL', AWARD, 4, `digivated:points:award:${account.id}:${id}`, `digivated:points:day:${account.id}:${day}`, pointsLedgerKey(account.id), pointsTotalKey(account.id), score.points, now, `${id}:${entry.id}`, DAILY_POINT_CAP]);
+      const keys = [`digivated:points:award:${account.id}:${id}`, `digivated:points:day:${account.id}:${day}`,
+        pointsLedgerKey(account.id), pointsTotalKey(account.id)];
+      let award;
+      if (env.DIGIVATED_REPUTATION === '1') {
+        const reason = 'meaningful';
+        const fingerprint = sign(secret, entry.body.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim());
+        award = await redis(['EVAL', AWARD_REPUTATION_REVIEW, 5, ...keys, `digivated:reputation:review:${account.id}:${fingerprint}`,
+          REPUTATION_AWARDS[reason].points, now, `${id}:${entry.id}:${reason}`, DAILY_POINT_CAP]);
+      } else {
+        award = await redis(['EVAL', AWARD, 4, ...keys, score.points, now, `${id}:${entry.id}`, DAILY_POINT_CAP]);
+      }
+      const [awarded, total] = award;
       const points = Math.max(0, Number(awarded) || 0);
       return send(201, { ...result, points, total: Number(total) || 0, reason: points ? 'awarded' : Number(awarded) === -1 ? 'daily-cap' : 'already-rewarded' });
     } catch (error) {

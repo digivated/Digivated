@@ -3,12 +3,16 @@ import Platform from '../layouts/Platform.astro';
 import UiIcon from '../components/UiIcon.astro';
 import { BOOST_POINTS_PER_VOTE, DAILY_POINT_CAP, REVIEW_MIN_SECONDS } from '../lib/feedback-score.mjs';
 import '../styles/feedback-points.css';
+import { COMMUNITY_STATUSES, REPUTATION_AWARDS } from '../lib/reputation.mjs';
+const reputation = process.env.DIGIVATED_REPUTATION === '1';
+const discovery = process.env.DIGIVATED_REPUTATION_DISCOVERY === '1';
 ---
-<Platform title="Feedback Points" description="Give useful feedback to earn points on Digivated. Every 10 points earned in the past seven days adds one boost to your projects in the Top directory sort.">
-  <article class="points-page" data-feedback-points>
+<Platform title={reputation ? "Digivated Reputation" : "Feedback Points"} description="Help builders improve by giving useful feedback on Digivated.">
+  <article class="points-page" data-feedback-points data-reputation={reputation ? "enabled" : undefined}>
     <header class="points-intro">
-      <h1>Feedback Points</h1>
-      <p>Help another maker improve their product and give your own work a better chance of being seen.</p>
+      <h1>{reputation ? "Digivated Reputation" : "Feedback Points"}</h1>
+      <p>{reputation ? "Your contribution. Your reputation. Your visibility." : "Help another maker improve their product and give your own work a better chance of being seen."}</p>
+      {reputation && <p>Help builders improve. Earn recognition. Grow together.</p>}
       <div class="points-actions">
         <a class="button primary" href="/discover?sort=needs">Find projects to review <UiIcon name="arrow" size={16}/></a>
         <a class="button" href="/login?next=%2Ffeedback-points" data-points-signin>Sign in to track points</a>
@@ -17,24 +21,49 @@ import '../styles/feedback-points.css';
 
     <section class="points-balance" aria-labelledby="points-balance-title" data-points-balance hidden>
       <header>
-        <h2 id="points-balance-title">Your points</h2>
+        <h2 id="points-balance-title">{reputation ? "Overview" : "Your points"}</h2>
         <p data-points-status role="status">Loading your points…</p>
       </header>
       <div data-points-metrics hidden>
         <dl class="points-stats">
           <div><dt>All time</dt><dd data-points-total></dd></div>
           <div><dt>Past 7 days</dt><dd data-points-recent></dd></div>
-          <div><dt>Directory boost</dt><dd data-points-boost></dd></div>
+          <div><dt>{reputation ? "Community status" : "Directory boost"}</dt><dd data-points-boost></dd></div>
         </dl>
         <div class="points-meter">
           <span data-points-progress-label>Progress to your next boost</span>
-          <div class="points-track" role="progressbar" aria-label="Progress to your next boost" aria-valuemin="0" aria-valuemax={BOOST_POINTS_PER_VOTE} aria-valuenow="0">
+          <div class="points-track" role="progressbar" aria-label="Progress to your next boost" aria-valuemin="0" aria-valuemax={reputation ? 100 : BOOST_POINTS_PER_VOTE} aria-valuenow="0">
             <span data-points-fill></span>
           </div>
         </div>
       </div>
     </section>
 
+    {reputation ? <>
+      <section class="points-guide" aria-labelledby="reputation-earning">
+        <h2 id="reputation-earning">How to earn</h2>
+        <p>Visit a project, try it, and share specific feedback. Earn up to {DAILY_POINT_CAP} FP per day.</p>
+        <dl class="reputation-list">
+          <div><dt>{REPUTATION_AWARDS.meaningful.label}</dt><dd>+{REPUTATION_AWARDS.meaningful.points} FP</dd></div>
+        </dl>
+      </section>
+      <section class="points-guide" aria-labelledby="reputation-statuses">
+        <h2 id="reputation-statuses">Statuses</h2>
+        <p>Your community status reflects your lifetime Feedback Points.</p>
+        <dl class="reputation-list">
+          {COMMUNITY_STATUSES.map(status => <div>
+            <dt><span aria-hidden="true">{status.emblem}</span> {status.name}</dt>
+            <dd>{status.minimum.toLocaleString('en-US')} FP{discovery && status.boost ? ` · +${status.boost}% in Top` : ''}</dd>
+          </div>)}
+        </dl>
+        {discovery && <p class="points-fine">Boosts apply in Top after the weekly fair-start window. Each boost is capped at five directory score points.</p>}
+      </section>
+      <section class="points-guide" aria-labelledby="reputation-activity">
+        <h2 id="reputation-activity">Activity</h2>
+        <p data-reputation-activity-state>Sign in to see your recent Feedback Points.</p>
+        <ul class="reputation-list" data-reputation-activity></ul>
+      </section>
+    </> : <>
     <section class="points-guide" aria-labelledby="points-guide-title">
       <h2 id="points-guide-title">How it works</h2>
       <ol class="points-steps">
@@ -62,6 +91,7 @@ import '../styles/feedback-points.css';
     </section>
 
     <p class="points-fine">Boosts affect rank and are shown separately from upvotes. They expire as points age out of the seven-day window. For new launches, boosts start after the weekly fair-start window.</p>
+    </>}
   </article>
 </Platform>
 <script>import '../scripts/feedback-points-card.js';</script>

@@ -1,3 +1,4 @@
+import { communityProgress } from '../lib/reputation.mjs';
 import { boostProgress } from '../lib/feedback-score.mjs';
 
 const page = document.querySelector('[data-feedback-points]');
@@ -13,7 +14,40 @@ if (page && header) {
   const fill = find('[data-points-fill]');
   const format = new Intl.NumberFormat();
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  const reputation = page.dataset.reputation === 'enabled';
+  const activity = find('[data-reputation-activity]');
+  const activityState = find('[data-reputation-activity-state]');
   let balanceData;
+  let counterFrame;
+  const dates = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
+
+  function renderReputation(total, rows) {
+    const { current, next, progress } = communityProgress(total);
+    find('[data-points-boost]').textContent = `${current.emblem} ${current.name}`;
+    find('[data-points-progress-label]').textContent = next
+      ? `${format.format(next.minimum - total)} FP to ${next.name}`
+      : 'Highest community status reached';
+    track.setAttribute('aria-label', 'Progress to your next community status');
+    track.setAttribute('aria-valuenow', String(Math.round(progress * 100)));
+    fill.style.setProperty('--points-progress', String(progress));
+    activityState.hidden = rows.length > 0;
+    activityState.textContent = 'Your earned points will appear here.';
+    activity.replaceChildren(...rows.map(row => {
+      const item = document.createElement('li');
+      item.textContent = `${dates.format(row.date)} · ${row.label} · +${format.format(row.points)} FP`;
+      return item;
+    }));
+    cancelAnimationFrame(counterFrame);
+    if (reduce.matches) return;
+    const start = performance.now();
+    const counter = find('[data-points-total]');
+    const advance = now => {
+      const portion = Math.min(1, (now - start) / 350);
+      counter.textContent = format.format(Math.round(total * portion));
+      if (portion < 1) counterFrame = requestAnimationFrame(advance);
+    };
+    counterFrame = requestAnimationFrame(advance);
+  }
 
   function paint() {
     const signedIn = header.dataset.account === 'signed-in';
@@ -21,6 +55,12 @@ if (page && header) {
     signIn.hidden = signedIn;
     if (!signedIn) {
       balanceData = undefined;
+      cancelAnimationFrame(counterFrame);
+      if (activity) {
+        activity.replaceChildren();
+        activityState.hidden = false;
+        activityState.textContent = 'Sign in to see your recent Feedback Points.';
+      }
       return;
     }
     metrics.hidden = !balanceData;
@@ -37,6 +77,11 @@ if (page && header) {
     const progress = boostProgress(week);
     find('[data-points-total]').textContent = format.format(total);
     find('[data-points-recent]').textContent = format.format(week);
+    if (reputation) {
+      renderReputation(total, event.detail.activity || []);
+      paint();
+      return;
+    }
     find('[data-points-boost]').textContent = '+' + format.format(progress.boosts);
     find('[data-points-progress-label]').textContent = `${progress.toNext} more ${progress.toNext === 1 ? 'point' : 'points'} to your next boost`;
     track.setAttribute('aria-valuenow', String(progress.into));
@@ -53,8 +98,8 @@ if (page && header) {
   const exampleStatus = find('[data-points-demo-status]');
   let boosted = false;
 
-  button.hidden = false;
-  button.addEventListener('click', () => {
+  if (button) button.hidden = false;
+  button?.addEventListener('click', () => {
     const rows = [...list.children];
     for (const row of rows) row.getAnimations()?.forEach(animation => animation.cancel());
     const positions = new Map(rows.map(row => [row, row.getBoundingClientRect().top]));

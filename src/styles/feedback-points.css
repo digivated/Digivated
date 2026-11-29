@@ -179,3 +179,28 @@
   from { opacity: .65; transform: translateY(4px); }
   to { opacity: 1; transform: translateY(0); }
 }
+
+.reputation-list {
+  display: grid;
+  gap: 0;
+  margin: 1rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.reputation-list > * {
+  padding: .85rem 0;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 15%, transparent);
+}
+
+.reputation-list > div {
+  display: flex;
+  gap: .75rem;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+
+.reputation-list dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
