@@ -63,6 +63,32 @@ test('News failure offers an honest retry without showing sample reporting',asyn
  await expect(page.locator('[data-news-page]')).toContainText('temporarily unavailable');
  await expect(page.locator('[data-news-refresh]')).toBeEnabled();
 });
+test('refresh and pagination failures preserve the visible briefing and can be retried',async({page})=>{
+ const at=new Date().toISOString();
+ const item={id:'a'.repeat(24),headline:'AI reporting from an original source',category:'ai-tech',sourceName:'The Decoder',sourceUrl:'https://the-decoder.com/example/',sourcePublishedAt:at,publishedAt:at};
+ let unavailable=false;
+ await page.route('**/api/news*',route=>{
+  if(unavailable)return route.fulfill({status:503,json:{error:'Temporarily unavailable'}});
+  const older=new URL(route.request().url()).searchParams.has('cursor');
+  return route.fulfill({json:{items:older?[{...item,id:'b'.repeat(24),headline:'Older verified AI reporting'}]:[item],next:older?null:'20',updatedAt:at,pipeline:{status:'ok'}}});
+ });
+ await page.goto('http://127.0.0.1:4321/news');
+ const story=page.getByRole('link',{name:item.headline,exact:true});
+ const refresh=page.getByRole('button',{name:'Refresh news'});
+ const more=page.getByRole('button',{name:'Load older stories'});
+ await expect(story).toBeVisible();
+ unavailable=true;
+ await refresh.click();
+ await expect(page.locator('[data-news-updated]')).toContainText('Couldn’t refresh');
+ await expect(story).toBeVisible();
+ await more.click();
+ await expect(page.locator('[data-news-more-status]')).toContainText('Couldn’t load older stories');
+ await expect(story).toBeVisible();
+ unavailable=false;
+ await more.click();
+ await expect(page.getByRole('link',{name:'Older verified AI reporting'})).toBeVisible();
+ await expect(page.locator('[data-news-more-status]')).toBeHidden();
+});
 test('members can load older stories and jump back to News navigation',async({page})=>{
  const recent='2026-11-09T09:00:00.000Z',older='2026-11-08T09:00:00.000Z';
  const item=(index:number,at:string)=>({id:String(index).padStart(24,'0'),headline:`Verified story ${index}`,summary:'A concise member briefing.',category:'security',classification:'update',sourceName:'Microsoft Security',sourceUrl:'https://www.microsoft.com/en-us/security/blog/',sourcePublishedAt:at,publishedAt:at});

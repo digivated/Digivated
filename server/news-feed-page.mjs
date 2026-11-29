@@ -27,10 +27,17 @@ function storyHtml(story) {
   return `<article class="news-story" data-news-cat="${escapeHtml(story.category)}"><span class="news-story-icon" aria-hidden="true">${icon}</span><div class="news-story-main"><div class="news-story-head"><span class="news-story-category">${escapeHtml(category)}</span></div><h3><a class="news-story-link" href="${escapeHtml(newsStoryPath(story))}">${escapeHtml(story.headline)}</a></h3>${summary ? `<p class="news-summary">${escapeHtml(summary)}</p>` : ''}<p class="news-story-meta">${escapeHtml(story.sourceName || '')}</p></div><span class="news-story-go" aria-hidden="true">${cardIconMarkup('arrow')}</span></article>`;
 }
 
+function featureHtml(story) {
+  const category = NEWS_CATEGORIES[story.category] || 'News';
+  const summary = String(story.summary || '').trim();
+  return `<div class="news-feature-top"><span class="news-feature-label">Top story</span><span class="news-story-category">${escapeHtml(category)}</span></div><h3><a class="news-story-link" href="${escapeHtml(newsStoryPath(story))}">${escapeHtml(story.headline)}</a></h3>${summary ? `<p class="news-summary">${escapeHtml(summary)}</p>` : ''}<div class="news-feature-foot"><span class="news-story-meta">${escapeHtml(story.sourceName || '')}</span><span class="news-feature-go" aria-hidden="true">Read story${cardIconMarkup('arrow')}</span></div>`;
+}
+
 export function renderNewsIndex(template, { items = [], featured = null, category = 'all', boot = null } = {}) {
   const list = (featured ? [featured, ...items.filter(item => item?.id !== featured.id)] : items).filter(item => item?.headline && item.id);
-  const feed = list.map(storyHtml).join('');
   let html = template;
+  const lead = list[0] === featured && /<section\b[^>]*data-news-feature[^>]*>/.test(html) ? featured : null;
+  const feed = (lead ? list.slice(1) : list).map(storyHtml).join('');
   if (list.length) {
     html = html.replace(/(<p\b[^>]*data-news-access-status[^>]*)>/, '$1 hidden>');
     html = html.replace(/(<p\b[^>]*data-news-access-status[^>]*>)[\s\S]*?(<\/p>)/, '$1$2');
@@ -40,6 +47,7 @@ export function renderNewsIndex(template, { items = [], featured = null, categor
     html = html.replace(/(<div\b[^>]*class="news-layout"[^>]*)\shidden\b/, '$1');
     html = html.replace(/(<div\b[^>]*data-news-feed\b[^>]*?)\saria-busy="true"/, '$1 aria-busy="false"');
     html = html.replace(/(<div\b[^>]*data-news-feed\b[^>]*>)[\s\S]*?(<\/div>)/, (_,open,close)=>open+feed+close);
+    if (lead) html = html.replace(/(<section\b[^>]*data-news-feature[^>]*>)[\s\S]*?(<\/section>)/, (_,open,close)=>open.replace(/\shidden\b/, '').slice(0, -1)+` data-news-cat="${escapeHtml(lead.category)}">`+featureHtml(lead)+close);
   }
   if (category !== 'all' && CATEGORY_COPY[category]) {
     const label = NEWS_CATEGORIES[category];

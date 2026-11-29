@@ -64,6 +64,15 @@ test('indie stories render once in the server-rendered Latest feed',()=>{
  assert.equal((html.match(/class="news-story-link"/g)||[]).length,1);
 });
 
+test('the server renders the lead in its own card once before hydration',()=>{
+ const item={...candidate(),id:'d'.repeat(24)};
+ const template='<section class="news-lead" data-news-feature hidden></section><div data-news-feed aria-busy="true"></div>';
+ const html=renderNewsIndex(template,{items:[item],featured:item});
+ assert.match(html,/<section class="news-lead" data-news-feature data-news-cat="indie-building">/);
+ assert.equal((html.match(/class="news-story-link"/g)||[]).length,1);
+ assert.match(html,/<div data-news-feed aria-busy="false"><\/div>/);
+});
+
 test('ten-minute scheduling matches the next-check timestamp',async()=>{
  const config=JSON.parse(await readFile(new URL('../vercel.json',import.meta.url),'utf8'));
  assert.equal(config.crons.find(x=>x.path==='/api/news-ingest').schedule,'*/10 * * * *');
