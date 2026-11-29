@@ -122,6 +122,10 @@
     }
   ],
   "redirects": [
+    { "source": "/", "has": [{ "type": "query", "key": "s", "value": "1" }], "missing": [{ "type": "query", "key": "utm_campaign" }], "destination": "/?utm_source=simolabs&utm_medium=social&utm_campaign=1day_test_1", "permanent": false },
+    { "source": "/", "has": [{ "type": "query", "key": "s", "value": "2" }], "missing": [{ "type": "query", "key": "utm_campaign" }], "destination": "/?utm_source=simolabs&utm_medium=social&utm_campaign=1day_test_2", "permanent": false },
+    { "source": "/", "has": [{ "type": "query", "key": "s", "value": "3" }], "missing": [{ "type": "query", "key": "utm_campaign" }], "destination": "/?utm_source=simolabs&utm_medium=social&utm_campaign=1day_test_3", "permanent": false },
+    { "source": "/", "has": [{ "type": "query", "key": "s", "value": "4" }], "missing": [{ "type": "query", "key": "utm_campaign" }], "destination": "/?utm_source=simolabs&utm_medium=social&utm_campaign=1day_test_4", "permanent": false },
     { "source": "/points", "destination": "/feedback-points", "permanent": true },
     { "source": "/:retiredGuide(ui-ux-prompt-packet|packet-example|start|library|fixes|builder|workflows|checklists|learn|toolkit)", "destination": "/tools", "permanent": true },
     { "source": "/access", "destination": "/dashboard", "permanent": true },
