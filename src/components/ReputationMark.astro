@@ -1,28 +1,30 @@
 ---
 const { tier, achievement, size = 24 } = Astro.props;
+
+// Each badge has a silhouette, a colored facet, and a contrasting inlay.
 const ranks = [
-  ['M12 2.5 21.5 12 12 21.5 2.5 12Z', 'M12 8.5 15.5 12 12 15.5 8.5 12Z'],
-  ['M4 5h16v11H4ZM8 16v4l4-4', 'M8 9h8m-8 3h5'],
-  ['M12 2.5 20 6v6c0 4-3.4 7-8 9.5C7.4 19 4 16 4 12V6Z', 'm8.5 12 2.5 2.5 4.5-5'],
-  ['M12 5.5 14 10l4.5 2-4.5 2-2 4.5-2-4.5L5.5 12l4.5-2Z', 'M12 2v2m0 16v2M2 12h2m16 0h2'],
-  ['M4 19h16M6 16v-4m4 4V9m4 7V6m4 10V3', 'm15.5 5.5 2.5-2.5 2.5 2.5'],
-  ['m12 2.5 8 4.5v10l-8 4.5-8-4.5V7Z', 'm4 7 8 4.5L20 7m-8 4.5v10m-4-7.8 4 2.3 4-2.3'],
-  ['M4 17 2.5 7l5.5 4 4-7 4 7 5.5-4L20 17ZM6 20h12', 'M10 14h4'],
+  { color: '#526c89', light: '#a5c5e0', face: 'M12 1.5 22.5 12 12 22.5 1.5 12Z', facet: 'M12 1.5 22.5 12 12 15.5 1.5 12Z', inlay: 'M12 7.5 16.5 12 12 16.5 7.5 12Z' },
+  { color: '#397373', light: '#8bc9be', face: 'M3 4h18v13H10l-5 4v-4H3Z', facet: 'M3 4h18v6L3 14Z', inlay: 'M6 8h12v2H6Zm0 4h8v2H6Z' },
+  { color: '#386981', light: '#8abccc', face: 'm12 2 9 4v6c0 5-4.6 8-9 10-4.4-2-9-5-9-10V6Z', facet: 'm12 2 9 4v5l-9 5Z', inlay: 'm7 12 2-2 2 2 5-5 2 2-7 7Z' },
+  { color: '#715a92', light: '#c4aadd', face: 'M12 1 15 8l7 4-7 3-3 8-3-8-7-3 7-4Z', facet: 'M12 1 15 8l7 4-10 1Z', inlay: 'm12 8 1.2 2.8L16 12l-2.8 1.2L12 16l-1.2-2.8L8 12l2.8-1.2Z' },
+  { color: '#396856', light: '#9dcaab', face: 'M12 2 22 7v11l-10 4-10-4V7Z', facet: 'M12 2 22 7l-10 5L2 7Z', inlay: 'm5 14 7-4 7 4v3l-7-4-7 4Z' },
+  { color: '#895a3f', light: '#e0a77e', face: 'm12 2 10 5v10l-10 5-10-5V7Z', facet: 'm12 2 10 5-10 6L2 7Z', inlay: 'm5 12 7 4 7-4v2l-7 4-7-4Z' },
+  { color: '#89601d', light: '#edc96e', face: 'm2 6 5 4 5-8 5 8 5-4-2.5 12h-15ZM5 20h14v2H5Z', facet: 'm2 6 5 4 5-8 5 8 5-4-1 5-9 4-9-4Z', inlay: 'm12 8 3 4-3 3-3-3Z' },
 ];
 const achievements = {
-  bug: ['M8 8h8v7a4 4 0 0 1-8 0ZM10 8V5m4 3V5', 'M4 9l4 2m8 0 4-2M4 15h4m8 0h4m-8-4v7'],
-  'helpful-design': ['M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z', 'M14.5 12a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0Z'],
-  implemented: ['M12 3 21 8v8l-9 5-9-5V8ZM3 8l9 5 9-5m-9 5v8', 'm8 7 4-2 4 2'],
-  projects: ['M4 7h6l2 2h8v11H4Z', 'M10 14h4m-2-2v4'],
-  streak: ['M4 6h16v14H4ZM4 10h16M8 4v4m8-4v4', 'm8 15 2 2 5-4'],
-  helpful: ['M12 20 4.5 12.5A4.5 4.5 0 0 1 12 8a4.5 4.5 0 0 1 7.5 4.5Z', 'M9 12h6m-3-3v6'],
-  launch: ['M5 16c1-5 5-9 14-12-1 8-5 13-10 15Zm0 0-2 5 6-2', 'M14 9v3h3'],
+  bug: { color: '#9b514c', light: '#de9a87', face: 'M6 10a6 6 0 0 1 12 0v5a6 6 0 0 1-12 0Z', facet: 'M6 11h12v3H6Z', inlay: 'M11 12h2v8h-2Z', accent: 'M7 5 5 3m12 2 2-2M2 9l4 2m12 0 4-2M2 16h4m12 0h4' },
+  'helpful-design': { color: '#416585', light: '#98c6e0', face: 'M1 12s4-7.5 11-7.5S23 12 23 12s-4 7.5-11 7.5S1 12 1 12Z', facet: 'M1 12s4-7.5 11-7.5S23 12 23 12Z', inlay: 'M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z' },
+  implemented: { color: '#3f7561', light: '#9ccfb4', face: 'm12 2 10 5v10l-10 5-10-5V7Z', facet: 'm12 2 10 5-10 6L2 7Z', inlay: 'm7 13 2-2 2 2 5-5 2 2-7 7Z' },
+  projects: { color: '#666489', light: '#b2b2da', face: 'M2 5h8l2 2h10v13H2Z', facet: 'M2 9h20v4L2 17Z', inlay: 'M11 10h2v3h3v2h-3v3h-2v-3H8v-2h3Z' },
+  streak: { color: '#a06936', light: '#e8b879', face: 'M3 5h18v16H3Z', facet: 'M3 5h18v5H3Z', inlay: 'm7 14 2-2 2 2 4-4 2 2-6 6Z', accent: 'M7 3v4m10-4v4' },
+  helpful: { color: '#a05266', light: '#e4a1b4', face: 'M12 21 3.5 12.5a5 5 0 0 1 8.5-5 5 5 0 0 1 8.5 5Z', facet: 'M3.5 12.5a5 5 0 0 1 8.5-5 5 5 0 0 1 8.5 5L12 16Z', inlay: 'M11 9h2v3h3v2h-3v3h-2v-3H8v-2h3Z' },
+  launch: { color: '#526984', light: '#99bfdb', face: 'M4 15C6 8 13 4 21 2c-.8 9-5 15-12 18l-1-4-4-1Z', facet: 'M4 15C6 8 13 4 21 2c-2 6-6 10-12 14Z', inlay: 'M17 9.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0Z', accent: 'm6 18-3 3' },
 };
-const [outline, detail] = achievements[achievement] ?? ranks[tier];
+const badge = achievements[achievement] ?? ranks[tier];
 ---
-<svg class="reputation-mark" width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-  <g stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round">
-    <path class="reputation-mark-outline" pathLength="1" d={outline}/>
-    <path class="reputation-mark-detail" pathLength="1" d={detail}/>
-  </g>
+<svg class="reputation-mark reputation-enamel" width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true" style={`--badge-body:${badge.color};--badge-facet:${badge.light}`}>
+  <path d={badge.face} fill="var(--badge-body)" stroke="var(--badge-body)" stroke-width=".85" stroke-linejoin="round"/>
+  <path class="reputation-enamel-facet" d={badge.facet} fill="var(--badge-facet)"/>
+  <path d={badge.inlay} fill="#fffdf6"/>
+  {badge.accent && <path d={badge.accent} stroke="var(--badge-body)" stroke-width="1.5" stroke-linecap="round"/>}
 </svg>
