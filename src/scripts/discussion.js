@@ -1,6 +1,8 @@
 // Product Hunt-style discussion: comment, reply (one visual level), upvote, share,
 // delete your own. Used on project pages and forum threads.
 import { COMMENT_MAX } from '../data/forums.mjs';
+import { cardIconMarkup } from '../lib/card-icons.mjs';
+import '../styles/discussion-delete.css';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const el = (tag, text, className) => { const node = document.createElement(tag); if (text != null) node.textContent = text; if (className) node.className = className; return node; };
@@ -53,6 +55,7 @@ export function signInPrompt(text = 'Sign in to join the discussion.') {
 export function mountDiscussion(root, { type = 'project', id, onCount, helpful } = {}) {
   let comments = [], viewer = { signedIn: false }, sort = 'top', openReply = null, expanded = new Set();
   let helpfulId = helpful?.commentId || '';
+  const pendingDeletes = new Set();
   const canMarkHelpful = Boolean(helpful?.canMark && helpful?.threadId);
   const labelId = root.getAttribute('aria-labelledby');
   const replacesLabel = labelId && root.contains(root.ownerDocument.getElementById(labelId));
@@ -183,12 +186,36 @@ export function mountDiscussion(root, { type = 'project', id, onCount, helpful }
       actions.append(endorse);
     }
     if (c.mine) {
-      const remove = el('button', 'Delete', 'dg-d-action dg-d-danger'); remove.type = 'button';
+      const remove = el('button', null, 'dg-d-delete');
+      remove.type = 'button';
+      remove.title = 'Delete comment';
+      remove.setAttribute('aria-label', 'Delete comment');
+      remove.innerHTML = cardIconMarkup('close');
+      remove.disabled = pendingDeletes.has(c.id);
       remove.addEventListener('click', async () => {
-        if (!confirm('Delete this comment? Replies to it will be hidden too.')) return;
+        if (pendingDeletes.has(c.id)) return;
+        const hasReplies = comments.some(reply => reply.parentId === c.id);
+        if (!confirm(hasReplies ? 'Delete this comment? Its replies will be hidden too.' : 'Delete this comment?')) return;
+        pendingDeletes.add(c.id);
         remove.disabled = true;
-        try { await api('/api/discussions', { action: 'delete', type, id, commentId: c.id }); comments = comments.filter(x => x.id !== c.id && x.parentId !== c.id); render(); }
-        catch (error) { remove.disabled = false; status.hidden = false; status.textContent = error.message; }
+        try {
+          await api('/api/discussions', { action: 'delete', type, id, commentId: c.id });
+          if (comments.some(comment => comment.id === openReply && (comment.id === c.id || comment.parentId === c.id))) openReply = null;
+          comments = comments.filter(comment => comment.id !== c.id && comment.parentId !== c.id);
+          const restoreFocus = document.activeElement === document.body || list.contains(document.activeElement);
+          render(undefined, { keepComposer: true });
+          if (restoreFocus) {
+            const focusTarget = c.parentId && root.querySelector(`#comment-${CSS.escape(c.parentId)} .dg-d-like`);
+            (focusTarget || sortButtons.find(button => button.dataset.sort === sort))?.focus({ preventScroll: true });
+          }
+        } catch (error) {
+          status.hidden = false;
+          status.textContent = error.message;
+        } finally {
+          pendingDeletes.delete(c.id);
+          const button = root.querySelector(`#comment-${CSS.escape(c.id)} .dg-d-delete`);
+          if (button) button.disabled = false;
+        }
       });
       actions.append(remove);
     }
@@ -198,10 +225,10 @@ export function mountDiscussion(root, { type = 'project', id, onCount, helpful }
     return li;
   }
 
-  function render(flash) {
+  function render(flash, { keepComposer = false } = {}) {
     sortButtons.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.sort === sort)));
     title.querySelector('.dg-d-count').textContent = comments.length ? String(comments.length) : '';
-    composerSlot.replaceChildren(composer({ placeholder: type === 'project' ? 'What do you think? Ask the maker a question or share feedback…' : 'Add to the discussion…', label: 'Write a comment', onDone: comment => { sort = 'new'; render(comment.id); } }));
+    if (!keepComposer) composerSlot.replaceChildren(composer({ placeholder: type === 'project' ? 'What do you think? Ask the maker a question or share feedback…' : 'Add to the discussion…', label: 'Write a comment', onDone: comment => { sort = 'new'; render(comment.id); } }));
     const roots = comments.filter(c => !c.parentId);
     roots.sort(sort === 'top' ? (a, b) => score(b) - score(a) || Date.parse(b.date) - Date.parse(a.date) : (a, b) => Date.parse(b.date) - Date.parse(a.date));
     status.hidden = Boolean(comments.length);
