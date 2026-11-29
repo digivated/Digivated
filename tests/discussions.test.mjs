@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { makeDiscussionHandler } from '../server/discussions.mjs';
-import { moderateComment } from '../server/card-interactions.mjs';
+import { commentIndex, commentKey, legacyGuestCommentBatch, moderateComment } from '../server/card-interactions.mjs';
 import { listNotifications } from '../server/notifications.mjs';
 import { caller, people, project, seed, verifyAccount } from './helpers/discussion-fixture.mjs';
 
@@ -91,4 +91,39 @@ test('real Redis: thread discussions badge the author and notify them of replies
   assert.deepEqual(feed.map(item => [item.type, item.verb, item.subject, item.href]), [['reply', 'replied to your thread', 'How do you price?', `/threads/${thread.slug}#comment-${reply.id}`]]);
   assert.deepEqual((await listNotifications(redis, people.maker.id)).items.map(item => item.verb), ['replied to your comment on']);
   void project;
+});
+
+test('real Redis: legacy project guest cleanup previews, preserves member replies and is safe to retry', real, async () => {
+  const { testRedis } = await import('./helpers/redis.mjs');
+  const redis = testRedis(5); await seed(redis);
+  const date = '2026-10-28T00:00:00.000Z';
+  const guest = { id: '5198b065-be3c-4332-b5d8-052444f748c1', type: 'project', itemId: 'project-one',
+    name: 'Digivated', body: 'Legacy guest feedback', date, status: 'approved', purpose: 'project-feedback' };
+  const anonymized = { ...guest, id: '5198b065-be3c-4332-b5d8-052444f748c2', name: 'Deleted member', avatar: '', profileUrl: '' };
+  const resource = { ...guest, id: '5198b065-be3c-4332-b5d8-052444f748c3', type: 'resource', purpose: 'packet-feedback' };
+  for (const entry of [guest, anonymized, resource]) {
+    await redis(['SET', commentKey(entry.id), JSON.stringify(entry)]);
+    await redis(['ZADD', 'digivated:card:comments:all', Date.parse(date), entry.id]);
+    await redis(['ZADD', commentIndex(entry.type, entry.itemId), Date.parse(date), entry.id]);
+  }
+  const call = caller(makeDiscussionHandler({ redis, env: { SUBMISSIONS_ORIGIN: 'https://digivated.com' }, verifyAccount }));
+  const memberReply = (await call('POST', '/api/discussions', {
+    action: 'post', id: 'project-one', parentId: guest.id, body: 'Thanks for sharing.', displayName: 'Sam',
+  }, { as: 'sam' })).data.comment;
+  assert.equal(memberReply.parentId, guest.id);
+
+  assert.deepEqual(await legacyGuestCommentBatch(redis, 0, false), { count: 1, next: null });
+  assert.equal((await call('GET', url())).data.count, 3);
+  assert.deepEqual(await legacyGuestCommentBatch(redis, 0, true), { count: 1, next: null });
+  assert.deepEqual(await legacyGuestCommentBatch(redis, 0, true), { count: 0, next: null });
+  const remaining = (await call('GET', url(), undefined, { as: 'sam' })).data.comments;
+  assert.deepEqual(new Set(remaining.map(comment => comment.id)), new Set([anonymized.id, memberReply.id]));
+  assert.equal(remaining.find(comment => comment.id === memberReply.id).parentId, undefined);
+  assert.equal(JSON.parse(await redis(['GET', commentKey(resource.id)])).status, 'approved');
+  assert.equal(JSON.parse(await redis(['GET', commentKey(guest.id)])).status, 'removed');
+
+  const followUp = (await call('POST', '/api/discussions', {
+    action: 'post', id: 'project-one', parentId: memberReply.id, body: 'Good point.',
+  }, { as: 'maker' })).data.comment;
+  assert.equal(followUp.parentId, memberReply.id);
 });

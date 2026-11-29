@@ -54,6 +54,41 @@ export async function listPendingComments(redis,offset=0) {
   const raws=ids.length ? await redis(['MGET',...ids.map(commentKey)]) : [];
   return {items:raws.filter(Boolean).map(raw=>JSON.parse(raw)).map(({id,type,itemId,name,body,date,status,purpose,quoteConsent,visitReview,maker})=>({id,type,itemId,name,body,date,status,...(visitReview && !maker ? { visitReview: true } : {}),...(purpose==='packet-feedback'?{purpose,quoteConsent:quoteConsent===true}:purpose==='project-feedback'?{purpose}:{})})),next:ids.length===50?offset+50:null};
 }
+// Keep the moderation record and remove only the public index entry. Older
+// guest project posts lack the account and profile fields used by member posts.
+const LEGACY_GUEST_BATCH = `
+local ids = redis.call('ZRANGE', KEYS[1], ARGV[1], tonumber(ARGV[1]) + 99)
+local count = 0
+for _, id in ipairs(ids) do
+  local key = 'digivated:card:comment:' .. id
+  local raw = redis.call('GET', key)
+  if raw then
+    local ok, entry = pcall(cjson.decode, raw)
+    if ok and type(entry) == 'table' and entry.id == id and entry.type == 'project'
+      and (entry.purpose == 'project-feedback' or entry.purpose == nil)
+      and type(entry.itemId) == 'string' and not entry.accountId
+      and entry.avatar == nil and entry.profileUrl == nil
+      and (entry.status == 'approved' or entry.status == 'pending') then
+      count = count + 1
+      if ARGV[2] == '1' then
+        entry.status = 'removed'
+        entry.removedAt = ARGV[3]
+        entry.legacyGuestRemoved = true
+        redis.call('SET', key, cjson.encode(entry))
+        redis.call('ZREM', 'digivated:card:comments:project:' .. entry.itemId, id)
+      end
+    end
+  end
+end
+return {count, #ids}
+`;
+
+export async function legacyGuestCommentBatch(redis, offset, apply, now = new Date()) {
+  const [count, scanned] = await redis(['EVAL', LEGACY_GUEST_BATCH, 1,
+    'digivated:card:comments:all', offset, apply ? '1' : '0', now.toISOString()]);
+  return { count, next: scanned === 100 ? offset + scanned : null };
+}
+
 export async function moderateComment(redis,id,status) {
   if(!validId(id)||!['approved','rejected'].includes(status))return 0;
   const raw=await redis(['GET',commentKey(id)]);

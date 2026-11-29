@@ -75,3 +75,30 @@ html#digivated-root[data-theme="daylight"] body .dg-award strong{background-imag
 html#digivated-root[data-theme="daylight"] body .dg-award>span:not(.dg-sparks){color:#6b6b72!important;font-family:var(--fl-sans)!important}
 @media(max-width:540px){html#digivated-root[data-theme="daylight"] body .dg-review{right:12px!important;left:12px!important;bottom:12px!important;width:auto!important;padding:18px!important}}
 }
+
+@layer clean-first {
+  #digivated-root[data-theme="daylight"] .comment-dialog .comment-dialog-header {
+    padding: 18px clamp(16px, 4vw, 24px) !important;
+    border-bottom: 1px solid #e7e7ed !important;
+  }
+
+  #digivated-root[data-theme="daylight"] .comment-dialog .comment-dialog-body {
+    padding: 18px clamp(16px, 4vw, 24px) !important;
+  }
+
+  #digivated-root[data-theme="daylight"] .comment-dialog .comment-list li {
+    border: 1px solid #e7e7ed !important;
+    border-radius: 10px !important;
+    background: #fafafd !important;
+  }
+
+  #digivated-root[data-theme="daylight"] .dg-review .dg-review-form textarea {
+    background: #fff !important;
+  }
+
+  @media (pointer: coarse) {
+    #digivated-root[data-theme="daylight"] :is(.comment-dialog, .dg-review) :is(input, textarea) {
+      font-size: 16px !important;
+    }
+  }
+}

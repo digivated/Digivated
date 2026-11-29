@@ -93,9 +93,27 @@ export async function readComments(redis, subject, viewerId, reputation = false)
         && !marks?.[index] && scoreReview({ comment: entry.body }).useful ? { canEndorse: true } : {}),
     };
   }).filter(Boolean);
-  // Replies to a removed comment are hidden with it.
   const roots = new Set(entries.filter(entry => !entry.parentId).map(entry => entry.id));
-  return entries.filter(entry => !entry.parentId || roots.has(entry.parentId));
+  const missingParents = [...new Set(entries.map(entry => entry.parentId).filter(id => id && !roots.has(id)))];
+  const formerGuests = new Set();
+  if (subject.type === 'project' && missingParents.length) {
+    const parents = await redis(['MGET', ...missingParents.map(commentKey)]);
+    for (const raw of parents) {
+      const parent = parse(raw);
+      if (parent?.legacyGuestRemoved && parent.status === 'removed' && parent.itemId === subject.id && parent.type === subject.type) {
+        formerGuests.add(parent.id);
+      }
+    }
+  }
+  for (const entry of entries) if (formerGuests.has(entry.parentId)) roots.add(entry.id);
+  // Keep member replies visible when the owner clears old guest comments.
+  return entries.flatMap(entry => {
+    if (formerGuests.has(entry.parentId)) {
+      const { parentId, replyTo, ...topLevel } = entry;
+      return [topLevel];
+    }
+    return !entry.parentId || roots.has(entry.parentId) ? [entry] : [];
+  });
 }
 
 export async function postComment(redis, { subject, account, identity, body, parentId, now = Date.now(), purpose = 'project-feedback', extra = {} }) {
@@ -105,7 +123,11 @@ export async function postComment(redis, { subject, account, identity, body, par
   if (parentId !== undefined && parentId !== null && parentId !== '') {
     parent = UUID.test(parentId) ? parse(await redis(['GET', commentKey(parentId)])) : null;
     if (!parent || parent.status !== 'approved' || parent.itemId !== subject.id || parent.type !== subject.type) throw new DiscussionError(404, 'That comment is no longer available.');
-    rootId = parent.parentId || parent.id; // One visual level of replies, like Product Hunt.
+    rootId = parent.parentId || parent.id;
+    if (parent.parentId && subject.type === 'project') {
+      const root = parse(await redis(['GET', commentKey(parent.parentId)]));
+      if (root?.legacyGuestRemoved && root.status === 'removed' && root.itemId === subject.id) rootId = parent.id;
+    }
   }
   const entry = {
     id: randomUUID(), type: subject.type, itemId: subject.id, name: identity.name, avatar: identity.avatar || '', profileUrl: identity.profileUrl || '',

@@ -2,7 +2,7 @@
 // delete your own. Used on project pages and forum threads.
 import { COMMENT_MAX } from '../data/forums.mjs';
 import { cardIconMarkup } from '../lib/card-icons.mjs';
-import '../styles/discussion-delete.css';
+import '../styles/discussion.css';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const el = (tag, text, className) => { const node = document.createElement(tag); if (text != null) node.textContent = text; if (className) node.className = className; return node; };
@@ -26,10 +26,8 @@ export function personName(person, tag = 'strong') {
   return el(tag, person?.name || 'Member', 'dg-person');
 }
 
-let sessionPromise;
 export async function session() {
-  sessionPromise ||= import('./account-session.js').then(m => m.accountSession({optional:true})).then(s => s.state === 'signed-in' ? s.session.access_token : '').catch(() => '');
-  return sessionPromise;
+  return import('./account-session.js').then(m => m.accountSession({optional:true})).then(s => s.state === 'signed-in' ? s.session.access_token : '').catch(() => '');
 }
 export async function api(path, body) {
   const token = await session();
@@ -103,9 +101,9 @@ export function mountDiscussion(root, { type = 'project', id, onCount, helpful }
       try {
         const { comment } = await api('/api/discussions', { action: 'post', type, id, body: area.value, ...(parentId ? { parentId } : {}), ...(nameInput ? { displayName: nameInput.value } : {}) });
         if (nameInput) viewer = { ...viewer, needsName: false, name: comment.author.name };
-        comments.push(comment); area.value = ''; onDone?.(comment);
+        comments.push(comment); area.value = ''; onDone?.(comment, Boolean(nameInput));
       } catch (error) {
-        if (error.status === 401) { viewer = { signedIn: false }; render(); return; }
+        if (error.status === 401) { viewer = { signedIn: false }; render(undefined, { keepComposer: false }); return; }
         note.textContent = error.message; send.disabled = false;
       } finally { send.removeAttribute('aria-busy'); }
     });
@@ -114,7 +112,7 @@ export function mountDiscussion(root, { type = 'project', id, onCount, helpful }
   }
 
   const score = c => c.likes * 3 + comments.filter(r => r.parentId === c.id).length * 2 + (c.badge ? 1 : 0);
-  function item(c, isReply, flash) {
+  function item(c, isReply, flash, replyForm) {
     const li = el('li', null, 'dg-d-item' + (isReply ? ' is-reply' : '') + (flash === c.id ? ' is-flash' : ''));
     li.id = 'comment-' + c.id;
     const body = el('div', null, 'dg-d-body');
@@ -147,9 +145,28 @@ export function mountDiscussion(root, { type = 'project', id, onCount, helpful }
     reply.setAttribute('aria-expanded', String(openReply === c.id));
     reply.addEventListener('click', () => { openReply = openReply === c.id ? null : c.id; render(); });
     const share = el('button', 'Share', 'dg-d-action'); share.type = 'button';
+    let copiedTimer;
     share.addEventListener('click', async () => {
-      const link = `${location.origin}${location.pathname}#comment-${c.id}`;
-      try { if (navigator.share && matchMedia('(pointer: coarse)').matches) await navigator.share({ url: link }); else { await navigator.clipboard.writeText(link); share.textContent = 'Link copied'; setTimeout(() => { share.textContent = 'Share'; }, 1800); } } catch { /* cancelled */ }
+      const link = new URL(location.href);
+      link.hash = `comment-${c.id}`;
+      if (navigator.share && matchMedia('(pointer: coarse)').matches) {
+        try { await navigator.share({ url: link.href }); return; }
+        catch (error) { if (error.name === 'AbortError') return; }
+      }
+      try {
+        await navigator.clipboard.writeText(link.href);
+        share.textContent = 'Link copied';
+        clearTimeout(copiedTimer);
+        copiedTimer = setTimeout(() => { share.textContent = 'Share'; }, 1800);
+      } catch {
+        const field = body.querySelector('.dg-d-share-url') || el('input', null, 'dg-d-share-url');
+        field.readOnly = true;
+        field.setAttribute('aria-label', 'Comment link');
+        field.value = link.href;
+        actions.after(field);
+        field.focus({ preventScroll: true });
+        field.select();
+      }
     });
     actions.append(like, reply, share);
     if (canMarkHelpful && !c.mine) {
@@ -203,7 +220,7 @@ export function mountDiscussion(root, { type = 'project', id, onCount, helpful }
           if (comments.some(comment => comment.id === openReply && (comment.id === c.id || comment.parentId === c.id))) openReply = null;
           comments = comments.filter(comment => comment.id !== c.id && comment.parentId !== c.id);
           const restoreFocus = document.activeElement === document.body || list.contains(document.activeElement);
-          render(undefined, { keepComposer: true });
+          render();
           if (restoreFocus) {
             const focusTarget = c.parentId && root.querySelector(`#comment-${CSS.escape(c.parentId)} .dg-d-like`);
             (focusTarget || sortButtons.find(button => button.dataset.sort === sort))?.focus({ preventScroll: true });
@@ -220,26 +237,28 @@ export function mountDiscussion(root, { type = 'project', id, onCount, helpful }
       actions.append(remove);
     }
     body.append(meta, text, actions);
-    if (openReply === c.id) body.append(composer({ placeholder: `Reply to ${c.author.name}…`, label: `Reply to ${c.author.name}`, parentId: c.id, compact: true, onCancel: () => { openReply = null; render(); }, onDone: comment => { openReply = null; render(comment.id); } }));
+    if (openReply === c.id) body.append(replyForm || composer({ placeholder: `Reply to ${c.author.name}…`, label: `Reply to ${c.author.name}`, parentId: c.id, compact: true, onCancel: () => { openReply = null; render(); }, onDone: (comment, pickedName) => { openReply = null; render(comment.id, { keepComposer: !pickedName }); } }));
     li.append(avatar(c.author, isReply ? 26 : 32), body);
     return li;
   }
 
-  function render(flash, { keepComposer = false } = {}) {
+  function render(flash, { keepComposer = true } = {}) {
+    const replyItem = openReply && root.querySelector(`#comment-${CSS.escape(openReply)}`);
+    const replyForm = keepComposer && replyItem?.querySelector(':scope > .dg-d-body > .dg-d-composer.is-compact');
     sortButtons.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.sort === sort)));
     title.querySelector('.dg-d-count').textContent = comments.length ? String(comments.length) : '';
-    if (!keepComposer) composerSlot.replaceChildren(composer({ placeholder: type === 'project' ? 'What do you think? Ask the maker a question or share feedback…' : 'Add to the discussion…', label: 'Write a comment', onDone: comment => { sort = 'new'; render(comment.id); } }));
+    if (!keepComposer) composerSlot.replaceChildren(composer({ placeholder: type === 'project' ? 'What do you think? Ask the maker a question or share feedback…' : 'Add to the discussion…', label: 'Write a comment', onDone: (comment, pickedName) => { sort = 'new'; render(comment.id, { keepComposer: !pickedName }); } }));
     const roots = comments.filter(c => !c.parentId);
     roots.sort(sort === 'top' ? (a, b) => score(b) - score(a) || Date.parse(b.date) - Date.parse(a.date) : (a, b) => Date.parse(b.date) - Date.parse(a.date));
     status.hidden = Boolean(comments.length);
     if (!comments.length) status.textContent = type === 'project' ? 'No comments yet. Be the first to share feedback with the maker.' : 'No replies yet. Start the conversation.';
     list.replaceChildren(...roots.map(c => {
-      const node = item(c, false, flash);
+      const node = item(c, false, flash, c.id === openReply ? replyForm : null);
       const replies = comments.filter(r => r.parentId === c.id).sort((a, b) => Date.parse(a.date) - Date.parse(b.date));
       if (replies.length) {
         const ol = el('ol', null, 'dg-d-replies');
         const showAll = expanded.has(c.id) || replies.length <= 3 || replies.some(r => r.id === flash);
-        (showAll ? replies : replies.slice(0, 2)).forEach(r => ol.append(item(r, true, flash)));
+        (showAll ? replies : replies.slice(0, 2)).forEach(r => ol.append(item(r, true, flash, r.id === openReply ? replyForm : null)));
         if (!showAll) { const more = el('button', `Show ${replies.length - 2} more ${replies.length - 2 === 1 ? 'reply' : 'replies'}`, 'dg-d-more'); more.type = 'button'; more.addEventListener('click', () => { expanded.add(c.id); render(); }); const li = el('li'); li.append(more); ol.append(li); }
         node.querySelector('.dg-d-body').append(ol);
       }
@@ -249,12 +268,12 @@ export function mountDiscussion(root, { type = 'project', id, onCount, helpful }
     onCount?.(comments.length);
   }
 
-  async function load() {
+  async function load({ keepComposer = false } = {}) {
     const data = await api(`/api/discussions?type=${type}&id=${encodeURIComponent(id)}`);
     comments = data.comments || []; viewer = data.viewer || { signedIn: false };
     const hash = /^#comment-([a-f0-9-]{36})$/.exec(location.hash)?.[1];
     if (hash && comments.some(c => c.id === hash)) { const target = comments.find(c => c.id === hash); if (target.parentId) expanded.add(target.parentId); }
-    render(hash && comments.some(c => c.id === hash) ? hash : undefined);
+    render(hash && comments.some(c => c.id === hash) ? hash : undefined, { keepComposer });
   }
   load().catch(error => { status.hidden = false; status.textContent = error.status === 404 ? 'This discussion is closed.' : 'The discussion is temporarily unavailable. Refresh to try again.'; composerSlot.replaceChildren(); });
   addEventListener('hashchange', () => { const hash = /^#comment-([a-f0-9-]{36})$/.exec(location.hash)?.[1]; if (hash && comments.some(c => c.id === hash)) render(hash); });

@@ -9,7 +9,7 @@ import { createHmac } from 'node:crypto';
 import { redisClient } from './submissions.mjs';
 import { AdminError, adminConfig, verifyPassword, createSession, requireSession, jsonBody, cookie, tokenFrom, digest } from './admin-auth.mjs';
 import { archiveDuplicateProjects, deleteStuckSubmissions, stuckSubmissions, isDigivatedPick, launchStages, listRecords, saveRecord, saveOwnerFollowUp, storageKey, validId } from './admin-store.mjs';
-import { listPendingComments, moderateComment } from './card-interactions.mjs';
+import { legacyGuestCommentBatch, listPendingComments, moderateComment } from './card-interactions.mjs';
 import { listAccounts, setAccountBan } from './admin-accounts.mjs';
 import { notifyProjectApproval } from './notifications.mjs';
 import { sendProjectUpdate } from './account-mail.mjs';
@@ -70,6 +70,10 @@ export function makeAdminHandler(deps = {}) {
         if (body.action === 'check-project-badge') return send(200, await checkOwnerProjectBadge(redis, body.id, deps.readSite));
         if (body.action === 'check-badges') return send(200, await checkPendingBadges(redis, { silent: true, ...(deps.readSite ? { readSite: deps.readSite } : {}) }));
         if (body.action === 'verify-contribution' && env.DIGIVATED_REPUTATION === '1') return send(200, await verifyContribution(redis, body));
+        if (body.action === 'legacy-guest-comments') {
+          if (!Number.isSafeInteger(body.offset) || body.offset < 0) throw new AdminError(400, 'Invalid comments page.');
+          return send(200, await legacyGuestCommentBatch(redis, body.offset, body.apply === true));
+        }
         if (body.action === 'moderate-comment') {
           const result=await moderateComment(redis,body.id,body.status);
           if(result===-3)throw new AdminError(400,'This feedback is private. The author did not give permission for a public quote.');

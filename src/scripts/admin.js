@@ -53,6 +53,7 @@ function filters() {
   if (state.kind === 'submission') select.add(new Option('Live (approved or featured)', 'live'));
   $('owner-status-filter').hidden = state.kind === 'archive';
   statusOptions[state.kind].filter(status => state.kind !== 'submission' || status !== 'archived').forEach(status => select.add(new Option(status[0].toUpperCase()+status.slice(1),status)));
+  $('owner-guest-comments').hidden = state.kind !== 'comments';
   $('owner-create').hidden = isProject() || state.kind === 'comments' || state.kind === 'threads' || state.kind === 'carousel' || state.kind === 'accounts';
   $('owner-create').textContent = state.kind === 'resource' ? 'New article' : 'New product';
   $('owner-search-note').hidden = state.kind !== 'accounts';
@@ -468,6 +469,35 @@ function renderEditor(record) {
   $('owner-editor-actions').append(element('p','Saving an approved or published item updates the public site. Drafts, pending, rejected, and archived items stay private.','quiet'));
 }
 async function openRecord(id){const kind=state.kind;const request=++state.editorRequest;message('Opening item…');try{const data=await api(`?action=detail&kind=${recordKind(kind)}&id=${encodeURIComponent(id)}`);if(kind!==state.kind||request!==state.editorRequest||!state.csrf)return;renderEditor(data.record);$('owner-editor').showModal();message('');}catch(error){message(errorText(error));}}
+$('owner-guest-comments').addEventListener('click', async event => {
+  const button = event.currentTarget;
+  button.disabled = true;
+  async function scan(apply) {
+    let count = 0;
+    let offset = 0;
+    do {
+      const data = await api('', { action: 'legacy-guest-comments', offset, apply });
+      count += data.count;
+      offset = data.next;
+    } while (offset !== null);
+    return count;
+  }
+  try {
+    message('Checking for old guest project comments…');
+    const count = await scan(false);
+    if (!count) { message('No old guest project comments found.'); return; }
+    if (!confirm(`Remove ${count} old guest project comment${count === 1 ? '' : 's'} from the site?`)) { message('Cleanup canceled.'); return; }
+    message('Removing old guest project comments…');
+    const removed = await scan(true);
+    await load();
+    await refreshOverview();
+    message(`Removed ${removed} old guest project comment${removed === 1 ? '' : 's'}.`);
+  } catch (error) {
+    message(errorText(error));
+  } finally {
+    button.disabled = false;
+  }
+});
 $('owner-create').addEventListener('click',()=>{renderEditor({id:'',revision:0,status:'draft'});$('owner-editor').showModal();});
 $('owner-editor-form').addEventListener('input',()=>state.dirty=true);
 $('owner-editor-form').addEventListener('invalid',event=>{const section=event.target.closest('details');if(section)section.open=true;},true);

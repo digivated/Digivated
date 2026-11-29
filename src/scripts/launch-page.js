@@ -3,7 +3,13 @@ import { projectLogo, resolveProjectLogo } from './project-logo.js';
 
 const comments = document.querySelector('[data-project-comments]');
 // The server renders a placeholder; the discussion replaces it once scripts run.
-if (comments) mountDiscussion(comments, { type: 'project', id: comments.dataset.projectComments });
+if (comments) {
+  const id = comments.dataset.projectComments;
+  const discussion = mountDiscussion(comments, { type: 'project', id });
+  document.addEventListener('digivated:project-feedback-posted', event => {
+    if (event.detail?.id === id) discussion.reload({ keepComposer: true }).catch(() => {});
+  });
+}
 const status = document.querySelector('[data-share-status]');
 const url = location.origin + location.pathname;
 document.querySelector('[data-copy-link]')?.addEventListener('click',async()=>{

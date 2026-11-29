@@ -98,7 +98,7 @@ import UiIcon from '../components/UiIcon.astro';
           <label id="owner-status-filter">Filter status<select id="owner-filter"><option value="">All statuses</option></select></label>
           <label id="owner-stage-control" hidden>Launch stage<select id="owner-stage"><option value="">All launch stages</option></select></label>
           <label id="owner-follow-up-filter" hidden>Owner follow-up<select id="owner-follow-up"><option value="">All projects</option><option value="1">Needs follow-up</option></select></label>
-          <div class="owner-toolbar-actions"><button id="owner-refresh" class="button" type="button">Refresh</button><button class="button" id="owner-duplicates" type="button" hidden>Check duplicate projects</button><button class="button owner-danger" id="owner-stuck" type="button" hidden>Clear stuck submissions</button><button id="owner-create" class="button primary" type="button" hidden>New article</button></div>
+          <div class="owner-toolbar-actions"><button id="owner-refresh" class="button" type="button">Refresh</button><button class="button" id="owner-duplicates" type="button" hidden>Check duplicate projects</button><button class="button owner-danger" id="owner-stuck" type="button" hidden>Clear stuck submissions</button><button class="button owner-danger" id="owner-guest-comments" type="button" hidden>Review old guest comments</button><button id="owner-create" class="button primary" type="button" hidden>New article</button></div>
         </div>
         <p id="owner-search-note" class="quiet" hidden>Search filters loaded accounts. Use Load more to see older accounts.</p>
         <div class="owner-list-meta"><p class="quiet" id="owner-count" role="status"></p><p class="quiet" id="owner-list-updated"></p></div>
