@@ -1,6 +1,5 @@
 import { accountSession } from './account-session.js';
 import { COMMUNITY_STATUSES, communityProgress } from '../lib/reputation.mjs';
-import { cardIconMarkup } from '../lib/card-icons.mjs';
 import { boostProgress } from '../lib/feedback-score.mjs';
 
 const page = document.querySelector('[data-feedback-points]');
@@ -52,10 +51,17 @@ if (page && header) {
     });
   });
 
-  function feedIcon(name) {
+  const badgeMarks = new Map([
+    ...milestones.map(row => [row.dataset.reputationMilestone, row.querySelector('.reputation-mark')]),
+    ...achievements.map(card => [card.querySelector('h3').textContent, card.querySelector('.reputation-mark')]),
+    ...[...page.querySelectorAll('[data-reputation-award]')].map(row => [row.dataset.reputationAward, row.querySelector('.reputation-mark')]),
+  ]);
+
+  function feedIcon(name, fallback = 'Meaningful feedback') {
     const icon = document.createElement('span');
     icon.className = 'reputation-icon';
-    icon.innerHTML = cardIconMarkup(name);
+    const mark = badgeMarks.get(name) || badgeMarks.get(fallback);
+    if (mark) icon.append(mark.cloneNode(true));
     return icon;
   }
 
@@ -135,10 +141,12 @@ if (page && header) {
         link.textContent = item.name;
         link.href = item.href;
         const rank = document.createElement('span');
-        rank.className = 'reputation-icon';
+        rank.className = 'reputation-feed-rank';
         rank.textContent = String(index + 1);
         rank.setAttribute('aria-label', `Rank ${index + 1}`);
-        row.append(rank, feedDetail(link, `${item.status}${item.label ? ` · ${item.label}` : ''}`), feedAmount(`${format.format(item.points)} FP`));
+        const identity = feedDetail(link, `${item.status}${item.label ? ` · ${item.label}` : ''}`);
+        identity.prepend(rank);
+        row.append(feedIcon(item.status, 'Newcomer'), identity, feedAmount(`${format.format(item.points)} FP`));
         return row;
       }));
     } catch {
@@ -152,7 +160,7 @@ if (page && header) {
 
   function renderReputation(total, rows) {
     const { current, next, progress } = communityProgress(total);
-    find('[data-points-boost]').textContent = `${current.emblem} ${current.name}`;
+    find('[data-points-boost]').replaceChildren(feedIcon(current.name), current.name);
     find('[data-points-progress-label]').textContent = next
       ? `${format.format(next.minimum - total)} FP to ${next.name}`
       : 'Highest community status reached';
@@ -172,10 +180,10 @@ if (page && header) {
       const item = document.createElement('li');
       const title = document.createElement('strong');
       title.textContent = row.label;
-      const type = row.type === 'status' ? { icon: 'shield', label: 'Status reached' }
-        : row.type === 'achievement' ? { icon: 'sparkle', label: 'Achievement unlocked' }
-        : { icon: 'comment', label: Number.isFinite(row.points) ? `+${format.format(row.points)} FP` : '' };
-      item.append(feedIcon(type.icon), feedDetail(title, dates.format(row.date)), feedAmount(type.label));
+      const label = row.type === 'status' ? 'Status reached'
+        : row.type === 'achievement' ? 'Achievement unlocked'
+        : Number.isFinite(row.points) ? `+${format.format(row.points)} FP` : '';
+      item.append(feedIcon(row.label), feedDetail(title, dates.format(row.date)), feedAmount(label));
       return item;
     }));
     cancelAnimationFrame(counterFrame);

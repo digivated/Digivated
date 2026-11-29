@@ -8,7 +8,6 @@ import '../styles/reputation.css';
 import { COMMUNITY_STATUSES, REPUTATION_AWARDS, REPUTATION_ACHIEVEMENTS } from '../lib/reputation.mjs';
 const reputation = process.env.DIGIVATED_REPUTATION === '1';
 const discovery = process.env.DIGIVATED_REPUTATION_DISCOVERY === '1';
-const awardIcons = ['comment', 'like', 'eye', 'cpu', 'tool', 'book', 'calendar', 'sparkle'];
 const sections = [
   ['reputation-overview', 'Points', 'grid'], ['reputation-statuses', 'Statuses', 'shield'],
   ['reputation-achievements', 'Achievements', 'sparkle'], ['reputation-activity', 'Activity', 'clock'],
@@ -81,20 +80,20 @@ const sections = [
 
     {reputation ? <>
       <section class="reputation-section" aria-labelledby="reputation-earning">
-        <div class="reputation-heading"><span class="reputation-icon"><UiIcon name="comment" size={22}/></span><div>
+        <div class="reputation-heading"><span class="reputation-icon"><ReputationMark award="meaningful" size={22}/></span><div>
           <h2 id="reputation-earning">Ways to earn</h2>
           <p>Try a project and share specific feedback. Earn up to {DAILY_POINT_CAP} FP per day.</p>
         </div></div>
         <dl class="reputation-awards">
-          {Object.values(REPUTATION_AWARDS).map((award, index) => <div>
-            <dt><span class="reputation-icon" aria-hidden="true"><UiIcon name={awardIcons[index]} size={20}/></span><span>{award.label}</span></dt>
+          {Object.entries(REPUTATION_AWARDS).map(([id, award]) => <div data-reputation-award={award.label}>
+            <dt><span class="reputation-icon" aria-hidden="true"><ReputationMark award={id} size={22}/></span><span>{award.label}</span></dt>
             <dd>+{award.points} <span>FP</span></dd>
           </div>)}
         </dl>
         <p class="points-fine reputation-note"><UiIcon name="shield" size={16}/><span>An owner verifies higher-value contributions. The weekly challenge requires qualifying feedback on three different projects in the same week.</span></p>
       </section>
       <section class="reputation-section" aria-labelledby="reputation-statuses">
-        <div class="reputation-heading"><span class="reputation-icon"><UiIcon name="shield" size={22}/></span><div>
+        <div class="reputation-heading"><span class="reputation-icon"><ReputationMark tier={2} size={22}/></span><div>
           <h2 id="reputation-statuses">Community statuses</h2>
           <p>Your lifetime Feedback Points determine your status.</p>
         </div></div>
@@ -108,7 +107,7 @@ const sections = [
         {discovery && <p class="points-fine reputation-note"><UiIcon name="chart" size={16}/><span>Boosts apply in Top after the weekly fair-start window and add up to five directory score points.</span></p>}
       </section>
       <section class="reputation-section" aria-labelledby="reputation-achievements">
-        <div class="reputation-heading"><span class="reputation-icon"><UiIcon name="sparkle" size={22}/></span><div>
+        <div class="reputation-heading"><span class="reputation-icon"><ReputationMark tier={3} size={22}/></span><div>
           <h2 id="reputation-achievements">Achievements</h2>
           <p>Equip one unlocked achievement alongside your community status.</p>
         </div></div>
@@ -131,22 +130,22 @@ const sections = [
       </section>
       <div class="reputation-journey">
         <section class="reputation-section" aria-labelledby="reputation-activity">
-          <div class="reputation-heading"><span class="reputation-icon"><UiIcon name="clock" size={22}/></span><div>
+          <div class="reputation-heading"><span class="reputation-icon"><ReputationMark award="challenge" size={22}/></span><div>
             <h2 id="reputation-activity">Activity</h2><p>Points, status upgrades, and unlocks.</p>
           </div></div>
           <div class="reputation-empty" data-reputation-activity-empty>
-            <span class="reputation-icon"><UiIcon name="book" size={23}/></span>
+            <span class="reputation-icon"><ReputationMark award="detailed" size={22}/></span>
             <p data-reputation-activity-state>Sign in to see your recent Feedback Points.</p>
           </div>
           <ul class="reputation-feed" data-reputation-activity></ul>
         </section>
         <section class="reputation-section" aria-labelledby="reputation-contributors">
-          <div class="reputation-heading"><span class="reputation-icon"><UiIcon name="chart" size={22}/></span><div>
+          <div class="reputation-heading"><span class="reputation-icon"><ReputationMark tier={4} size={22}/></span><div>
             <h2 id="reputation-contributors">Top contributors</h2><p>Ranked by Feedback Points earned.</p>
           </div></div>
           <label class="reputation-period"><span>Period</span><select data-reputation-period><option value="weekly">This week</option><option value="monthly">This month</option><option value="all">All time</option></select></label>
           <div class="reputation-empty" data-reputation-board-empty>
-            <span class="reputation-icon"><UiIcon name="layers" size={23}/></span>
+            <span class="reputation-icon"><ReputationMark tier={5} size={22}/></span>
             <p data-reputation-board-state role="status">Loading contributors…</p>
           </div>
           <ol class="reputation-feed" data-reputation-board></ol>

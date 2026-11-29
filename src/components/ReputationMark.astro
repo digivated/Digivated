@@ -1,5 +1,5 @@
 ---
-const { tier, achievement, size = 24 } = Astro.props;
+const { tier, achievement, award, size = 24 } = Astro.props;
 
 // Each badge has a silhouette, a colored facet, and a contrasting inlay.
 const ranks = [
@@ -20,7 +20,17 @@ const achievements = {
   helpful: { color: '#a05266', light: '#e4a1b4', face: 'M12 21 3.5 12.5a5 5 0 0 1 8.5-5 5 5 0 0 1 8.5 5Z', facet: 'M3.5 12.5a5 5 0 0 1 8.5-5 5 5 0 0 1 8.5 5L12 16Z', inlay: 'M11 9h2v3h3v2h-3v3h-2v-3H8v-2h3Z' },
   launch: { color: '#526984', light: '#99bfdb', face: 'M4 15C6 8 13 4 21 2c-.8 9-5 15-12 18l-1-4-4-1Z', facet: 'M4 15C6 8 13 4 21 2c-2 6-6 10-12 14Z', inlay: 'M17 9.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0Z', accent: 'm6 18-3 3' },
 };
-const badge = achievements[achievement] ?? ranks[tier];
+const awards = {
+  meaningful: ranks[1],
+  helpful: achievements.helpful,
+  design: achievements['helpful-design'],
+  testing: { color: '#4b6588', light: '#a1bddc', face: 'M4 3h16v18H4Z', facet: 'M4 3h16v7H4Z', inlay: 'm6 13 3-3 1.5 1.5L9 13l1.5 1.5L9 16Zm12 0-3-3-1.5 1.5L15 13l-1.5 1.5L15 16Z' },
+  bug: achievements.bug,
+  detailed: { color: '#625481', light: '#b6a4cf', face: 'M4 2h12l4 4v16H4Z', facet: 'M16 2v5h4ZM4 2h10v3L4 10Z', inlay: 'M7 10h10v1.7H7Zm0 4h10v1.7H7Zm0 4h6v1.7H7Z' },
+  challenge: achievements.streak,
+  implemented: achievements.implemented,
+};
+const badge = awards[award] ?? achievements[achievement] ?? ranks[tier];
 ---
 <svg class="reputation-mark reputation-enamel" width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true" style={`--badge-body:${badge.color};--badge-facet:${badge.light}`}>
   <path d={badge.face} fill="var(--badge-body)" stroke="var(--badge-body)" stroke-width=".85" stroke-linejoin="round"/>
