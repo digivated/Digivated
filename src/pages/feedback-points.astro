@@ -9,8 +9,8 @@ import { COMMUNITY_STATUSES, REPUTATION_AWARDS, REPUTATION_ACHIEVEMENTS } from '
 const reputation = process.env.DIGIVATED_REPUTATION === '1';
 const discovery = process.env.DIGIVATED_REPUTATION_DISCOVERY === '1';
 const sections = [
-  ['reputation-overview', 'Points', 'grid'], ['reputation-statuses', 'Statuses', 'shield'],
-  ['reputation-achievements', 'Achievements', 'sparkle'], ['reputation-activity', 'Activity', 'clock'],
+  ['reputation-overview', 'Points', 0], ['reputation-statuses', 'Statuses', 2],
+  ['reputation-achievements', 'Achievements', 3], ['reputation-activity', 'Activity', 4],
 ];
 ---
 <Platform title={reputation ? "Digivated Reputation" : "Feedback Points"} description="Help builders improve by giving useful feedback on Digivated.">
@@ -21,7 +21,7 @@ const sections = [
           <h1>Feedback Points</h1>
           <p>Try a project and share what worked or what could be better. Useful feedback earns points and builds your community status.</p>
           <div class="points-actions">
-            <a class="button primary" href="/discover?sort=needs">Find projects to review <UiIcon name="arrow" size={17}/></a>
+            <a class="button primary" href="/discover?sort=needs">Find projects to review <span class="reputation-cta-arrow"><UiIcon name="arrow" size={17}/></span></a>
             <a class="button" href="/login?next=%2Ffeedback-points" data-points-signin>Sign in to track points</a>
           </div>
         </div>
@@ -45,7 +45,7 @@ const sections = [
         </div>
       </header>
       <nav class="reputation-jump" aria-label="Reputation sections">
-        {sections.map(([id, label, icon]) => <a href={`#${id}`}><UiIcon name={icon} size={17}/><span>{label}</span></a>)}
+        {sections.map(([id, label, icon]) => <a href={`#${id}`}><ReputationMark tier={icon} size={17}/><span>{label}</span></a>)}
       </nav>
     </> : <header class="points-intro">
       <h1>Feedback Points</h1>
@@ -90,7 +90,7 @@ const sections = [
             <dd>+{award.points} <span>FP</span></dd>
           </div>)}
         </dl>
-        <p class="points-fine reputation-note"><UiIcon name="shield" size={16}/><span>An owner verifies higher-value contributions. The weekly challenge requires qualifying feedback on three different projects in the same week.</span></p>
+        <p class="points-fine reputation-note"><ReputationMark tier={2} size={16}/><span>An owner verifies higher-value contributions. The weekly challenge requires qualifying feedback on three different projects in the same week.</span></p>
       </section>
       <section class="reputation-section" aria-labelledby="reputation-statuses">
         <div class="reputation-heading"><span class="reputation-icon"><ReputationMark tier={2} size={22}/></span><div>
@@ -104,7 +104,7 @@ const sections = [
             {discovery && <span class="reputation-boost-tag">{tier.boost ? `+${tier.boost}% discovery` : 'Standard discovery'}</span>}
           </li>)}
         </ol>
-        {discovery && <p class="points-fine reputation-note"><UiIcon name="chart" size={16}/><span>Boosts apply in Top after the weekly fair-start window and add up to five directory score points.</span></p>}
+        {discovery && <p class="points-fine reputation-note"><ReputationMark tier={4} size={16}/><span>Boosts apply in Top after the weekly fair-start window and add up to five directory score points.</span></p>}
       </section>
       <section class="reputation-section" aria-labelledby="reputation-achievements">
         <div class="reputation-heading"><span class="reputation-icon"><ReputationMark tier={3} size={22}/></span><div>
