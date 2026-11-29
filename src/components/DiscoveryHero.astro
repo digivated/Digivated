@@ -42,7 +42,7 @@ const tinyStar = 'M0 -3.5 1 -1.3 3.4 -1.1 1.6 .5 2.1 2.9 0 1.7 -2.1 2.9 -1.6 .5 
 <style>
   /* Same first layer as the clean theme so these win over its broad !important text rules. */
   @layer clean-first {
-    :global(#digivated-root .dg-home-hero h1 .dg-title-accent) { color: #ff5a1f !important; }
+    :global(#digivated-root .dg-home-hero h1 .dg-title-accent) { color: inherit !important; text-decoration: underline; text-decoration-thickness: .08em; text-underline-offset: .12em; text-decoration-color: #c9c9cf; }
     :global(#digivated-root .dg-home-hero .dg-hero-explainer) {
       display: grid; gap: 4px; max-width: 46ch; margin: 2px auto 4px; text-align: center;
     }

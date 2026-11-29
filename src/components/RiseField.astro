@@ -1,6 +1,6 @@
 ---
 // Homepage hero art: a field of small cells that builds up into a rising skyline,
-// with a few loose cells drifting above it and one orange "point" climbing to the top.
+// with a few loose cells drifting above it and one "point" popping out of the tallest column.
 // Pure SVG + CSS. Static (fully drawn) when the visitor prefers reduced motion.
 const COLS = 34;
 const ROWS = 11;
@@ -39,7 +39,7 @@ const height = ROWS * STEP - (STEP - SIZE);
     {cells.map(cell => (
       <rect class={`rise-cell is-${cell.kind}`} x={cell.x} y={cell.y} width={SIZE} height={SIZE} rx="1.5" style={`--d:${cell.d}ms`} />
     ))}
-    <rect class="rise-point" x={peak * STEP} y={peakTop} width={SIZE} height={SIZE} rx="1.5" style={`--climb:${(ROWS - 1) * STEP - peakTop}px`} />
+    <rect class="rise-point" x={peak * STEP} y={peakTop} width={SIZE} height={SIZE} rx="1.5" style={`--climb:${STEP * 3}px`} />
   </svg>
 </div>
 
@@ -77,7 +77,7 @@ const height = ROWS * STEP - (STEP - SIZE);
   }
 
   .rise-point {
-    fill: #ff5a1f;
+    fill: #141414;
     transform-box: fill-box;
     transform-origin: center;
     animation: rise-climb 5.2s cubic-bezier(.45, 0, .2, 1) 1.4s infinite both;
@@ -94,7 +94,7 @@ const height = ROWS * STEP - (STEP - SIZE);
     60% { opacity: .6; }
   }
 
-  /* The orange point climbs the tallest column, holds at the top, then resets. */
+  /* The point rises out of the tallest column, holds at the top, then resets. */
   @keyframes rise-climb {
     0% { opacity: 0; transform: translateY(var(--climb)); }
     8% { opacity: 1; transform: translateY(var(--climb)); }
