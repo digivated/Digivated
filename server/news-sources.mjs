@@ -35,6 +35,8 @@ export const NEWS_SOURCES=Object.freeze([
  {id:'raycast',name:'Raycast Changelog',feedUrl:'https://www.raycast.com/changelog/feed.xml',hosts:['www.raycast.com'],category:'ai-tech'},
  {id:'docker-blog',name:'Docker Blog',feedUrl:'https://www.docker.com/feed/',hosts:['www.docker.com'],category:'ai-tech'},
  {id:'netlify-changelog',name:'Netlify Changelog',feedUrl:'https://www.netlify.com/changelog/feed.xml',hosts:['www.netlify.com'],category:'ai-tech'},
+ {id:'neon-blog',name:'Neon Blog',feedUrl:'https://neon.com/blog/rss.xml',hosts:['neon.com'],category:'ai-tech'},
+ {id:'sentry-changelog',name:'Sentry Changelog',feedUrl:'https://sentry.io/changelog/feed.xml',hosts:['sentry.io'],category:'ai-tech'},
  {id:'alternativeto',name:'AlternativeTo News',paused:true,feedUrl:'https://alternativeto.net/feeds/news/',hosts:['alternativeto.net'],category:'indie-building',sourceType:'independent-reporting'},
  {id:'nasdaq-markets',name:'Nasdaq',paused:true,feedUrl:'https://www.nasdaq.com/feed/rssoutbound?category=Markets',hosts:['www.nasdaq.com'],category:'markets',sourceType:'independent-reporting'},
  {id:'prnewswire-earnings',name:'PR Newswire',paused:true,feedUrl:'https://www.prnewswire.com/rss/financial-services-latest-news/earnings-list.rss',hosts:['www.prnewswire.com'],category:'markets',sourceType:'issuer-release'},
@@ -89,6 +91,8 @@ export function canonicalNewsUrl(value,source){
   if(source.id==='raycast'&&!/^\/changelog\/macos\/\d+(?:-\d+)+\/?$/.test(u.pathname))return '';
   if(source.id==='docker-blog'&&!/^\/blog\/[a-z0-9-]+\/?$/.test(u.pathname))return '';
   if(source.id==='netlify-changelog'&&!/^\/changelog\/[a-z0-9-]+\/?$/.test(u.pathname))return '';
+  if(source.id==='neon-blog'&&!/^\/blog\/[a-z0-9-]+\/?$/.test(u.pathname))return '';
+  if(source.id==='sentry-changelog'&&!/^\/changelog\/[a-z0-9-]+\/?$/.test(u.pathname))return '';
   if(source.id==='nasdaq-markets'&&!u.pathname.startsWith('/articles/'))return '';
   u.hash='';for(const name of [...u.searchParams.keys()])if(/^(utm_|fbclid$|gclid$)/i.test(name))u.searchParams.delete(name);
   return u.href;
@@ -160,6 +164,11 @@ export function verifyArticle(candidate,html,checkedAt=new Date().toISOString())
  const text=plainText(scope).slice(0,70000);
  const dates=[...html.matchAll(/["']datePublished["']\s*:\s*["']([^"']+)["']/gi)].map(m=>validTimestamp(m[1]));
  dates.push(...metas.filter(m=>['article:published_time','date','dc.date','dcterms.created','datepublished'].includes((m.property||m.name||'').toLowerCase())).map(m=>validTimestamp(m.content)));
+ // Neon's RSS supplies the timezone absent from its article publication metadata.
+ if(source.id==='neon-blog'&&candidate.sourcePublishedAt){
+  const articleTime=metas.find(m=>m.property==='article:published_time')?.content;
+  if(articleTime===candidate.sourcePublishedAt.slice(0,19))dates.push(candidate.sourcePublishedAt);
+ }
  if(source.id==='stackoverflow'){
   const header=scope.match(/<header\b[^>]*>([\s\S]*?)<\/header>/i)?.[1]||'';
   const published=header.match(/<time\b(?=[^>]*\bitemprop=["']datePublished["'])[^>]*\bdatetime=["']([^"']+)["']/i)?.[1];
@@ -192,12 +201,13 @@ let summarySupported=!!sourceText&&norm(text).includes(norm(sourceText));
   const days=source.id==='supabase'?[...html.matchAll(/["']datePublished["']\s*:\s*["'](\d{4}-\d{2}-\d{2})["']/g)].map(match=>match[1]):metas.filter(m=>m.property==='article:published_time').map(m=>m.content);
   if(days.includes(feedTime.slice(0,10))){matchingDate=feedTime;articlePublishedDate=feedTime.slice(0,10);timeSource='official_feed_with_article_date';}
  }
- if(!matchingDate&&!original.length&&feedTime&&['fed','sec','raycast'].includes(source.id)){
+ if(!matchingDate&&!original.length&&feedTime&&['fed','sec','raycast','sentry-changelog'].includes(source.id)){
   let rawDate;
   if(source.id==='fed')rawDate=html.match(/<p\b[^>]*class=["'][^"']*article__time[^"']*["'][^>]*>([^<]+)</i)?.[1];
   if(source.id==='sec')rawDate=html.match(/Washington[^<]{0,100}?,\s*([A-Z][a-z]{2,8}\.?\s+\d{1,2},\s+\d{4})/i)?.[1];
   // The release page gives the calendar date. Use the RSS timestamp only when that date agrees.
   if(source.id==='raycast')rawDate=article?.match(/<span\b[^>]*class=["'][^"']*_changelogDate\b[^"']*["'][^>]*>([A-Za-z]+ \d{1,2}, \d{4})<\/span>/i)?.[1];
+  if(source.id==='sentry-changelog')rawDate=html.match(/<\/h1>\s*<div\b[^>]*>\s*<span\b[^>]*>\s*<time\b[^>]*\bdatetime=["']([A-Za-z]+ \d{1,2}, \d{4})["']/i)?.[1];
   const parsed=rawDate?Date.parse(plainText(rawDate)+' 12:00:00 GMT'):NaN;
   if(Number.isFinite(parsed)){articlePublishedDate=new Date(parsed).toISOString().slice(0,10);if(articlePublishedDate===feedTime.slice(0,10)){matchingDate=feedTime;timeSource='official_feed_with_article_date';}}
  }
