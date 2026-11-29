@@ -245,7 +245,7 @@ test('workspace navigation and homepage search work on desktop and mobile', asyn
   await expect(rail).toHaveCSS('background-image', 'none');
   const workspace = rail.getByRole('navigation', { name: 'Workspace navigation' });
   await expect(workspace.locator('a')).toHaveText([
-    'New Launch', 'Home', 'Categories', 'News', 'Threads', 'Tools', 'Pricing', 'Dashboard',
+    'New Launch', 'Home', 'Categories', 'News', 'Threads', 'Tools', 'Feedback Points', 'Pricing', 'Dashboard',
   ]);
   await expect(workspace.getByRole('link', { name: 'News', exact: true })).toBeVisible();
   const login = rail.getByRole('link', { name: 'Log In', exact: true });
@@ -531,4 +531,19 @@ test('categories group existing listings and open the filtered directory', async
   await education.click();
   await expect(page).toHaveURL(/\/discover\?category=Education$/);
   await expect(page.locator('[data-dir-list] h3 a')).toHaveText(['Directory fixture 0']);
+});
+
+test('Top displays feedback boosts separately from actual upvotes', async ({ page }) => {
+  const project = (id: string, name: string, votes: number, directoryBoost = 0) => ({
+    id, name, directoryBoost, votes: { all: votes }, status: 'approved',
+    category: 'Other', url: 'https://example.com', pageUrl: `/projects/listing/${id}`,
+  });
+  await page.route('**/api/projects?*', route => route.fulfill({
+    json: { items: [project('votes-only', 'Project A', 11), project('feedback-boosted', 'Project B', 10, 2)], next: null },
+  }));
+  await page.goto(base + '/discover?sort=top');
+  const rows = page.locator('[data-dir-list] [data-project]');
+  await expect(rows.first()).toHaveAttribute('data-project-id', 'feedback-boosted');
+  await expect(rows.first().getByRole('button', { name: /10 upvotes/ })).toHaveCount(1);
+  await expect(rows.first().getByRole('link', { name: /\+2 to directory rank/ })).toHaveAttribute('href', '/feedback-points');
 });

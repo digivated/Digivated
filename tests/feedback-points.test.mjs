@@ -61,6 +61,10 @@ test('real Redis: a post-visit comment lands in the discussion, notifies the mak
 
   // Points earned this week lift the commenter's own launch.
   await redis(['SET', 'digivated:submission:sam-project', JSON.stringify({ ...project, id: 'sam-project', accountId: people.sam.id })]);
-  assert.deepEqual(await withProjectBoosts(redis, [{ id: 'sam-project' }, { id: 'project-one' }], clock), [{ id: 'sam-project', boost: 5 }, { id: 'project-one' }]);
+  const items = [{ id: 'sam-project', publishedAt: new Date(clock).toISOString() }, { id: 'project-one' }];
+  assert.deepEqual(await withProjectBoosts(redis, items, clock), items);
+  await redis(['ZADD', `digivated:points:ledger:${people.sam.id}`, clock, 'other-project:fixture:10']);
+  assert.deepEqual(await withProjectBoosts(redis, items, clock), [{ ...items[0], directoryBoost: 1 }, items[1]]);
+  assert.deepEqual(await withProjectBoosts(redis, items, clock, true), items);
   assert.deepEqual(await withProjectBoosts(redis, [{ id: 'sam-project' }], clock + 8 * 86_400_000), [{ id: 'sam-project' }]);
 });

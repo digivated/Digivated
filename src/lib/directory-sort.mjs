@@ -11,6 +11,8 @@ export const DIRECTORY_SORTS = [
 export const sortKeys = DIRECTORY_SORTS.map(([key]) => key);
 
 const upvotes = p => Number(p?.votes?.all) || 0;
+export const directoryBoost = p => p?.fresh ? 0 : Math.max(0, Number(p?.directoryBoost) || 0);
+const directoryRank = p => upvotes(p) + directoryBoost(p);
 const comments = p => Number(p?.comments) || 0;
 const when = p => { const t = Date.parse(p?.publishedAt || p?.date || ''); return Number.isFinite(t) ? t : 0; };
 const byName = (a, b) => String(a.name).localeCompare(String(b.name), 'en', { sensitivity: 'base' });
@@ -35,7 +37,7 @@ export function sortProjects(projects, sort = 'top') {
   if (sort === 'needs') return list.sort((a, b) => comments(a) - comments(b) || tie(a, b));
   if (sort === 'rising') return list.sort((a, b) => (Number(b.rising) || 0) - (Number(a.rising) || 0) || (Number(b.votes?.weekly) || 0) - (Number(a.votes?.weekly) || 0) || tie(a, b));
   if (sort === 'az') return list.sort(byName);
-  return list.sort((a, b) => upvotes(b) - upvotes(a) || comments(b) - comments(a) || tie(a, b));
+  return list.sort((a, b) => directoryRank(b) - directoryRank(a) || upvotes(b) - upvotes(a) || comments(b) - comments(a) || tie(a, b));
 }
 
 // Divider label for a row: month for Newest, first letter for A–Z, none otherwise.

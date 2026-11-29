@@ -47,3 +47,14 @@ test('bonus upvote progress', () => {
   assert.equal(boostProgress(-5).boosts, 0);
   assert.equal(boostProgress('x').into, 0);
 });
+
+test('a feedback boost moves a project up in Top while retaining the true vote count', () => {
+  const items = [
+    p('more-votes', { votes: { all: 11 }, publishedAt: '2026-04-20T00:00:00Z' }),
+    p('helpful-maker', { votes: { all: 10 }, directoryBoost: 2, publishedAt: '2026-04-19T00:00:00Z' }),
+  ];
+  assert.deepEqual(ids(sortProjects(items, 'top')), ['helpful-maker', 'more-votes']);
+  assert.deepEqual(ids(sortProjects(items, 'new')), ['more-votes', 'helpful-maker']);
+  assert.equal(items[1].votes.all, 10);
+  assert.deepEqual(ids(sortProjects([items[0], { ...items[1], fresh: true }], 'top')), ['more-votes', 'helpful-maker']);
+});

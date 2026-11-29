@@ -1,53 +1,74 @@
-import { boostProgress, BOOST_POINTS_PER_VOTE } from '../lib/feedback-score.mjs';
+import { boostProgress } from '../lib/feedback-score.mjs';
 
-// Fills every feedback points card with the visitor's own progress. The header
-// (account-header.js) already fetches points for signed-in visitors and announces
-// them with `digivated:points`; this only listens, so there is no extra request.
-const cards = [...document.querySelectorAll('[data-feedback-points]')];
+const page = document.querySelector('[data-feedback-points]');
 const header = document.querySelector('[data-site-header]');
-let week = null, total = null;
 
-// Draws progress toward the next bonus upvote as an ASCII bar: ▓ earned, ░ to go.
-function drawCells(node, into) {
-  if (!node) return;
-  const done = document.createElement('b');
-  done.textContent = '▓'.repeat(into);
-  node.replaceChildren(done, '░'.repeat(BOOST_POINTS_PER_VOTE - into));
-}
+if (page && header) {
+  const find = selector => page.querySelector(selector);
+  const balance = find('[data-points-balance]');
+  const status = find('[data-points-status]');
+  const metrics = find('[data-points-metrics]');
+  const signIn = find('[data-points-signin]');
+  const track = find('.points-track');
+  const fill = find('[data-points-fill]');
+  const format = new Intl.NumberFormat();
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  let balanceData;
 
-function paint() {
-  const signedIn = header?.getAttribute('data-account') === 'signed-in';
-  for (const card of cards) {
-    const me = card.querySelector('[data-fp-me]');
-    const signin = card.querySelector('[data-fp-signin]');
-    if (signin) signin.hidden = signedIn;
-    if (me) {
-      me.hidden = total === null;
-      if (total !== null) me.textContent = `✦ ${total} pts`;
+  function paint() {
+    const signedIn = header.dataset.account === 'signed-in';
+    balance.hidden = !signedIn;
+    signIn.hidden = signedIn;
+    if (!signedIn) {
+      balanceData = undefined;
+      return;
     }
-    const box = card.querySelector('[data-fp-progress]');
-    if (!box) continue;
-    box.hidden = week === null;
-    if (week === null) continue;
-    const p = boostProgress(week);
-    drawCells(card.querySelector('[data-fp-bar]'), p.into);
-    card.querySelector('[data-fp-progress-copy]').textContent = week === 0
-      ? `No points this week yet. One detailed comment gets you halfway to a bonus upvote.`
-      : `${week} point${week === 1 ? '' : 's'} this week${p.boosts ? ` = +${p.boosts} upvote${p.boosts === 1 ? '' : 's'} on your launch` : ''} · ${p.toNext} more to the next one.`;
+    metrics.hidden = !balanceData;
+    status.hidden = !!balanceData;
   }
-}
 
-if (cards.length) {
   document.addEventListener('digivated:points', event => {
-    if (Number.isFinite(event.detail?.total)) total = event.detail.total;
-    if (Number.isFinite(event.detail?.week)) week = event.detail.week;
+    const { total, week } = event.detail || {};
+    if (!Number.isFinite(total) || !Number.isFinite(week)) {
+      if (!balanceData) status.textContent = 'Points are temporarily unavailable. Try again shortly.';
+      return;
+    }
+    balanceData = event.detail;
+    const progress = boostProgress(week);
+    find('[data-points-total]').textContent = format.format(total);
+    find('[data-points-recent]').textContent = format.format(week);
+    find('[data-points-boost]').textContent = '+' + format.format(progress.boosts);
+    find('[data-points-progress-label]').textContent = `${progress.toNext} more ${progress.toNext === 1 ? 'point' : 'points'} to your next boost`;
+    track.setAttribute('aria-valuenow', String(progress.into));
+    fill.style.setProperty('--points-progress', String(progress.into / Number(track.getAttribute('aria-valuemax'))));
     paint();
   });
-  document.addEventListener('digivated:points-awarded', event => {
-    if (Number.isFinite(event.detail?.total)) total = event.detail.total;
-    if (week !== null && Number.isFinite(event.detail?.points)) week += event.detail.points;
-    paint();
-  });
-  if (header) new MutationObserver(paint).observe(header, { attributes: true, attributeFilter: ['data-account'] });
+  new MutationObserver(paint).observe(header, { attributes: true, attributeFilter: ['data-account'] });
   paint();
+
+  const list = find('[data-points-demo-list]');
+  const project = find('[data-points-demo-boosted]');
+  const score = find('[data-points-demo-score]');
+  const button = find('[data-points-demo-button]');
+  const exampleStatus = find('[data-points-demo-status]');
+  let boosted = false;
+
+  button.hidden = false;
+  button.addEventListener('click', () => {
+    const rows = [...list.children];
+    for (const row of rows) row.getAnimations()?.forEach(animation => animation.cancel());
+    const positions = new Map(rows.map(row => [row, row.getBoundingClientRect().top]));
+    boosted = !boosted;
+    if (boosted) list.prepend(project);
+    else list.append(project);
+    project.classList.toggle('is-boosted', boosted);
+    score.textContent = boosted ? '10 upvotes + 2 boost' : '10 upvotes';
+    button.textContent = boosted ? 'Reset example' : 'Show example boost';
+    exampleStatus.textContent = boosted ? 'Project B moves to first place with a directory score of 12.' : 'Project A returns to first place.';
+    if (reduce.matches) return;
+    for (const row of rows) {
+      const distance = positions.get(row) - row.getBoundingClientRect().top;
+      row.animate([{ transform: `translateY(${distance}px)` }, { transform: 'translateY(0)' }], { duration: 360, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    }
+  });
 }

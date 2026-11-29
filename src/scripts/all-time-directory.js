@@ -5,7 +5,7 @@ import { cardIconMarkup } from '../lib/card-icons.mjs';
 import { projectFeedbackHref } from '../lib/project-links.mjs';
 import { safeSearchHref } from '../lib/discovery-search.mjs';
 import { categoryFromLink } from '../lib/project-taxonomy.mjs';
-import { DIRECTORY_SORTS, sortKeys, filterProjects, sortProjects, sectionLabel, categoryCounts } from '../lib/directory-sort.mjs';
+import { DIRECTORY_SORTS, sortKeys, filterProjects, sortProjects, sectionLabel, categoryCounts, directoryBoost } from '../lib/directory-sort.mjs';
 import { projectMarks } from '../lib/project-marks.mjs';
 import { projectLogo } from './project-logo.js';
 
@@ -123,6 +123,13 @@ if (root) {
     main.append(title, el('p', p.description || 'Explore this project and meet its maker.', 'dg-tagline'));
     const meta = el('p', null, 'dg-meta');
     meta.append(el('span', p.category || 'Project'));
+    const boost = state.sort === 'top' ? directoryBoost(p) : 0;
+    if (boost) {
+      const info = el('a', `+${boost} feedback boost`, 'dg-dir-boost');
+      info.href = '/feedback-points';
+      info.setAttribute('aria-label', `+${boost} to directory rank from feedback points. Learn how boosts work.`);
+      meta.append(info);
+    }
     if (p.creator) meta.append(el('span', 'By ' + p.creator));
     main.append(meta);
     li.append(rankBox, art, main, actions(p));
@@ -205,6 +212,7 @@ if (root) {
     root.dataset.sort = state.sort;
     renderCategories();
     $('[data-dir-needs]').hidden = state.sort !== 'needs';
+    $('[data-dir-top-note]').hidden = state.sort !== 'top';
     if (!state.loaded) return;
     const items = sortProjects(filterProjects(state.projects, state), state.sort);
     const visible = items.slice(0, state.limit);
@@ -323,7 +331,7 @@ if (root) {
   render();
   const cached = readCache();
   if (cached && !feedbackTarget) accept(cached);
-  loadDirectoryProjects().then(({ projects, fair }) => {
+  loadDirectoryProjects({ boosts: true }).then(({ projects, fair }) => {
     if (feedbackTarget) { const target = projects.find(p => p.id === feedbackTarget); if (target) { location.replace(projectFeedbackHref(target.id, target.pageUrl)); return; } }
     accept(projects);
     if (projects.length) {
