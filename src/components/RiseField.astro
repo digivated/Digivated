@@ -23,14 +23,14 @@ function build(cols: number, rows: number, seedStart: number, height: (t: number
     const h = Math.max(1, Math.min(rows - 2, Math.round(height(t, rand))));
     heights.push(h);
     for (let r = 0; r < h; r++) {
-      const tip = r === h - 1 && rand() < 0.35;
-      cells.push({ x: c * STEP, y: (rows - 1 - r) * STEP, d: tip ? Math.round(rand() * 5000) : Math.round(c * 28 * (34 / cols)) + r * 34, kind: tip ? 'tip' : 'base' });
+      const tip = r === h - 1 && rand() < 0.18;
+      cells.push({ x: c * STEP, y: (rows - 1 - r) * STEP, d: tip ? Math.round(rand() * 9000) : Math.round(c * 28 * (34 / cols)) + r * 34, kind: tip ? 'tip' : 'base' });
     }
     cells.push({ x: c * STEP, y: (rows - 1 - h) * STEP, d: c * crestStep, kind: 'crest' });
     if (h + 1 < rows) cells.push({ x: c * STEP, y: (rows - 2 - h) * STEP, d: c * crestStep, kind: 'crest-soft' });
     for (let r = h + 2; r < rows; r++) {
       if (rand() < 0.2 * (1 - (r - h) / rows)) {
-        cells.push({ x: c * STEP, y: (rows - 1 - r) * STEP, d: Math.round(rand() * 6000), kind: 'dust' });
+        cells.push({ x: c * STEP, y: (rows - 1 - r) * STEP, d: Math.round(rand() * 11000), kind: 'dust' });
       }
     }
   }
@@ -44,9 +44,9 @@ function build(cols: number, rows: number, seedStart: number, height: (t: number
 }
 
 // Phones: one steady climb, left to right.
-const compact = build(34, 11, 7, (t, r) => 1 + 8.2 * Math.pow(t, 1.5) + (r() - 0.5) * 2.2, 95);
+const compact = build(34, 11, 7, (t, r) => 1 + 8.2 * Math.pow(t, 1.5) + (r() - 0.5) * 2.2, 180);
 // Desktop and tablet: a wide skyline with rolling hills that still climbs to the right.
-const wide = build(96, 13, 11, (t, r) => 1.2 + 6.4 * Math.pow(t, 1.35) + 1.9 * Math.sin(t * 11 + 0.6) * (0.45 + 0.55 * t) + (r() - 0.5) * 1.8, 55);
+const wide = build(96, 13, 11, (t, r) => 1.2 + 6.4 * Math.pow(t, 1.35) + 1.9 * Math.sin(t * 11 + 0.6) * (0.45 + 0.55 * t) + (r() - 0.5) * 1.8, 110);
 ---
 
 <div class="rise-field" aria-hidden="true">
@@ -108,7 +108,7 @@ const wide = build(96, 13, 11, (t, r) => 1.2 + 6.4 * Math.pow(t, 1.35) + 1.9 * M
     fill: #141414;
     animation:
       rise-build .55s cubic-bezier(.2, .8, .2, 1) both,
-      rise-flicker 5.5s ease-in-out infinite;
+      rise-flicker 10s ease-in-out infinite;
     animation-delay: 1.2s, calc(1.8s + var(--d));
   }
 
@@ -116,7 +116,7 @@ const wide = build(96, 13, 11, (t, r) => 1.2 + 6.4 * Math.pow(t, 1.35) + 1.9 * M
   .rise-cell.is-crest,
   .rise-cell.is-crest-soft {
     opacity: 0;
-    animation: rise-crest 3.4s cubic-bezier(.4, 0, .2, 1) infinite;
+    animation: rise-crest 8s ease-in-out infinite;
     animation-delay: calc(1.6s + var(--d));
   }
   .rise-cell.is-crest { fill: #141414; }
@@ -129,14 +129,14 @@ const wide = build(96, 13, 11, (t, r) => 1.2 + 6.4 * Math.pow(t, 1.35) + 1.9 * M
   .rise-cell.is-dust {
     fill: #c9c9cf;
     opacity: 0;
-    animation: rise-float 6s ease-in-out infinite;
+    animation: rise-float 12s ease-in-out infinite;
     animation-delay: var(--d);
   }
 
   /* 5. A point pops out of the tallest column. */
   .rise-point {
     fill: #141414;
-    animation: rise-climb 5.2s cubic-bezier(.45, 0, .2, 1) 1.4s infinite both;
+    animation: rise-climb 10s ease-in-out 1.4s infinite both;
   }
 
   @keyframes rise-build {
@@ -145,36 +145,32 @@ const wide = build(96, 13, 11, (t, r) => 1.2 + 6.4 * Math.pow(t, 1.35) + 1.9 * M
   }
 
   @keyframes rise-flicker {
-    0%, 70%, 100% { fill: #141414; }
-    78%, 86% { fill: #c9c9cf; }
+    0%, 76%, 100% { fill: #141414; }
+    84%, 90% { fill: #55555c; }
   }
 
   @keyframes rise-crest {
-    0%, 62%, 100% { opacity: 0; transform: translateY(4px) scale(.5); }
-    14%, 34% { opacity: 1; transform: none; }
-    50% { opacity: 0; transform: translateY(2px) scale(.7); }
+    0%, 60%, 100% { opacity: 0; transform: translateY(2px); }
+    18%, 38% { opacity: .9; transform: none; }
   }
 
   @keyframes rise-crest-soft {
-    0%, 8%, 56%, 100% { opacity: 0; transform: translateY(4px) scale(.5); }
-    20%, 30% { opacity: 1; transform: none; }
-    44% { opacity: 0; transform: translateY(2px) scale(.7); }
+    0%, 10%, 54%, 100% { opacity: 0; transform: translateY(2px); }
+    24%, 34% { opacity: .55; transform: none; }
   }
 
   @keyframes rise-float {
-    0% { opacity: 0; transform: translateY(6px); }
-    25% { opacity: .9; }
-    70% { opacity: .5; }
-    100% { opacity: 0; transform: translateY(-16px); }
+    0% { opacity: 0; transform: translateY(4px); }
+    30% { opacity: .6; }
+    70% { opacity: .35; }
+    100% { opacity: 0; transform: translateY(-10px); }
   }
 
   @keyframes rise-climb {
     0% { opacity: 0; transform: translateY(var(--climb)); }
-    8% { opacity: 1; transform: translateY(var(--climb)); }
-    48% { opacity: 1; transform: translateY(0) scale(1); }
-    56% { transform: translateY(0) scale(1.35); }
-    64%, 86% { opacity: 1; transform: translateY(0) scale(1); }
-    100% { opacity: 0; transform: translateY(0) scale(1); }
+    10% { opacity: 1; transform: translateY(var(--climb)); }
+    50%, 85% { opacity: 1; transform: translateY(0); }
+    100% { opacity: 0; transform: translateY(0); }
   }
 
   /* Pause the motion while the art is off screen or the tab is hidden (set by the script below). */
