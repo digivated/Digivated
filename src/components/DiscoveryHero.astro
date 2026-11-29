@@ -1,5 +1,8 @@
 ---
 import UiIcon from './UiIcon.astro';
+
+const starOrbit = 'M54 12 C74 0 103 0 103 12 S74 24 54 12 S5 0 5 12 S34 24 54 12 Z';
+const tinyStar = 'M0 -3.5 1 -1.3 3.4 -1.1 1.6 .5 2.1 2.9 0 1.7 -2.1 2.9 -1.6 .5 -3.4 -1.1 -1 -1.3Z';
 ---
 
 <section class="dg-home-hero" aria-labelledby="dg-home-title" data-discovery-hero>
@@ -8,7 +11,17 @@ import UiIcon from './UiIcon.astro';
     <p class="board-introduction">Browse new products from independent makers. Submit yours and add the Digivated badge to your site to launch free on Monday.</p>
     <a class="feedback-points-bar" href="/feedback-points">
       <UiIcon name="sparkle" size={14}/>
-      <span>Feedback Points</span>
+      <span class="feedback-points-label">
+        Feedback Points
+        <svg class="feedback-points-stars" viewBox="0 0 108 24" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+          <path class="feedback-points-star feedback-points-star-lavender" d={tinyStar}>
+            <animateMotion path={starOrbit} begin="-1.8s" dur="12s" repeatCount="indefinite"/>
+          </path>
+          <path class="feedback-points-star feedback-points-star-teal" d={tinyStar}>
+            <animateMotion path={starOrbit} begin="-5.6s" dur="12s" repeatCount="indefinite"/>
+          </path>
+        </svg>
+      </span>
       <span class="feedback-points-track" aria-hidden="true"></span>
     </a>
     <div class="dg-hero-actions">
@@ -41,7 +54,29 @@ import UiIcon from './UiIcon.astro';
     text-decoration: none;
   }
 
-  .feedback-points-bar:hover span:first-of-type {
+  .feedback-points-label {
+    position: relative;
+  }
+
+  .feedback-points-label .feedback-points-stars {
+    position: absolute;
+    inset: 50% auto auto 0;
+    width: 100%;
+    height: 24px;
+    transform: translateY(-50%);
+    pointer-events: none;
+  }
+
+  .feedback-points-star {
+    fill: currentColor;
+    stroke: none;
+    opacity: .72;
+  }
+
+  .feedback-points-star-lavender { color: #8e73c4; }
+  .feedback-points-star-teal { color: #478f86; }
+
+  .feedback-points-bar:hover .feedback-points-label {
     text-decoration: underline;
     text-underline-offset: 3px;
   }
@@ -84,6 +119,7 @@ import UiIcon from './UiIcon.astro';
   }
 
   @media (prefers-reduced-motion: reduce) {
+    .feedback-points-label .feedback-points-stars { display: none; }
     .feedback-points-track::after { animation: none; }
   }
 </style>
