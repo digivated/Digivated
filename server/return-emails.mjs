@@ -5,6 +5,7 @@ import { verifiedAccount } from './project-account.mjs';
 import { redisClient } from './submissions.mjs';
 import { notificationPreferencesKey } from './notifications.mjs';
 import { renderEmail } from './email-layout.mjs';
+import { clearReminder, enableReminder, readReminder, remindersAvailable, unsubscribeReminder, validReminderUnsubscribe } from './return-reminders.mjs';
 import { projectDisplayLogo } from './project-display-logo.mjs';
 import { weeklyMembers as MEMBERS, weeklyPreference as preference, emailSubscriberId, isEmailSubscriber, weeklyOptOut, stopWeeklyEmail } from './weekly-subscriptions.mjs';
 
@@ -70,8 +71,17 @@ export function makeReturnEmailHandler(deps={}){return async(req,res)=>{
  const env=deps.env||process.env;
  const mailer=weeklyMailer(env),logger=deps.logger||console;
  try{
-  if(!env.SUBMISSIONS_REDIS_REST_TOKEN||!mailer.apiKey||!mailer.from)return json(res,503,{error:'Email preferences are temporarily unavailable.'});
+  if(!env.SUBMISSIONS_REDIS_REST_TOKEN)return json(res,503,{error:'Email preferences are temporarily unavailable.'});
   const redis=deps.redis||redisClient(env),url=new URL(req.url,'https://digivated.com'),action=url.searchParams.get('action');
+  if (action === 'reminder-unsubscribe' && ['GET','POST'].includes(req.method)) {
+   if (!validReminderUnsubscribe(url.searchParams, env.SUBMISSIONS_REDIS_REST_TOKEN)) return json(res,400,{error:'Invalid unsubscribe link.'});
+   if (req.method === 'POST') await unsubscribeReminder(redis, url.searchParams);
+   res.statusCode=200;res.setHeader('Content-Type','text/html; charset=utf-8');res.setHeader('Cache-Control','no-store');
+   return res.end(req.method === 'GET'
+    ? page('Digivated reminders','Stop receiving emails that invite you back to Digivated?','<form method="post"><button type="submit">Unsubscribe from reminders</button></form>')
+    : page('You are unsubscribed.','You will not receive return reminders.'));
+  }
+  if (!mailer.apiKey || !mailer.from) return json(res,503,{error:'Email preferences are temporarily unavailable.'});
   if(req.method==='GET'&&action==='unsubscribe'){
    const id=url.searchParams.get('id'),signature=url.searchParams.get('signature');
    if(!id||!valid(signature,sign(id,env.SUBMISSIONS_REDIS_REST_TOKEN)))return json(res,400,{error:'Invalid unsubscribe link.'});
@@ -126,6 +136,16 @@ export function makeReturnEmailHandler(deps={}){return async(req,res)=>{
   if(!['GET','POST'].includes(req.method))return json(res,405,{error:'Method not allowed.'});
   if(req.method==='POST'&&!sameSite(req))return json(res,403,{error:'Open Digivated to change preferences.'});
   const account=await (deps.verifyAccount||verifiedAccount)(req,env,deps.fetcher||fetch);if(!account)return json(res,401,{error:'Sign in to manage email preferences.'});
+  if ((req.method === 'GET' && action === 'reminder-status') || (req.method === 'POST' && ['reminder-on','reminder-off'].includes(action))) {
+   const available = remindersAvailable(env);
+   if (action === 'reminder-on') {
+    if (!available) return json(res,503,{error:'Return reminders are temporarily unavailable.'});
+    await enableReminder(redis, account, (deps.now || Date.now)());
+   } else if (action === 'reminder-off') {
+    await clearReminder(redis, account.id);
+   }
+   return json(res,200,{available,subscribed:Boolean(await readReminder(redis, account.id))});
+  }
   const emailId=emailSubscriberId(account.email,env.SUBMISSIONS_REDIS_REST_TOKEN);
   if((req.method==='GET'&&action==='status')||(req.method==='POST'&&action==='on')){
    const own=JSON.parse(await redis(['GET',preference(account.id)])||'null');

@@ -89,6 +89,13 @@ import SettingsMasthead from '../components/SettingsMasthead.astro';
                 <p id="weekly-status" class="fl-status" role="status" aria-live="polite"></p>
               </div>
             </div>
+            <div id="return-reminder" class="account-setting-row" role="group" aria-labelledby="return-reminder-title" hidden>
+              <div class="account-setting-copy"><h4 id="return-reminder-title">Return reminder</h4><p>Get one email after 14 days away from Digivated.</p></div>
+              <div class="account-setting-actions">
+                <button class="fl-btn" id="return-reminder-toggle" type="button">Turn on reminder</button>
+                <p id="return-reminder-status" class="fl-status" role="status" aria-live="polite"></p>
+              </div>
+            </div>
           </section>
           <section class="account-setting-group" aria-labelledby="account-password-title">
             <div class="account-setting-row">
@@ -102,7 +109,7 @@ import SettingsMasthead from '../components/SettingsMasthead.astro';
           <section class="account-setting-group account-delete" aria-labelledby="account-delete-title">
             <div class="account-setting-copy">
               <h3 id="account-delete-title">Delete your account</h3>
-              <p>Removes your sign-in, maker profile and photo, notifications and alert settings, weekly email, Notify me sign-ups, follows and feedback points, and unlinks Google. Your launches are taken off the site. Your comments and threads stay in their conversations but show as “Deleted account”. Payment records stay, as tax law requires. This can’t be undone. See the <a href="/privacy">privacy policy</a> for what we keep and why.</p>
+              <p>Removes your sign-in, maker profile and photo, notifications and alert settings, weekly email, return reminders, Notify me sign-ups, follows and feedback points, and unlinks Google. Your launches are taken off the site. Your comments and threads stay in their conversations but show as “Deleted account”. Payment records stay, as tax law requires. This can’t be undone. See the <a href="/privacy">privacy policy</a> for what we keep and why.</p>
             </div>
             <button class="account-delete-open" id="account-delete-open" type="button"><UiIcon name="close" size={15}/>Delete my account</button>
             <form class="account-delete-form" id="account-delete-form" hidden>

@@ -26,6 +26,10 @@
       "includeFiles": "{server/**,src/data/resources.json}",
       "maxDuration": 15
     },
+    "api/return-reminders.js": {
+      "includeFiles": "server/**",
+      "maxDuration": 120
+    },
     "api/weekly-digest.js": {
       "includeFiles": "server/**",
       "maxDuration": 120
@@ -236,6 +240,10 @@
     }
   ],
   "crons": [
+    {
+      "path": "/api/return-reminders",
+      "schedule": "0 17 * * *"
+    },
     {
       "path": "/api/weekly-digest",
       "schedule": "0 15-23 * * 1"

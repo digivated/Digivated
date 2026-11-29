@@ -285,6 +285,38 @@ if(state){
   const uploadLogo=async file=>{if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>2_000_000)throw Error('Choose a PNG, JPG or WebP under 2 MB.');const image=await createImageBitmap(file),canvas=document.createElement('canvas');canvas.width=canvas.height=256;const context=canvas.getContext('2d');context.clearRect(0,0,256,256);const scale=Math.min(256/image.width,256/image.height),width=image.width*scale,height=image.height*scale;context.drawImage(image,(256-width)/2,(256-height)/2,width,height);image.close();const dataUri=canvas.toDataURL('image/webp',.82);const response=await fetch('/api/creator-profile?action=logo',{method:'POST',headers:{...profileHeaders,'Content-Type':'application/json'},body:JSON.stringify({image:dataUri})}),data=await response.json();if(!response.ok)throw Error(data.error||'Could not upload logo.');setLogo(dataUri,profileForm.elements.name.value);logoInput.value='';document.dispatchEvent(new Event('digivated:profile-logo-updated'));};
   logoInput.onchange=async()=>{if(!logoInput.files?.[0])return;if(!profileSaved){profileStatus.textContent='Save your profile, then upload your logo.';return;}profileStatus.textContent='Uploading logo…';logoInput.disabled=true;try{await uploadLogo(logoInput.files[0]);profileStatus.textContent='Logo updated.';}catch(error){profileStatus.textContent=error.message;}finally{logoInput.disabled=false;}};
   profileForm.onsubmit=async event=>{event.preventDefault();const button=profileForm.querySelector('button[type=submit]');button.disabled=true;profileStatus.textContent='Saving profile…';try{const response=await fetch('/api/creator-profile',{method:'POST',headers:{...profileHeaders,'Content-Type':'application/json'},body:JSON.stringify({name:profileForm.elements.name.value,bio:profileForm.elements.bio.value,website:profileForm.elements.website.value,social:profileForm.elements.social.value,public:profileForm.elements.public.checked})}),data=await response.json();if(!response.ok)throw Error(data.error||'Profile could not be saved.');await showProfile(data);if(logoInput.files?.[0])await uploadLogo(logoInput.files[0]);profileStatus.textContent=data.profile.public?'Profile saved and visible to everyone.':'Profile saved privately.';}catch(error){profileStatus.textContent=error.message;}finally{button.disabled=false;}};
+  const reminder = document.getElementById('return-reminder');
+  const reminderToggle = document.getElementById('return-reminder-toggle');
+  const reminderStatus = document.getElementById('return-reminder-status');
+  async function reminderRequest(action, method = 'GET') {
+   const response = await fetch(`/api/return-emails?action=reminder-${action}`, {
+    method, headers: { Authorization: `Bearer ${session.access_token}`, ...(method === 'POST' ? { 'Content-Type': 'application/json' } : {}) },
+    ...(method === 'POST' ? { body: '{}' } : {}), cache: 'no-store', signal: AbortSignal.timeout(10000),
+   });
+   const result = await response.json();
+   if (!response.ok) throw new Error(result.error || 'Could not update your reminder.');
+   return result;
+  }
+  reminderRequest('status').then(state => {
+   if (!state.available && !state.subscribed) return;
+   let subscribed = state.subscribed;
+   const renderReminder = () => {
+    reminderToggle.textContent = subscribed ? 'Turn off reminder' : 'Turn on reminder';
+   };
+   reminder.hidden = false;
+   renderReminder();
+   reminderToggle.onclick = async () => {
+    reminderToggle.disabled = true;
+    reminderStatus.textContent = 'Saving…';
+    try {
+     subscribed = (await reminderRequest(subscribed ? 'off' : 'on', 'POST')).subscribed;
+     renderReminder();
+     reminderStatus.textContent = subscribed ? 'Your reminder is on.' : 'Your reminder is off.';
+    } catch (error) { reminderStatus.textContent = error.message; }
+    finally { reminderToggle.disabled = false; }
+   };
+  }).catch(() => {});
+
   const weekly=document.getElementById('weekly-email'),toggle=document.getElementById('weekly-toggle'),weeklyStatus=document.getElementById('weekly-status');
   try{
    const headers={Authorization:`Bearer ${session.access_token}`};

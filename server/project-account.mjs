@@ -6,6 +6,7 @@ import { createHmac } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 import { memberConfig } from './member-community.mjs';
 import { redisClient } from './submissions.mjs';
+import { noteReminderActivity, remindersAvailable } from './return-reminders.mjs';
 
 const UUID = /^[a-f0-9]{8}-[a-f0-9]{4}-[1-5][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
 export const accountIndex = (email, secret) => `digivated:account:submissions:${createHmac('sha256', secret).update(email.trim().toLowerCase()).digest('hex')}`;
@@ -122,7 +123,17 @@ export function makeProjectAccountHandler(deps={}) {
       if(!cfg)return send(503,{error:'Accounts are temporarily unavailable.'});
       const account=await (deps.verifyAccount||verifiedAccount)(req,env,deps.fetcher||fetch);
       if(!account)return send(401,{error:'Sign in to see your submissions.'});
-      if(accountStatus)return send(200,{email:account.email});
+      if(accountStatus) {
+        if (remindersAvailable(env)) {
+          try {
+            const redis = deps.redis || redisClient(env, (input, init) => (deps.fetcher || fetch)(input, {
+              ...init, signal: AbortSignal.timeout(450),
+            }));
+            await noteReminderActivity(redis, account);
+          } catch { /* A reminder update never blocks signing in. */ }
+        }
+        return send(200,{email:account.email});
+      }
       if(!env.SUBMISSIONS_REDIS_REST_TOKEN)return send(503,{error:'Your submissions could not be loaded. Try again shortly.'});
       const redis=deps.redis||redisClient(env);
       const rows = await ownedSubmissions(redis, account, env.SUBMISSIONS_REDIS_REST_TOKEN);

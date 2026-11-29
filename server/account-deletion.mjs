@@ -10,6 +10,7 @@ import { clearNotifications, launchWatchersKey, launchWatchingKey } from './noti
 import { pointsLedgerKey, pointsTotalKey, removeReputation } from './reputation-store.mjs';
 import { commentKey } from './card-interactions.mjs';
 import { emailSubscriberId, stopWeeklyEmail } from './weekly-subscriptions.mjs';
+import { clearReminder } from './return-reminders.mjs';
 
 export const DELETED_NAME = 'Deleted account';
 const LIVE_OR_WAITING = new Set(['pending', 'approved', 'featured']);
@@ -92,6 +93,7 @@ async function clearPersonalData(redis, account, secret) {
   await redis(['DEL', `digivated:notifications:preferences:${id}`, `digivated:weekly:request:${id}`, pointsTotalKey(id), pointsLedgerKey(id)]);
   await removeReputation(redis, id);
   await stopWeeklyEmail(redis,id,account.mailboxVerified===false?null:emailSubscriberId(account.email,secret));
+  await clearReminder(redis, id);
   // Plan purchases: drop the account's link to its sales. The sale records themselves hold no
   // email or name (only an opaque account id, plan and amount) and stay for refunds and tax records.
   await redis(['DEL', accountSalesKey(id), accountPlanKey(id), `digivated:plan-seen:${id}`, `digivated:plan-check:${id}`, `digivated:stripe:checkout:${id}`]);
