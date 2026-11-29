@@ -66,3 +66,76 @@
     }
   }
 }
+
+/* Compact stats card (Nov 29): smaller type, tighter spacing, hairline dividers.
+   Same markup and counters; only size and spacing change. */
+@layer clean-first {
+  #digivated-root .home-refresh #main .dg-hero-panel {
+    margin: 4px auto 22px !important;
+  }
+
+  #digivated-root .home-refresh .dg-hero-stats {
+    border: 1px solid #ececf0 !important;
+    border-radius: 12px !important;
+    background: #fff !important;
+    box-shadow: 0 1px 2px rgba(15, 15, 20, .04) !important;
+  }
+
+  #digivated-root .home-refresh .dg-hero-stat {
+    gap: 2px;
+    padding: 9px 6px !important;
+  }
+
+  #digivated-root .home-refresh .dg-hero-stat + .dg-hero-stat {
+    border-inline-start: 1px solid #f0f0f3 !important;
+  }
+
+  #digivated-root .home-refresh .dg-hero-stat dt {
+    font-size: 11px !important;
+    letter-spacing: .01em;
+  }
+
+  #digivated-root .home-refresh .dg-hero-stat dd {
+    font-size: 16px !important;
+    font-weight: 620 !important;
+  }
+
+  #digivated-root .home-refresh .dg-hero-stat.is-countdown dd {
+    font-size: 15px !important;
+  }
+
+  @media (max-width: 640px) {
+    #digivated-root .home-refresh #main .dg-hero-panel {
+      margin: 2px auto 18px !important;
+    }
+
+    #digivated-root .home-refresh .dg-hero-stats {
+      gap: 0 !important;
+      padding-block: 0 !important;
+    }
+
+    #digivated-root .home-refresh .dg-hero-stat {
+      padding: 8px 6px !important;
+    }
+
+    #digivated-root .home-refresh .dg-hero-stat:nth-child(odd) {
+      border-inline-start: 0 !important;
+    }
+
+    #digivated-root .home-refresh .dg-hero-stat:nth-child(even) {
+      border-inline-start: 1px solid #f0f0f3 !important;
+    }
+
+    #digivated-root .home-refresh .dg-hero-stat:nth-child(n+3) {
+      border-block-start: 1px solid #f0f0f3 !important;
+    }
+
+    #digivated-root .home-refresh .dg-hero-stat dd {
+      font-size: 15px !important;
+    }
+
+    #digivated-root .home-refresh .dg-hero-stat.is-countdown dd {
+      font-size: 14px !important;
+    }
+  }
+}
