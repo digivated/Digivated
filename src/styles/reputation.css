@@ -87,7 +87,6 @@
   transform: translateX(calc(var(--selected-tier, 0) * 100%));
   pointer-events: none;
 }
-.reputation-mark-detail { opacity: .64; }
 .reputation-tier-picker button:hover { background: #efeff1 !important; }
 .reputation-tier-picker button:focus-visible { outline: 2px solid #55555e !important; outline-offset: -3px !important; }
 
@@ -239,12 +238,6 @@
   .reputation-achievements > li:is(:hover, :focus-within) .reputation-mark {
     animation: reputation-stamp .42s var(--rep-ease) both;
   }
-  .reputation-stage > div:not([hidden]) .reputation-mark-outline {
-    animation: reputation-trace .46s ease-out both;
-  }
-  .reputation-stage > div:not([hidden]) .reputation-mark-detail {
-    animation: reputation-trace .33s .12s ease-out both;
-  }
   .reputation-awards > div .reputation-icon,
   .reputation-milestones > li .reputation-icon {
     transition: transform .25s var(--rep-ease), background .25s ease;
@@ -298,10 +291,6 @@
   0% { transform: translateY(2px) scale(.85); }
   55% { transform: translateY(-2px) scale(1.13); }
   100% { transform: none; }
-}
-@keyframes reputation-trace {
-  from { stroke-dasharray: 1; stroke-dashoffset: 1; }
-  to { stroke-dasharray: 1; stroke-dashoffset: 0; }
 }
 
 @layer clean-first {
@@ -374,4 +363,27 @@
   0%, 12% { opacity: 0; transform: translateX(-105%); }
   26% { opacity: .72; }
   44%, 100% { opacity: 0; transform: translateX(105%); }
+}
+
+@layer clean-first {
+  .reputation-enamel {
+    overflow: visible;
+    filter: drop-shadow(0 1px 1px #22242b25);
+  }
+  .reputation-enamel-facet { opacity: .88; }
+  .reputation-stage .reputation-medallion .reputation-enamel {
+    width: 32px;
+    height: 32px;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .reputation-stage > div:not([hidden]) .reputation-enamel-facet {
+      animation: reputation-enamel-light .46s ease-out both;
+    }
+  }
+}
+
+@keyframes reputation-enamel-light {
+  0% { opacity: .45; }
+  55% { opacity: 1; }
+  100% { opacity: .88; }
 }
