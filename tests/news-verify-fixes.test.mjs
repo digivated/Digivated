@@ -65,3 +65,42 @@ test('Stack Overflow publication time comes from the article header, not related
  assert.equal(verifyArticle(candidate,`<main>${header}${body}</main>`).evidence.verified,true);
  assert.equal(verifyArticle(candidate,`<main>${header.replace('2026-11-25T10:00:00Z','2026-11-24T10:00:00Z')}${body}</main>`).evidence.originalPublicationTimeConfirmed,false);
 });
+
+test('Hacker News discovers approved articles using publisher evidence and leaves publisher feeds independent',async()=>{
+ const source=NEWS_SOURCES.find(s=>s.id==='the-decoder');
+ const url='https://the-decoder.com/ai-model-launch/';
+ const duplicate='https://the-decoder.com/ai-model-from-publisher-feed/';
+ const undated='https://the-decoder.com/ai-model-without-a-date/';
+ const unknown='https://unknown.example/ai-launch/';
+ const headline='Researchers launch a new AI model';
+ const summary='The model adds support for several new languages and is available to researchers beginning today. This release also includes new evaluation results.';
+ const item=(link,title)=>`<item><title>${title}</title><link>${link}</link><pubDate>${when}</pubDate></item>`;
+ const rss=(...items)=>`<rss><channel>${items.join('')}</channel></rss>`;
+ const timestamp='2026-11-24T10:00:00Z',now=Date.parse('2026-11-25T12:00:00Z');
+ const response=(text,status=200)=>new Response(text,{status});
+ const fetches=[];
+ const makeFetcher=hackerNewsAvailable=>async address=>{
+  fetches.push(address);
+  if(address==='https://news.ycombinator.com/rss')return hackerNewsAvailable?response(rss(item(`${url}?untrusted=1`,'A different submission title'),item(duplicate,headline),item(undated,headline),item(unknown,headline))):response('',503);
+  if(address===source.feedUrl)return response(rss(item(duplicate,headline)));
+  if([url,duplicate,undated].includes(address)){
+   const date=address===undated?'':`<meta property="article:published_time" content="${timestamp}">`;
+   return response(`<html><head>${date}<meta property="og:title" content="${headline}"></head><body><main><h1>${headline}</h1><p>${summary}</p></main></body></html>`);
+  }
+  return response('',404);
+ };
+ const result=await collectCandidates({fetcher:makeFetcher(true),now});
+ const discovered=result.candidates.find(candidate=>candidate.sourceUrl===url);
+ assert.equal(discovered.sourceName,source.name);
+ assert.equal(discovered.headline,headline);
+ assert.equal(discovered.sourcePublishedAt,new Date(timestamp).toISOString());
+ assert.equal(discovered.evidence.feedPublishedAt,null);
+ assert.equal(discovered.evidence.verified,true);
+ assert.equal(result.candidates.filter(candidate=>candidate.sourceUrl===duplicate).length,1);
+ assert.equal(result.candidates.some(candidate=>candidate.sourceUrl===undated),false);
+ assert.equal(fetches.includes(unknown),false);
+ assert.deepEqual(result.discovery,{status:'ok',matched:2,checked:2,verified:1});
+ const unavailable=await collectCandidates({fetcher:makeFetcher(false),now});
+ assert.equal(unavailable.discovery.status,'unavailable');
+ assert.ok(unavailable.candidates.some(candidate=>candidate.sourceUrl===duplicate));
+});

@@ -45,6 +45,7 @@ export async function runNewsIngest({env=process.env,redis,fetcher=fetch,now=Dat
   }else report.errors.push('Market observations could not be checked.');
   if(collection.status!=='fulfilled')throw Error('Source collection failed.');
   report.sources=collection.value.sources||[];
+  if(collection.value.discovery)report.discovery=collection.value.discovery;
   const candidates=(collection.value.candidates||[]).slice(0,backfill?300:240);
   const publishedBySource=new Map();
   for(const candidate of candidates){

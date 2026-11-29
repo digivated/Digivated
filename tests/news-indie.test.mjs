@@ -33,6 +33,7 @@ test('coverage expansion bounds concurrent article requests across publishers',a
  let active=0,peak=0,articles=0;
  const selected=new Set(['vercel','supabase','stripe']);
  const fetcher=async url=>{
+  if(url==='https://news.ycombinator.com/rss')return new Response('<rss><channel></channel></rss>');
   const source=NEWS_SOURCES.find(s=>s.feedUrl===url);
   if(source){
    const entries=selected.has(source.id)?Array.from({length:10},(_,i)=>`<item><title>New developer workflow ${i}</title><link>https://${source.hosts[0]}/blog/item-${i}</link><pubDate>${at}</pubDate><description>${summary}</description></item>`).join(''):'';
