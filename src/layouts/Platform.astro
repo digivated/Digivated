@@ -29,12 +29,13 @@ const shareCards: Record<string,string> = { '/threads':'threads', '/threads/thre
 const shareCard = path === '/' ? '' : (shareCards[path] || 'default');
 const socialImage = path === '/' ? 'https://digivated.com/digivated-social-card-v4.png' : `https://digivated.com/share/${shareCard}.png`;
 const socialImageAlt = 'Get your product discovered on Digivated. Free launches every Monday, shown beside this week\'s launch list.';
+const brandImage = 'https://digivated.com/digivated-logo-transparent.png';
 const structuredData = {
   '@context': 'https://schema.org',
   '@graph': [
-    { '@type':'Organization', '@id':'https://digivated.com/#organization', name:'Digivated', url:'https://digivated.com/', logo:'https://digivated.com/digivated-logo-transparent.png', sameAs:socialProfiles },
+    { '@type':'Organization', '@id':'https://digivated.com/#organization', name:'Digivated', url:'https://digivated.com/', logo:brandImage, sameAs:socialProfiles },
     { '@type':'WebSite', '@id':'https://digivated.com/#website', name:'Digivated', alternateName:'Digivated.com', url:'https://digivated.com/', description:'Discover independent projects, give feedback, and share what you are building.', publisher:{'@id':'https://digivated.com/#organization'}, inLanguage:'en' },
-    { '@type':pageType, '@id':`${canonicalUrl}#webpage`, name:title, url:canonicalUrl, description, isPartOf:{'@id':'https://digivated.com/#website'}, publisher:{'@id':'https://digivated.com/#organization'}, author:{'@id':'https://digivated.com/#organization'}, inLanguage:'en', ...(path === '/' ? {isAccessibleForFree:true} : {}) }
+    { '@type':pageType, '@id':`${canonicalUrl}#webpage`, name:title, url:canonicalUrl, description, isPartOf:{'@id':'https://digivated.com/#website'}, publisher:{'@id':'https://digivated.com/#organization'}, author:{'@id':'https://digivated.com/#organization'}, inLanguage:'en', ...(path === '/' ? {isAccessibleForFree:true, primaryImageOfPage:{'@type':'ImageObject', contentUrl:brandImage, width:1254, height:1254}} : {}) }
   ]
 };
 import '../styles/monochrome.css';
