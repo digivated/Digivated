@@ -9,11 +9,23 @@ const paragraph = text => `<p style="margin:0 0 14px;color:#3f3f49;font:16px/1.6
 const textLink = ({ href, label }) => `<a href="${escape(href)}" style="color:#343044;text-decoration:underline">${escape(label)}</a>`;
 const asTextLink = ({ href, label }) => `${label}: ${href}`;
 
+function renderRowContent(item) {
+  const content = `${item.href ? textLink(item) : escape(item.label)}${item.note ? `<br><span style="font-weight:400;color:#4d495a">${escape(item.note)}</span>` : ''}`;
+  if (!item.art) return content;
+  const artwork = item.art.src
+    ? `<img src="${escape(item.art.src)}" width="40" height="40" alt="" style="display:block;border:0;border-radius:8px;object-fit:contain">`
+    : escape(item.art.initials);
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
+<td width="40" height="40" align="center" valign="middle" style="border-radius:8px;background-color:#eeeaf5;color:#54486f;font:700 13px/1 ${SANS}">${artwork}</td>
+<td valign="middle" style="padding-left:12px;color:#24212d;font:700 15px/1.5 ${SANS};overflow-wrap:anywhere">${content}</td>
+</tr></table>`;
+}
+
 function renderRows(list, listTitle) {
   if (!list.length) return '';
   return `${listTitle ? `<h2 style="margin:0 0 8px;color:#201e28;font:700 18px/1.4 ${SANS}">${escape(listTitle)}</h2>` : ''}
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 20px;border:1px solid #e5e3eb;border-radius:12px;background-color:#faf9fc">
-${list.map((item, index) => `<tr><td style="padding:13px 15px;${index ? 'border-top:1px solid #e5e3eb;' : ''}color:#24212d;font:700 15px/1.5 ${SANS};overflow-wrap:anywhere">${item.href ? textLink(item) : escape(item.label)}${item.note ? `<br><span style="font-weight:400;color:#4d495a">${escape(item.note)}</span>` : ''}</td></tr>`).join('')}
+${list.map((item, index) => `<tr><td style="padding:13px 15px;${index ? 'border-top:1px solid #e5e3eb;' : ''}color:#24212d;font:700 15px/1.5 ${SANS};overflow-wrap:anywhere">${renderRowContent(item)}</td></tr>`).join('')}
 </table>`;
 }
 

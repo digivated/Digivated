@@ -5,6 +5,7 @@ import { verifiedAccount } from './project-account.mjs';
 import { redisClient } from './submissions.mjs';
 import { notificationPreferencesKey } from './notifications.mjs';
 import { renderEmail } from './email-layout.mjs';
+import { projectDisplayLogo } from './project-display-logo.mjs';
 import { weeklyMembers as MEMBERS, weeklyPreference as preference, emailSubscriberId, isEmailSubscriber, weeklyOptOut, stopWeeklyEmail } from './weekly-subscriptions.mjs';
 
 // Small on-theme pages for the unsubscribe link.
@@ -158,6 +159,33 @@ const announcementTitle = 'What’s new on Digivated';
 const announcementCopy = 'When your project goes live, you’ll now see its approval in Notifications, with a link straight to your listing. You can also choose which replies, follows, messages, and project feedback you want to hear about. Thanks for sharing what you’re building.';
 const FIRST_MONDAY_DIGEST = Date.UTC(2026, 10, 23, 15);
 const LAST_SUNDAY_DIGEST = Date.UTC(2026, 10, 22, 15);
+const projectSentences = new Intl.Segmenter('en', { granularity: 'sentence' });
+const projectDescriptionLimit = 150;
+
+function digestDescription(description) {
+ const text = typeof description === 'string' ? description.replace(/\s+/g, ' ').trim() : '';
+ if (text.length <= projectDescriptionLimit) return text;
+ const first = projectSentences.segment(text)[Symbol.iterator]().next().value.segment.trim();
+ if (first.length >= 30 && first.length <= projectDescriptionLimit) return first;
+ const characters = Array.from(text);
+ const excerpt = characters.slice(0, projectDescriptionLimit - 1).join('');
+ const space = excerpt.lastIndexOf(' ');
+ return `${(space > 90 ? excerpt.slice(0,space) : excerpt).trimEnd()}…`;
+}
+
+function digestProject({ id, project }) {
+ const name = typeof project.name === 'string' && project.name.trim() ? project.name.trim() : 'View project';
+ const image = typeof project.image === 'string' && /^data:image\/(?:png|jpeg|webp);base64,/.test(project.image)
+  ? projectDisplayLogo({ id, image: project.image }) : '';
+ const initials = name.split(/\s+/,2).map(word => Array.from(word)[0]).join('').toUpperCase();
+ return {
+  label: name,
+  href: `https://digivated.com/projects/listing/${encodeURIComponent(id)}`,
+  note: digestDescription(project.description),
+  art: { src: image && !/\.(?:svg|ico)$/i.test(image) ? `https://digivated.com${image}` : '', initials },
+ };
+}
+
 function digestContent(projects, unsubscribe, address, announce = false) {
  const projectIntro = 'A short list of indie projects that went live this week.';
  return renderEmail({
@@ -167,9 +195,7 @@ function digestContent(projects, unsubscribe, address, announce = false) {
   paragraphs: [announce ? announcementCopy : projectIntro],
   links: announce ? [{ label: 'Open Notifications', href: notificationsUrl }] : [],
   listTitle: announce ? 'New this week' : undefined,
-  list: projects.map(project => ({
-   label: project.name, href: `https://digivated.com/projects/listing/${encodeURIComponent(project.id)}`,
-  })),
+  list: projects,
   cta: { label: 'Browse the directory', href: directoryUrl },
   footer: [address, { label: 'Unsubscribe', href: unsubscribe }],
  });
@@ -204,8 +230,8 @@ export function makeWeeklyDigestHandler(deps={}){return async(req,res)=>{
    const project = JSON.parse(raw);
    const published = Date.parse(project.publishedAt || project.reviewedAt);
    return ['approved', 'featured'].includes(project.status) && published > since && published <= +issue
-    ? [{ id: ids[index], name: project.name, published }] : [];
-  }).sort((a,b) => b.published - a.published).slice(0,3);
+    ? [{ id: ids[index], project, published }] : [];
+  }).sort((a,b) => b.published - a.published).slice(0,3).map(digestProject);
   const announcementWeek = issueDate === announcementIssue;
   if (!projects.length && !announcementWeek) return finish(200, { sent: 0, reason: 'no new projects' });
   const candidates = await redis(['ZRANGEBYSCORE', MEMBERS, 0, +issue - 1, 'LIMIT', 0, projects.length ? 10 : 100]);

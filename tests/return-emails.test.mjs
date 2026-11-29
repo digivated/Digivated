@@ -64,12 +64,16 @@ test('digest sends only recent published projects and stops at ten recipients',a
  const f=fixture(),issue=new Date('2026-11-30T15:00:00Z');
  const handler=makeWeeklyDigestHandler({...f.deps,now:()=>+issue+1000});
  const now=+issue-1000;
- f.entries.set('digivated:submission:recent',JSON.stringify({status:'featured',name:'New tool',url:'https://example.com',publishedAt:new Date(now).toISOString(),reviewedAt:new Date(now-14*86400000).toISOString()}));
+ f.entries.set('digivated:submission:recent',JSON.stringify({status:'featured',name:'New tool',url:'https://example.com',image:'data:image/png;base64,AAAA',description:'Organize projects & share progress in one place. ' + 'Extended details. '.repeat(12),reviewFeedback:'Private review note',publishedAt:new Date(now).toISOString(),reviewedAt:new Date(now-14*86400000).toISOString()}));
  f.entries.set('digivated:submission:private',JSON.stringify({status:'pending',name:'Private project',url:'https://private.example',reviewedAt:new Date(now).toISOString()}));
  for(let n=0;n<12;n++){const member=`member-${n}`;f.entries.set(`digivated:weekly:preference:${member}`,JSON.stringify({email:`${member}@example.com`}));f.members.set(member,0);}
  const result=await f.invoke(handler,'GET','/api/weekly-digest',undefined,{authorization:`Bearer ${env.CRON_SECRET}`});
  assert.equal(result.body.sent,10);assert.equal(f.sent.length,10);
  assert.match(f.sent[0].text,/New tool/);assert.match(f.sent[0].html,/projects\/listing\/recent/);
+ assert.match(f.sent[0].html,/src="https:\/\/digivated.com\/api\/projects\?image=recent&amp;v=[a-f0-9]{12}"/);
+ assert.match(f.sent[0].html,/Organize projects &amp; share progress in one place\./);
+ assert.match(f.sent[0].text,/Organize projects & share progress in one place\./);
+ assert.doesNotMatch(f.sent[0].html + f.sent[0].text,/Extended details|Private review note/);
  assert.equal(f.sent[0].headers['List-Unsubscribe-Post'],'List-Unsubscribe=One-Click');assert.doesNotMatch(f.sent[0].text,/Private project/);
  assert.match(f.sent[0].text,/Unsubscribe:/);assert.match(f.sent[0].text,/123 Example St/);
  assert.equal(f.sent[0].from,'Digivated <updates@digivated.com>');
