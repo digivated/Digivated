@@ -21,7 +21,7 @@ test('shared public destinations use canonical current routes without repeated f
   assert.ok(![...header,...footer].some(([href])=>href===source));
   assert.deepEqual(config.redirects.find(r=>r.source===source),{source,destination,permanent:true});
  }
- for(const source of ['/products','/promote','/founding-members']){
-  assert.deepEqual(config.redirects.find(r=>r.source===source),{source,destination:'/membership',permanent:true});
+ for(const source of ['/membership','/products','/promote','/founding-members']){
+  assert.deepEqual(config.redirects.find(r=>r.source===source),{source,destination:'/shop',permanent:true});
  }
 });
