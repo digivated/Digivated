@@ -3,22 +3,63 @@ import Platform from '../layouts/Platform.astro';
 import UiIcon from '../components/UiIcon.astro';
 import { BOOST_POINTS_PER_VOTE, DAILY_POINT_CAP, REVIEW_MIN_SECONDS } from '../lib/feedback-score.mjs';
 import '../styles/feedback-points.css';
+import '../styles/reputation.css';
 import { COMMUNITY_STATUSES, REPUTATION_AWARDS, REPUTATION_ACHIEVEMENTS } from '../lib/reputation.mjs';
 const reputation = process.env.DIGIVATED_REPUTATION === '1';
 const discovery = process.env.DIGIVATED_REPUTATION_DISCOVERY === '1';
+const tierIcons = ['profile', 'comment', 'shield', 'tool', 'chart', 'layers', 'sparkle'];
+const achievementIcons = ['tool', 'eye', 'sparkle', 'layers', 'calendar', 'like', 'upload'];
+const awardIcons = ['comment', 'like', 'eye', 'cpu', 'tool', 'book', 'calendar', 'sparkle'];
+const sections = [
+  ['reputation-overview', 'Overview', 'grid'], ['reputation-statuses', 'Statuses', 'shield'],
+  ['reputation-achievements', 'Achievements', 'sparkle'], ['reputation-activity', 'Activity', 'clock'],
+];
 ---
 <Platform title={reputation ? "Digivated Reputation" : "Feedback Points"} description="Help builders improve by giving useful feedback on Digivated.">
   <article class="points-page" data-feedback-points data-reputation={reputation ? "enabled" : undefined}>
-    <header class="points-intro">
-      <h1>{reputation ? "Digivated Reputation" : "Feedback Points"}</h1>
-      <p>{reputation ? "Your contribution. Your reputation. Your visibility." : "Help another maker improve their product and give your own work a better chance of being seen."}</p>
-      {reputation && <p>Help builders improve. Earn recognition. Grow together.</p>}
+    {reputation ? <>
+      <header class="reputation-hero">
+        <div class="reputation-hero-copy">
+          <span class="reputation-kicker"><UiIcon name="sparkle" size={16}/> Digivated Reputation</span>
+          <h1>Good feedback<br/> <em>goes further.</em></h1>
+          <p class="reputation-tagline">Your contribution. Your reputation. Your visibility.</p>
+          <p>Help builders improve, earn Feedback Points, and grow your reputation on Digivated.</p>
+          <div class="points-actions">
+            <a class="button primary" href="/discover?sort=needs">Find projects to review <UiIcon name="arrow" size={17}/></a>
+            <a class="button" href="/login?next=%2Ffeedback-points" data-points-signin>Sign in to track points</a>
+          </div>
+        </div>
+        <div class="reputation-explorer" data-reputation-explorer>
+          <div class="reputation-explorer-head"><span>Explore the statuses</span><UiIcon name="layers" size={17}/></div>
+          <div class="reputation-stage" id="reputation-stage">
+            {COMMUNITY_STATUSES.map((tier, index) => <div data-tier-preview={index} hidden={index !== 0}>
+              <div class="reputation-orbit" aria-hidden="true"><span></span><span></span></div>
+              <span class="reputation-medallion" aria-hidden="true"><UiIcon name={tierIcons[index]} size={37}/></span>
+              <strong>{tier.name}</strong>
+              <small>{tier.minimum.toLocaleString('en-US')} lifetime FP{discovery && tier.boost ? ` · +${tier.boost}% discovery` : ''}</small>
+            </div>)}
+          </div>
+          <div class="reputation-tier-picker" role="group" aria-label="Preview a community status">
+            {COMMUNITY_STATUSES.map((tier, index) => <button type="button" data-tier-option={index} aria-label={tier.name} title={tier.name} aria-controls="reputation-stage" aria-pressed={index === 0}>
+              <UiIcon name={tierIcons[index]} size={19}/>
+            </button>)}
+          </div>
+          <span class="sr-only" data-tier-announcement role="status"></span>
+        </div>
+      </header>
+      <nav class="reputation-jump" aria-label="Reputation sections">
+        {sections.map(([id, label, icon]) => <a href={`#${id}`}><UiIcon name={icon} size={17}/><span>{label}</span></a>)}
+      </nav>
+    </> : <header class="points-intro">
+      <h1>Feedback Points</h1>
+      <p>Help another maker improve their product and give your own work a better chance of being seen.</p>
       <div class="points-actions">
         <a class="button primary" href="/discover?sort=needs">Find projects to review <UiIcon name="arrow" size={16}/></a>
         <a class="button" href="/login?next=%2Ffeedback-points" data-points-signin>Sign in to track points</a>
       </div>
-    </header>
+    </header>}
 
+    {reputation && <div id="reputation-overview" class="reputation-anchor"></div>}
     <section class="points-balance" aria-labelledby="points-balance-title" data-points-balance hidden>
       <header>
         <h2 id="points-balance-title">{reputation ? "Overview" : "Your points"}</h2>
@@ -41,50 +82,79 @@ const discovery = process.env.DIGIVATED_REPUTATION_DISCOVERY === '1';
     </section>
 
     {reputation ? <>
-      <section class="points-guide" aria-labelledby="reputation-earning">
-        <h2 id="reputation-earning">How to earn</h2>
-        <p>Visit a project, try it, and share specific feedback. Earn up to {DAILY_POINT_CAP} FP per day.</p>
-        <dl class="reputation-list">
-          {Object.values(REPUTATION_AWARDS).map(award => <div><dt>{award.label}</dt><dd>+{award.points} FP</dd></div>)}
-        </dl>
-        <p class="points-fine">An owner verifies higher-value contributions. The weekly challenge requires qualifying feedback on three different projects in the same week.</p>
-      </section>
-      <section class="points-guide" aria-labelledby="reputation-statuses">
-        <h2 id="reputation-statuses">Statuses</h2>
-        <p>Your community status reflects your lifetime Feedback Points.</p>
-        <dl class="reputation-list">
-          {COMMUNITY_STATUSES.map(status => <div>
-            <dt><span aria-hidden="true">{status.emblem}</span> {status.name}</dt>
-            <dd>{status.minimum.toLocaleString('en-US')} FP{discovery && status.boost ? ` · +${status.boost}% in Top` : ''}</dd>
+      <section class="reputation-section" aria-labelledby="reputation-earning">
+        <div class="reputation-heading"><span class="reputation-icon"><UiIcon name="comment" size={22}/></span><div>
+          <h2 id="reputation-earning">Ways to earn</h2>
+          <p>Try a project and share specific feedback. Earn up to {DAILY_POINT_CAP} FP per day.</p>
+        </div></div>
+        <dl class="reputation-awards">
+          {Object.values(REPUTATION_AWARDS).map((award, index) => <div>
+            <dt><span class="reputation-icon" aria-hidden="true"><UiIcon name={awardIcons[index]} size={20}/></span><span>{award.label}</span></dt>
+            <dd>+{award.points} <span>FP</span></dd>
           </div>)}
         </dl>
-        {discovery && <p class="points-fine">Boosts apply in Top after the weekly fair-start window. Each boost is capped at five directory score points.</p>}
+        <p class="points-fine reputation-note"><UiIcon name="shield" size={16}/><span>An owner verifies higher-value contributions. The weekly challenge requires qualifying feedback on three different projects in the same week.</span></p>
       </section>
-      <section class="points-guide" aria-labelledby="reputation-achievements">
-        <h2 id="reputation-achievements">Achievements</h2>
-        <p>Equip one unlocked achievement alongside your community status.</p>
+      <section class="reputation-section" aria-labelledby="reputation-statuses">
+        <div class="reputation-heading"><span class="reputation-icon"><UiIcon name="shield" size={22}/></span><div>
+          <h2 id="reputation-statuses">Community statuses</h2>
+          <p>Your lifetime Feedback Points determine your status.</p>
+        </div></div>
+        <ol class="reputation-milestones">
+          {COMMUNITY_STATUSES.map((tier, index) => <li data-reputation-milestone={tier.name} data-tier-style={index}>
+            <span class="reputation-icon"><UiIcon name={tierIcons[index]} size={23}/></span>
+            <div><strong>{tier.name}</strong><small>{tier.minimum.toLocaleString('en-US')} lifetime FP</small></div>
+            {discovery && <span class="reputation-boost-tag">{tier.boost ? `+${tier.boost}% discovery` : 'Standard discovery'}</span>}
+          </li>)}
+        </ol>
+        {discovery && <p class="points-fine reputation-note"><UiIcon name="chart" size={16}/><span>Boosts apply in Top after the weekly fair-start window and add up to five directory score points.</span></p>}
+      </section>
+      <section class="reputation-section" aria-labelledby="reputation-achievements">
+        <div class="reputation-heading"><span class="reputation-icon"><UiIcon name="sparkle" size={22}/></span><div>
+          <h2 id="reputation-achievements">Achievements</h2>
+          <p>Equip one unlocked achievement alongside your community status.</p>
+        </div></div>
         <ul class="reputation-achievements">
-          {REPUTATION_ACHIEVEMENTS.map(item => <li data-achievement={item.id}>
+          {REPUTATION_ACHIEVEMENTS.map((item, index) => <li data-achievement={item.id} data-target={item.target}>
+            <div class="reputation-achievement-top">
+              <span class="reputation-icon"><UiIcon name={achievementIcons[index]} size={23}/></span>
+              <span class="reputation-lock" data-achievement-lock><UiIcon name="lock" size={15}/><span class="sr-only">Locked</span></span>
+            </div>
             <h3>{item.name}</h3>
             <p>{item.description}</p>
-            <p data-achievement-progress>Locked</p>
-            <button class="button" type="button" data-achievement-equip hidden>Equip label</button>
+            <div class="reputation-achievement-foot">
+              <span data-achievement-progress>Locked</span>
+              <button class="button" type="button" data-achievement-equip hidden>Equip label</button>
+            </div>
+            <div class="reputation-achievement-meter" aria-hidden="true"><span></span></div>
           </li>)}
         </ul>
-        <p data-achievement-result role="status"></p>
+        <p class="reputation-result" data-achievement-result role="status"></p>
       </section>
-      <section class="points-guide" aria-labelledby="reputation-activity">
-        <h2 id="reputation-activity">Activity</h2>
-        <p data-reputation-activity-state>Sign in to see your recent Feedback Points.</p>
-        <ul class="reputation-list" data-reputation-activity></ul>
-      </section>
-      <section class="points-guide" aria-labelledby="reputation-contributors">
-        <h2 id="reputation-contributors">Top contributors</h2>
-        <label>Period <select data-reputation-period><option value="weekly">This week</option><option value="monthly">This month</option><option value="all">All time</option></select></label>
-        <p data-reputation-board-state role="status">Loading contributors…</p>
-        <ol class="reputation-list" data-reputation-board></ol>
-      </section>
-    </> : <>
+      <div class="reputation-journey">
+        <section class="reputation-section" aria-labelledby="reputation-activity">
+          <div class="reputation-heading"><span class="reputation-icon"><UiIcon name="clock" size={22}/></span><div>
+            <h2 id="reputation-activity">Activity</h2><p>Points, status upgrades, and unlocks.</p>
+          </div></div>
+          <div class="reputation-empty" data-reputation-activity-empty>
+            <span class="reputation-icon"><UiIcon name="book" size={23}/></span>
+            <p data-reputation-activity-state>Sign in to see your recent Feedback Points.</p>
+          </div>
+          <ul class="reputation-feed" data-reputation-activity></ul>
+        </section>
+        <section class="reputation-section" aria-labelledby="reputation-contributors">
+          <div class="reputation-heading"><span class="reputation-icon"><UiIcon name="chart" size={22}/></span><div>
+            <h2 id="reputation-contributors">Top contributors</h2><p>Builders helping builders.</p>
+          </div></div>
+          <label class="reputation-period"><span>Period</span><select data-reputation-period><option value="weekly">This week</option><option value="monthly">This month</option><option value="all">All time</option></select></label>
+          <div class="reputation-empty" data-reputation-board-empty>
+            <span class="reputation-icon"><UiIcon name="layers" size={23}/></span>
+            <p data-reputation-board-state role="status">Loading contributors…</p>
+          </div>
+          <ol class="reputation-feed" data-reputation-board></ol>
+        </section>
+      </div>
+        </> : <>
     <section class="points-guide" aria-labelledby="points-guide-title">
       <h2 id="points-guide-title">How it works</h2>
       <ol class="points-steps">
