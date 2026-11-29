@@ -63,10 +63,10 @@ test('indie stories render once in the server-rendered Latest feed',()=>{
  assert.equal((html.match(/class="news-story-link"/g)||[]).length,1);
 });
 
-test('quarter-hour scheduling matches the next-check timestamp',async()=>{
+test('ten-minute scheduling matches the next-check timestamp',async()=>{
  const config=JSON.parse(await readFile(new URL('../vercel.json',import.meta.url),'utf8'));
- assert.equal(config.crons.find(x=>x.path==='/api/news-ingest').schedule,'*/15 * * * *');
- assert.equal(nextNewsCheck(Date.parse('2026-11-25T12:01:00Z')),'2026-11-25T12:15:00.000Z');
+ assert.equal(config.crons.find(x=>x.path==='/api/news-ingest').schedule,'*/10 * * * *');
+ assert.equal(nextNewsCheck(Date.parse('2026-11-25T12:01:00Z')),'2026-11-25T12:10:00.000Z');
 });
 
 test('broader indie coverage includes founder business, creator publishing and distribution changes',()=>{

@@ -27,6 +27,11 @@ export const NEWS_SOURCES=Object.freeze([
  {id:'the-register',name:'The Register',feedUrl:'https://api.theregister.com/api/v1/article?orderBy=published&site_id=2&remapper=rss&query=tag:security',hosts:['www.theregister.com'],category:'security',sourceType:'independent-reporting'},
  {id:'marketwatch',name:'MarketWatch',feedUrl:'https://feeds.content.dowjones.io/public/rss/mw_marketpulse',hosts:['www.marketwatch.com'],category:'markets',sourceType:'independent-reporting'},
  {id:'cnbc-finance',name:'CNBC',feedUrl:'https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=10000664',hosts:['www.cnbc.com'],category:'markets',sourceType:'independent-reporting'},
+ {id:'wired-business',name:'WIRED Business',feedUrl:'https://www.wired.com/feed/category/business/latest/rss',hosts:['www.wired.com'],category:'ai-tech',sourceType:'independent-reporting'},
+ {id:'mit-tr',name:'MIT Technology Review',feedUrl:'https://www.technologyreview.com/feed/',hosts:['www.technologyreview.com'],category:'ai-tech',sourceType:'independent-reporting'},
+ {id:'mozilla',name:'Mozilla',feedUrl:'https://blog.mozilla.org/en/feed/',hosts:['blog.mozilla.org'],category:'ai-tech'},
+ {id:'huggingface',name:'Hugging Face Blog',feedUrl:'https://huggingface.co/blog/feed.xml',hosts:['huggingface.co'],category:'ai-tech'},
+ {id:'stackoverflow',name:'Stack Overflow Blog',feedUrl:'https://stackoverflow.blog/feed/',hosts:['stackoverflow.blog'],category:'indie-building'},
  {id:'nasdaq-markets',name:'Nasdaq',paused:true,feedUrl:'https://www.nasdaq.com/feed/rssoutbound?category=Markets',hosts:['www.nasdaq.com'],category:'markets',sourceType:'independent-reporting'},
  {id:'prnewswire-earnings',name:'PR Newswire',paused:true,feedUrl:'https://www.prnewswire.com/rss/financial-services-latest-news/earnings-list.rss',hosts:['www.prnewswire.com'],category:'markets',sourceType:'issuer-release'},
  {id:'globenewswire',name:'GlobeNewswire',paused:true,feedUrl:'https://www.globenewswire.com/RssFeed/subjectcode/27-Company%20Announcement/feedTitle/GlobeNewswire%20-%20Company%20Announcement',hosts:['www.globenewswire.com'],category:'markets',sourceType:'issuer-release'},
@@ -72,6 +77,10 @@ export function canonicalNewsUrl(value,source){
   if(source.id==='marketwatch'&&!u.pathname.startsWith('/story/'))return '';
   if(source.id==='cnbc-finance'&&!/^\/20\d\d\/\d\d\/\d\d\/[a-z0-9-]+\.html$/.test(u.pathname))return '';
   if(source.id==='the-register'&&!u.pathname.startsWith('/security/'))return '';
+  if(source.id==='wired-business'&&!u.pathname.startsWith('/story/'))return '';
+  if(['mit-tr','stackoverflow'].includes(source.id)&&!/^\/20\d\d\/\d\d\/\d\d\//.test(u.pathname))return '';
+  if(source.id==='mozilla'&&!u.pathname.startsWith('/en/'))return '';
+  if(source.id==='huggingface'&&!u.pathname.startsWith('/blog/'))return '';
   if(source.id==='nasdaq-markets'&&!u.pathname.startsWith('/articles/'))return '';
   u.hash='';for(const name of [...u.searchParams.keys()])if(/^(utm_|fbclid$|gclid$)/i.test(name))u.searchParams.delete(name);
   return u.href;
@@ -142,6 +151,11 @@ export function verifyArticle(candidate,html,checkedAt=new Date().toISOString())
  const text=plainText(scope).slice(0,70000);
  const dates=[...html.matchAll(/["']datePublished["']\s*:\s*["']([^"']+)["']/gi)].map(m=>validTimestamp(m[1]));
  dates.push(...metas.filter(m=>['article:published_time','date','dc.date','dcterms.created','datepublished'].includes((m.property||m.name||'').toLowerCase())).map(m=>validTimestamp(m.content)));
+ if(source.id==='stackoverflow'){
+  const header=scope.match(/<header\b[^>]*>([\s\S]*?)<\/header>/i)?.[1]||'';
+  const published=header.match(/<time\b(?=[^>]*\bitemprop=["']datePublished["'])[^>]*\bdatetime=["']([^"']+)["']/i)?.[1];
+  if(published)dates.push(validTimestamp(published));
+ }
  const original=[...new Set(dates.filter(Boolean))];
  const norm=s=>plainText(s).toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
  const exactTitle=!!norm(candidate.headline)&&titles.some(title=>norm(title).includes(norm(candidate.headline)));

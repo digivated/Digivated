@@ -250,7 +250,7 @@
     },
     {
       "path": "/api/news-ingest",
-      "schedule": "*/15 * * * *"
+      "schedule": "*/10 * * * *"
     },
     {
       "path": "/api/launch-queue",

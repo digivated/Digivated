@@ -124,10 +124,10 @@ test('a source cannot crowd the latest window unless the story is important', ()
   assert.equal(sourceSlotOpen(new Map([['google', 6]]), 'google', 90), true);
 });
 
-test('the next check is the following quarter-hour slot', () => {
-  assert.equal(nextNewsCheck(Date.parse('2026-11-24T18:00:00.000Z')), '2026-11-24T18:15:00.000Z');
-  assert.equal(nextNewsCheck(Date.parse('2026-11-24T20:00:00.000Z')), '2026-11-24T20:15:00.000Z');
-  assert.equal(nextNewsCheck(Date.parse('2026-11-24T21:30:00.000Z')), '2026-11-24T21:45:00.000Z');
+test('the next check is the following ten-minute slot', () => {
+  assert.equal(nextNewsCheck(Date.parse('2026-11-24T18:00:00.000Z')), '2026-11-24T18:10:00.000Z');
+  assert.equal(nextNewsCheck(Date.parse('2026-11-24T20:00:00.000Z')), '2026-11-24T20:10:00.000Z');
+  assert.equal(nextNewsCheck(Date.parse('2026-11-24T21:30:00.000Z')), '2026-11-24T21:40:00.000Z');
 });
 
 test('why it matters is a specific line or an empty hook', () => {
@@ -236,7 +236,7 @@ test('the public feed orders by source time, skips wire fluff, and reports the n
   assert.deepEqual(data.items.map(item => item.id), [recent.id, stale.id]);
   assert.equal(data.featured?.id, recent.id);
   assert.equal(data.pipeline.status, 'partial');
-  assert.equal(data.pipeline.nextCheckAt, '2026-11-24T18:15:00.000Z');
+  assert.equal(data.pipeline.nextCheckAt, '2026-11-24T18:10:00.000Z');
   assert.equal(headers['Cache-Control'].includes('no-store'), true);
 });
 

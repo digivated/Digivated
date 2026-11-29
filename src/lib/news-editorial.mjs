@@ -138,9 +138,9 @@ export function suppressFromFeed(record) {
   return isCorporateFluff(record) || isSmallIssuerWire(record);
 }
 
-// Keep the public check time aligned with the quarter-hour production cron.
+// Keep the public check time aligned with the ten-minute production cron.
 export function nextNewsCheck(now = Date.now()) {
-  const interval=15*60_000;
+  const interval=10*60_000;
   return new Date((Math.floor(now/interval)+1)*interval).toISOString();
 }
 

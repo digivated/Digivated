@@ -64,7 +64,12 @@ export async function runNewsIngest({env=process.env,redis,fetcher=fetch,now=Dat
    if(result.classification==='breaking'&&now()-time>BREAKING_MAX_AGE)result={...result,classification:'update'};
    const sameEvent=existing.find(record=>record.sourceUrl!==candidate.sourceUrl&&sameNewsEvent(record,candidate));
    if(sameEvent){
-    if(sameEvent.status==='published'&&sameEvent.id){try{await attachNewsCoverage(redis,sameEvent.id,{sourceName:candidate.sourceName,sourceUrl:candidate.sourceUrl,sourcePublishedAt:candidate.sourcePublishedAt},now());}catch{/* The first story stays published. */}}
+    if(sameEvent.status==='published'&&sameEvent.id){
+     try{
+      const updated=await attachNewsCoverage(redis,sameEvent.id,{sourceName:candidate.sourceName,sourceUrl:candidate.sourceUrl,sourcePublishedAt:candidate.sourcePublishedAt},now());
+      if(updated?.alsoCoveredBy?.some(source=>source.sourceUrl===candidate.sourceUrl)||updated?.alsoCoveredBy?.length>=6)await remember(REJECTED_TTL);
+     }catch{/* The first story stays published. */}
+    }
     report.duplicates++;continue;
    }
    if(!sourceSlotOpen(publishedBySource,candidate.sourceId,result.importance)){report.skipped++;continue;}

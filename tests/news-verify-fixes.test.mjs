@@ -56,3 +56,12 @@ test('a feed standfirst is supported by the same article page\'s own description
 test('PR Newswire is paused because every article answers HTTP 403',()=>{
  assert.equal(NEWS_SOURCES.find(s=>s.id==='prnewswire-earnings').paused,true);
 });
+
+test('Stack Overflow publication time comes from the article header, not related stories',()=>{
+ const source=NEWS_SOURCES.find(s=>s.id==='stackoverflow');
+ const [candidate]=parseFeed(`<rss><item><title>New developer tools are available</title><link>https://stackoverflow.blog/2026/11/25/new-developer-tools/</link><description>${para}</description><pubDate>${when}</pubDate></item></rss>`,source);
+ const header='<header><h1>New developer tools are available</h1><time datetime="2026-11-25T10:00:00Z" itemprop="datePublished">November 25</time></header>';
+ const body=`<p>${para}</p><time datetime="2026-11-25T10:00:00Z" itemprop="datePublished">Related story</time>`;
+ assert.equal(verifyArticle(candidate,`<main>${header}${body}</main>`).evidence.verified,true);
+ assert.equal(verifyArticle(candidate,`<main>${header.replace('2026-11-25T10:00:00Z','2026-11-24T10:00:00Z')}${body}</main>`).evidence.originalPublicationTimeConfirmed,false);
+});
