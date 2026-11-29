@@ -57,16 +57,25 @@ import UiIcon from './UiIcon.astro';
     width: 48px;
     height: 4px;
     border-radius: 999px;
-    background: linear-gradient(90deg, #527ac8, #8263be 55%, #378a81);
   }
 
   .feedback-points-track::after {
     position: absolute;
     inset: 0 auto 0 0;
     width: 200%;
-    background: linear-gradient(90deg, transparent 0%, #fff9 25%, transparent 50%, #fff9 75%, transparent 100%);
     content: '';
     animation: feedback-points-shine 2.8s linear infinite;
+  }
+
+  /* Preserve the track gradients through the theme's background-image reset. */
+  @layer ascii {
+    :global(#digivated-root) .feedback-points-track {
+      background-image: linear-gradient(90deg, #527ac8, #8263be 55%, #378a81) !important;
+    }
+
+    :global(#digivated-root) .feedback-points-track::after {
+      background-image: linear-gradient(90deg, transparent 0%, #fff9 25%, transparent 50%, #fff9 75%, transparent 100%) !important;
+    }
   }
 
   @keyframes feedback-points-shine {
