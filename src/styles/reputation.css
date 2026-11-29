@@ -303,3 +303,99 @@
   from { stroke-dasharray: 1; stroke-dashoffset: 1; }
   to { stroke-dasharray: 1; stroke-dashoffset: 0; }
 }
+
+@layer clean-first {
+  .reputation-explorer-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .reputation-shine-control {
+    display: none;
+    align-items: center;
+    gap: 5px;
+    min-height: 32px;
+    padding-inline: 4px;
+    font-size: .72rem;
+    cursor: pointer;
+  }
+
+  .reputation-shine-control input { margin: 0; }
+
+  /* Cool metal for early tiers, with warmer finishes as tiers advance. */
+  .points-page [data-tier-style] {
+    --metal-light: #fafbfc;
+    --metal-base: #e6e9ed;
+    --metal-edge: #c8cdd3;
+    --metal-ink: #343b45;
+  }
+
+  .points-page [data-tier-style="1"],
+  .points-page [data-tier-style="2"] {
+    --metal-light: #f1f5f7;
+    --metal-base: #d9e0e5;
+    --metal-edge: #bac4cc;
+    --metal-ink: #374653;
+  }
+
+  .points-page [data-tier-style="3"],
+  .points-page [data-tier-style="4"] {
+    --metal-light: #f6f4ef;
+    --metal-base: #e5dfd4;
+    --metal-edge: #c9c0b2;
+    --metal-ink: #4c453b;
+  }
+
+  .points-page [data-tier-style="5"],
+  .points-page [data-tier-style="6"] {
+    --metal-light: #fbf5e8;
+    --metal-base: #eae0c9;
+    --metal-edge: #cdbd99;
+    --metal-ink: #58492e;
+  }
+
+  .reputation-stage .reputation-medallion,
+  .reputation-milestones [data-tier-style] .reputation-icon {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    border-color: var(--metal-edge) !important;
+    background: linear-gradient(150deg, var(--metal-light), var(--metal-base)) !important;
+    color: var(--metal-ink) !important;
+    box-shadow: inset 0 1px #ffffffcf, inset 0 -1px #25221a12 !important;
+  }
+
+  .reputation-tier-picker [data-tier-style][aria-pressed="true"] {
+    background: var(--metal-base) !important;
+    color: var(--metal-ink) !important;
+  }
+
+  .reputation-stage .reputation-medallion::after {
+    content: '';
+    position: absolute;
+    inset: -40% 0;
+    z-index: -1;
+    opacity: 0;
+    background: linear-gradient(106deg, transparent 28%, #ffffffa0 50%, transparent 72%) !important;
+    pointer-events: none;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .reputation-shine-control { display: inline-flex; }
+    .reputation-stage > div:not([hidden]) .reputation-medallion::after {
+      animation: reputation-metal-shine 5.6s ease-in-out infinite;
+    }
+    .reputation-explorer:has([data-shine-paused]:checked) .reputation-medallion::after {
+      animation-play-state: paused;
+      opacity: 0 !important;
+    }
+  }
+}
+
+@keyframes reputation-metal-shine {
+  0%, 12% { opacity: 0; transform: translateX(-105%); }
+  26% { opacity: .72; }
+  44%, 100% { opacity: 0; transform: translateX(105%); }
+}
