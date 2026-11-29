@@ -32,6 +32,8 @@ export const NEWS_SOURCES=Object.freeze([
  {id:'mozilla',name:'Mozilla',feedUrl:'https://blog.mozilla.org/en/feed/',hosts:['blog.mozilla.org'],category:'ai-tech'},
  {id:'huggingface',name:'Hugging Face Blog',feedUrl:'https://huggingface.co/blog/feed.xml',hosts:['huggingface.co'],category:'ai-tech'},
  {id:'stackoverflow',name:'Stack Overflow Blog',feedUrl:'https://stackoverflow.blog/feed/',hosts:['stackoverflow.blog'],category:'indie-building'},
+ {id:'alternativeto',name:'AlternativeTo News',feedUrl:'https://alternativeto.net/feeds/news/',hosts:['alternativeto.net'],category:'indie-building',sourceType:'independent-reporting'},
+ {id:'raycast',name:'Raycast Changelog',feedUrl:'https://www.raycast.com/changelog/feed.xml',hosts:['www.raycast.com'],category:'ai-tech'},
  {id:'nasdaq-markets',name:'Nasdaq',paused:true,feedUrl:'https://www.nasdaq.com/feed/rssoutbound?category=Markets',hosts:['www.nasdaq.com'],category:'markets',sourceType:'independent-reporting'},
  {id:'prnewswire-earnings',name:'PR Newswire',paused:true,feedUrl:'https://www.prnewswire.com/rss/financial-services-latest-news/earnings-list.rss',hosts:['www.prnewswire.com'],category:'markets',sourceType:'issuer-release'},
  {id:'globenewswire',name:'GlobeNewswire',paused:true,feedUrl:'https://www.globenewswire.com/RssFeed/subjectcode/27-Company%20Announcement/feedTitle/GlobeNewswire%20-%20Company%20Announcement',hosts:['www.globenewswire.com'],category:'markets',sourceType:'issuer-release'},
@@ -81,6 +83,8 @@ export function canonicalNewsUrl(value,source){
   if(['mit-tr','stackoverflow'].includes(source.id)&&!/^\/20\d\d\/\d\d\/\d\d\//.test(u.pathname))return '';
   if(source.id==='mozilla'&&!u.pathname.startsWith('/en/'))return '';
   if(source.id==='huggingface'&&!u.pathname.startsWith('/blog/'))return '';
+  if(source.id==='alternativeto'&&!/^\/news\/20\d\d\/\d\d\/[a-z0-9-]+\/?$/.test(u.pathname))return '';
+  if(source.id==='raycast'&&!/^\/changelog\/macos\/\d+(?:-\d+)+\/?$/.test(u.pathname))return '';
   if(source.id==='nasdaq-markets'&&!u.pathname.startsWith('/articles/'))return '';
   u.hash='';for(const name of [...u.searchParams.keys()])if(/^(utm_|fbclid$|gclid$)/i.test(name))u.searchParams.delete(name);
   return u.href;
@@ -147,7 +151,8 @@ function metadata(html){
 export function verifyArticle(candidate,html,checkedAt=new Date().toISOString()){
  const source=NEWS_SOURCES.find(s=>s.id===candidate.sourceId);if(!source||!canonicalNewsUrl(candidate.sourceUrl,source))throw new Error('source_url_not_allowed');
  const metas=metadata(html),titles=[...html.matchAll(/<h1\b[^>]*>([\s\S]*?)<\/h1\s*>/gi)].map(m=>plainText(m[1])).concat(metas.filter(m=>['og:title','twitter:title'].includes((m.property||m.name||'').toLowerCase())).map(m=>plainText(m.content||'')),plainText(tag(html,'title'))).filter(Boolean);
- const scope=html.match(/<main\b[^>]*>([\s\S]*?)<\/main>/i)?.[1]||html.match(/<article\b[^>]*>([\s\S]*?)<\/article>/i)?.[1]||html;
+ const article=html.match(/<article\b[^>]*>([\s\S]*?)<\/article>/i)?.[1];
+ const scope=(source.id==='raycast'?article:html.match(/<main\b[^>]*>([\s\S]*?)<\/main>/i)?.[1]||article)||html;
  const text=plainText(scope).slice(0,70000);
  const dates=[...html.matchAll(/["']datePublished["']\s*:\s*["']([^"']+)["']/gi)].map(m=>validTimestamp(m[1]));
  dates.push(...metas.filter(m=>['article:published_time','date','dc.date','dcterms.created','datepublished'].includes((m.property||m.name||'').toLowerCase())).map(m=>validTimestamp(m.content)));
@@ -183,8 +188,12 @@ let summarySupported=!!sourceText&&norm(text).includes(norm(sourceText));
   const days=[...html.matchAll(/["']datePublished["']\s*:\s*["'](\d{4}-\d{2}-\d{2})["']/g)].map(match=>match[1]);
   if(days.includes(feedTime.slice(0,10))){matchingDate=feedTime;articlePublishedDate=feedTime.slice(0,10);timeSource='official_feed_with_article_date';}
  }
- if(!matchingDate&&!original.length&&feedTime&&['fed','sec'].includes(source.id)){
-  const rawDate=source.id==='fed'?html.match(/<p\b[^>]*class=["'][^"']*article__time[^"']*["'][^>]*>([^<]+)</i)?.[1]:html.match(/Washington[^<]{0,100}?,\s*([A-Z][a-z]{2,8}\.?\s+\d{1,2},\s+\d{4})/i)?.[1];
+ if(!matchingDate&&!original.length&&feedTime&&['fed','sec','raycast'].includes(source.id)){
+  let rawDate;
+  if(source.id==='fed')rawDate=html.match(/<p\b[^>]*class=["'][^"']*article__time[^"']*["'][^>]*>([^<]+)</i)?.[1];
+  if(source.id==='sec')rawDate=html.match(/Washington[^<]{0,100}?,\s*([A-Z][a-z]{2,8}\.?\s+\d{1,2},\s+\d{4})/i)?.[1];
+  // The release page gives the calendar date. Use the RSS timestamp only when that date agrees.
+  if(source.id==='raycast')rawDate=article?.match(/<span\b[^>]*class=["'][^"']*_changelogDate\b[^"']*["'][^>]*>([A-Za-z]+ \d{1,2}, \d{4})<\/span>/i)?.[1];
   const parsed=rawDate?Date.parse(plainText(rawDate)+' 12:00:00 GMT'):NaN;
   if(Number.isFinite(parsed)){articlePublishedDate=new Date(parsed).toISOString().slice(0,10);if(articlePublishedDate===feedTime.slice(0,10)){matchingDate=feedTime;timeSource='official_feed_with_article_date';}}
  }
