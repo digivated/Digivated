@@ -5,7 +5,27 @@ import {projectMarks} from '../lib/project-marks.mjs';
 const status=document.getElementById('creator-public-status'),id=new URLSearchParams(location.search).get('id');
 const safeUrl=value=>{try{const url=new URL(value);return ['https:','http:'].includes(url.protocol)?url.href:null;}catch{return null;}};
 const actionStatus=document.getElementById('creator-action-status');
-document.getElementById('creator-share').onclick=async()=>{try{await navigator.clipboard.writeText(location.href);actionStatus.textContent='Profile link copied.';}catch{actionStatus.textContent='Copy the address from your browser to share this profile.';}};
+// Share profile: the phone's share sheet where there is one, otherwise copy the link. The button itself
+// confirms ("Link copied") so it is obvious it worked, and there is always a fallback that works.
+{
+ const shareButton=document.getElementById('creator-share');
+ const shareLabel=shareButton.innerHTML;
+ const profileLink=()=>location.origin+'/creator?id='+encodeURIComponent(new URLSearchParams(location.search).get('id')||'');
+ const copyText=async text=>{
+  try{await navigator.clipboard.writeText(text);return true;}catch{}
+  const field=document.createElement('textarea');field.value=text;field.setAttribute('readonly','');field.style.cssText='position:fixed;top:0;left:0;opacity:0;pointer-events:none';
+  document.body.append(field);field.select();field.setSelectionRange(0,text.length);let copied=false;try{copied=document.execCommand('copy');}catch{}field.remove();return copied;
+ };
+ let reset=0;
+ const confirm=text=>{clearTimeout(reset);shareButton.classList.add('is-copied');shareButton.innerHTML='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m5 12.5 4.2 4.2L19 7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>'+text;reset=setTimeout(()=>{shareButton.classList.remove('is-copied');shareButton.innerHTML=shareLabel;},2200);};
+ shareButton.onclick=async()=>{
+  const url=profileLink(),name=(document.getElementById('creator-title')?.textContent||'').trim();
+  const touch=matchMedia('(hover: none) and (pointer: coarse)').matches;
+  if(touch&&navigator.share){try{await navigator.share({title:name?`${name} on Digivated`:'Digivated profile',url});return;}catch(error){if(error?.name==='AbortError')return;}}
+  if(await copyText(url)){confirm('Link copied');actionStatus.textContent='Profile link copied.';}
+  else{actionStatus.replaceChildren(document.createTextNode('Copy this link: '));const input=document.createElement('input');input.value=url;input.readOnly=true;input.className='creator-share-field';input.setAttribute('aria-label','Profile link');actionStatus.append(input);input.focus();input.select();}
+ };
+}
 if(!id||!/^[a-f0-9-]{36}$/i.test(id))status.textContent='This profile could not be found.';
 else (async()=>{
  const auth=await accountSession({optional:true}).catch(()=>null),headers=auth?.state==='signed-in'?{Authorization:`Bearer ${auth.session.access_token}`}:{},response=await fetch('/api/creator-profile?id='+encodeURIComponent(id),{headers,cache:'no-store'}),data=await response.json();
