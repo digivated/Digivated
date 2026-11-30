@@ -1,4 +1,5 @@
 import { isPublicProfile } from './profile-visibility.mjs';
+import { guestMakerFor } from './guest-makers.mjs';
 import { cardIconMarkup } from '../src/lib/card-icons.mjs';
 import { projectDisplayLogo } from './project-display-logo.mjs';
 import { projectPricingOptions } from '../src/lib/project-pricing.mjs';
@@ -221,6 +222,10 @@ export function makeLaunchHandler(deps = {}) {
       let maker=null;
       let makerId=String(record?.accountId||'');
       if(!makerId&&record?.id){try{makerId=String(await redis(['GET',`digivated:submission:maker:${record.id}`])||'');}catch{}}
+      // Makers without an account get an automatic profile from their launch, so everyone can be followed.
+      if(!makerId&&record){try{makerId=await guestMakerFor(redis,record,env.SUBMISSIONS_REDIS_REST_TOKEN);}catch{makerId='';}}
+      // A maker with an account but no saved profile starts from the name they launched under.
+      else if(makerId&&record?.creator){try{const name=String(record.creator).replace(/\s+/g,' ').trim().slice(0,60);if(name.length>=2)await redis(['SET',`digivated:creator:profile:${makerId}`,JSON.stringify({name,bio:'',website:'',social:'',public:true,hasLogo:false,createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()}),'NX']);}catch{}}
       if(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(makerId)){
         try{const profile=JSON.parse(await redis(['GET',`digivated:creator:profile:${makerId}`])||'null');
           if(isPublicProfile(profile))maker={id:makerId,name:String(profile.name).slice(0,60),headline:String(profile.headline||'').slice(0,80),hasLogo:!!profile.hasLogo};}catch{}

@@ -66,8 +66,8 @@ return redis.call('SCARD',KEYS[1])`;
 async function makersOfLaunches(redis){
  const ids=await redis(['ZREVRANGE','digivated:public:submissions',0,499]);
  if(!ids.length)return[];
- const [records,links]=await Promise.all([redis(['MGET',...ids.map(item=>`digivated:submission:${item}`)]),redis(['MGET',...ids.map(item=>`digivated:submission:maker:${item}`)]).catch(()=>[])]);
- return ids.flatMap((item,index)=>{try{const record=JSON.parse(records[index]);if(!record)return[];const maker=record.accountId||(UUID.test(String(links?.[index]||''))?links[index]:'');return maker?[{record,maker}]:[];}catch{return[];}});
+ const [records,links,guests]=await Promise.all([redis(['MGET',...ids.map(item=>`digivated:submission:${item}`)]),redis(['MGET',...ids.map(item=>`digivated:submission:maker:${item}`)]).catch(()=>[]),redis(['MGET',...ids.map(item=>`digivated:submission:guest-maker:${item}`)]).catch(()=>[])]);
+ return ids.flatMap((item,index)=>{try{const record=JSON.parse(records[index]);if(!record)return[];const maker=record.accountId||(UUID.test(String(links?.[index]||''))?links[index]:'')||(UUID.test(String(guests?.[index]||''))?guests[index]:'');return maker?[{record,maker}]:[];}catch{return[];}});
 }
 // Profiles fill blank details from the member's own launches, so makers look complete without editing.
 // Only empty fields are filled, nothing is saved, and anything the member typed always wins.
@@ -168,7 +168,7 @@ export function makeCreatorProfileHandler(deps={}){
    if(req.method==='GET'&&url.searchParams.get('id')){
     const id=url.searchParams.get('id');if(!UUID.test(id))return send(404,{error:'Profile not found.'});
     const raw=await redis(['GET',key(id)]);if(!raw)return send(404,{error:'Profile not found.'});
-    const profile=JSON.parse(raw);if(!isPublicProfile(profile))return send(404,{error:'Profile not found.'});
+    const profile=JSON.parse(raw);if(UUID.test(String(profile.mergedInto||'')))return send(200,{movedTo:profile.mergedInto});if(!isPublicProfile(profile))return send(404,{error:'Profile not found.'});
     const projects=(await makersOfLaunches(redis)).flatMap(({record,maker})=>maker===id?[projectPublic(record)].filter(Boolean):[]).slice(0,30);
     const followers=Number(await redis(['SCARD',`digivated:creator:followers:${id}`]))||0;
     const viewer=req.headers.authorization?await(deps.verifyAccount||verifiedAccount)(req,env,deps.fetcher||fetch):null;
@@ -178,7 +178,7 @@ export function makeCreatorProfileHandler(deps={}){
     const followingCount=Number(await redis(['SCARD',`digivated:creator:following:${id}`]))||0;
     const role=(await readRoles(redis,[id])).get(id)||'maker';
     const filled={...profile,...launchDefaults(profile,projects)};
-    return send(200,{profile:{...(reputation ? { reputation } : {}),name:profile.name,bio:profile.bio,website:filled.website,social:profile.social||'',...publicExtras(filled),role,joinedAt:profile.createdAt||profile.updatedAt||'',logoUrl:profile.hasLogo?`/api/creator-profile?logo=${id}`:'',id},projects,followers,followingCount,following,ownProfile:viewer?.id===id});
+    return send(200,{profile:{...(reputation ? { reputation } : {}),name:profile.name,bio:profile.bio,website:filled.website,social:profile.social||'',...publicExtras(filled),role,...(profile.guest?{claimable:true}:{}),joinedAt:profile.createdAt||profile.updatedAt||'',logoUrl:profile.hasLogo?`/api/creator-profile?logo=${id}`:'',id},projects,followers,followingCount,following,ownProfile:viewer?.id===id});
    }
    if(!['GET','POST'].includes(req.method))return send(405,{error:'Method not allowed.'});
    const account=await(deps.verifyAccount||verifiedAccount)(req,env,deps.fetcher||fetch);if(!account)return send(401,{error:'Sign in to manage your profile.'});
@@ -272,7 +272,7 @@ export function makeCreatorProfileHandler(deps={}){
    if(url.searchParams.get('action')==='follow'){
     const id=String(body?.id||'');if(!UUID.test(id)||id===account.id||!['follow','unfollow'].includes(body?.operation))return send(400,{error:'Choose a valid creator.'});
     const followers=await redis(['EVAL',FOLLOW,3,`digivated:creator:followers:${id}`,`digivated:creator:following:${account.id}`,key(id),body.operation,account.id,id]);
-    if(Number(followers)>=0&&body.operation==='follow')await addNotification(redis,{recipientId:id,type:'follow',actorId:account.id}).catch(()=>{});
+    if(Number(followers)>=0&&body.operation==='follow'&&!JSON.parse(await redis(['GET',key(id)])||'{}').guest)await addNotification(redis,{recipientId:id,type:'follow',actorId:account.id}).catch(()=>{});
     return followers===-1?send(404,{error:'Creator profile not found.'}):send(200,{following:body.operation==='follow',followers:Number(followers)});
    }
    const name=String(body?.name||'').trim(),bio=String(body?.bio||'').trim(),website=String(body?.website||'').trim(),social=String(body?.social||'').trim();
