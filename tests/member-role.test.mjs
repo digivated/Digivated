@@ -115,3 +115,29 @@ test('Signed-in members post as their profile, starting from their sign-in name 
  assert.equal(auto.name,'Bob Builder');assert.equal(auto.profileUrl,`/creator?id=${bob}`);assert.ok(index.includes(bob));
  assert.equal((await ensureIdentity(redis,{id:bob,displayName:'Other'},'Typed Name')).name,'Bob Builder');
 });
+
+test('Makers get their launches, Maker role and blank details filled from their launches',async()=>{
+ const {call,values,sets}=fixture();
+ const launch=(id,extra)=>JSON.stringify({id,name:id==='ship'?'ShipPress':'Older Tool',description:'Ship press releases fast.',url:'https://shippress.example',image:'/logo.png',status:'approved',consent:true,date:'2026-11-01',...extra});
+ values.set('digivated:creator:profile:'+alice,JSON.stringify({name:'Alice',public:true}));
+ values.set('digivated:submission:ship',launch('ship',{accountId:alice}));
+ values.set('digivated:submission:older',launch('older',{email:'alice@example.com'}));
+ values.set('digivated:submission:maker:older',alice);
+ values.set('digivated:submission:other',launch('other',{accountId:bob}));
+ sets.set('digivated:public:submissions',['ship','older','other']);
+ const shown=await call('GET','/?id='+alice);
+ assert.deepEqual(shown.projects.map(p=>p.name),['ShipPress','Older Tool']);
+ assert.equal(shown.profile.role,'maker');
+ assert.equal(shown.profile.headline,'Maker of ShipPress and 1 more');
+ assert.match(shown.profile.building,/^ShipPress — Ship press releases fast\./);
+ assert.equal(shown.profile.website,'https://shippress.example/');
+ assert.deepEqual(shown.profile.openTo,['feedback']);
+ assert.equal(JSON.parse(values.get('digivated:creator:profile:'+alice)).headline,undefined,'nothing is written to the saved profile');
+ values.set('digivated:creator:profile:'+alice,JSON.stringify({name:'Alice',public:true,headline:'Designer',building:'Something new',website:'https://alice.example',openTo:['work']}));
+ const typed=(await call('GET','/?id='+alice)).profile;
+ assert.deepEqual([typed.headline,typed.building,typed.website,typed.openTo],['Designer','Something new','https://alice.example',['work']]);
+ assert.equal((await call('GET','/',null,'Alice')).role,'maker');
+ assert.equal(values.get('digivated:creator:role:'+alice),'maker');
+ values.set('digivated:creator:role:'+bob,'browser');
+ assert.equal((await call('GET','/',null,'Bob')).role,'browser','a chosen role is never changed');
+});

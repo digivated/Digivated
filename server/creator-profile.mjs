@@ -60,6 +60,28 @@ const FOLLOW=`if redis.call('EXISTS',KEYS[3])==0 then return -1 end
 local profile=cjson.decode(redis.call('GET',KEYS[3]));if type(profile.name)~='string' or profile.name=='' then return -1 end
 if ARGV[1]=='follow' then redis.call('SADD',KEYS[1],ARGV[2]);redis.call('SADD',KEYS[2],ARGV[3]) else redis.call('SREM',KEYS[1],ARGV[2]);redis.call('SREM',KEYS[2],ARGV[3]) end
 return redis.call('SCARD',KEYS[1])`;
+
+// Public launches with the account that made them: the signed-in submitter, or the member linked to a
+// guest launch through their verified email (see ownedSubmissions). Newest first.
+async function makersOfLaunches(redis){
+ const ids=await redis(['ZREVRANGE','digivated:public:submissions',0,499]);
+ if(!ids.length)return[];
+ const [records,links]=await Promise.all([redis(['MGET',...ids.map(item=>`digivated:submission:${item}`)]),redis(['MGET',...ids.map(item=>`digivated:submission:maker:${item}`)]).catch(()=>[])]);
+ return ids.flatMap((item,index)=>{try{const record=JSON.parse(records[index]);if(!record)return[];const maker=record.accountId||(UUID.test(String(links?.[index]||''))?links[index]:'');return maker?[{record,maker}]:[];}catch{return[];}});
+}
+// Profiles fill blank details from the member's own launches, so makers look complete without editing.
+// Only empty fields are filled, nothing is saved, and anything the member typed always wins.
+function launchDefaults(profile,projects){
+ const latest=projects[0];
+ if(!latest)return{};
+ const fill={};
+ if(!String(profile.building||'').trim())fill.building=`${latest.name}${latest.description?` — ${String(latest.description).replace(/\s+/g,' ').trim().slice(0,160)}`:''}`;
+ if(!String(profile.headline||'').trim())fill.headline=projects.length>1?`Maker of ${latest.name} and ${projects.length-1} more`:`Maker of ${latest.name}`;
+ if(!String(profile.website||'').trim()&&latest.url)fill.website=latest.url;
+ // Launching on Digivated is asking for feedback.
+ if(!(Array.isArray(profile.openTo)&&profile.openTo.length))fill.openTo=['feedback'];
+ return fill;
+}
 export function makeCreatorProfileHandler(deps={}){
  return async(req,res)=>{
   res.setHeader('Content-Type','application/json; charset=utf-8');res.setHeader('Cache-Control','private, no-store');res.setHeader('Vercel-CDN-Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');
@@ -147,9 +169,7 @@ export function makeCreatorProfileHandler(deps={}){
     const id=url.searchParams.get('id');if(!UUID.test(id))return send(404,{error:'Profile not found.'});
     const raw=await redis(['GET',key(id)]);if(!raw)return send(404,{error:'Profile not found.'});
     const profile=JSON.parse(raw);if(!isPublicProfile(profile))return send(404,{error:'Profile not found.'});
-    const ids=await redis(['ZREVRANGE','digivated:public:submissions',0,499]);
-    const records=ids.length?await redis(['MGET',...ids.map(item=>`digivated:submission:${item}`)]):[];
-    const projects=records.filter(Boolean).flatMap(item=>{try{const record=JSON.parse(item);return record.accountId===id?[projectPublic(record)].filter(Boolean):[];}catch{return[];}}).slice(0,30);
+    const projects=(await makersOfLaunches(redis)).flatMap(({record,maker})=>maker===id?[projectPublic(record)].filter(Boolean):[]).slice(0,30);
     const followers=Number(await redis(['SCARD',`digivated:creator:followers:${id}`]))||0;
     const viewer=req.headers.authorization?await(deps.verifyAccount||verifiedAccount)(req,env,deps.fetcher||fetch):null;
     const following=viewer&&viewer.id!==id?Number(await redis(['SISMEMBER',`digivated:creator:followers:${id}`,viewer.id]))===1:false;
@@ -157,7 +177,8 @@ export function makeCreatorProfileHandler(deps={}){
       ? (await readPublicReputations(redis, [id]).catch(() => new Map())).get(id) : null;
     const followingCount=Number(await redis(['SCARD',`digivated:creator:following:${id}`]))||0;
     const role=(await readRoles(redis,[id])).get(id)||'maker';
-    return send(200,{profile:{...(reputation ? { reputation } : {}),name:profile.name,bio:profile.bio,website:profile.website,social:profile.social||'',...publicExtras(profile),role,joinedAt:profile.createdAt||profile.updatedAt||'',logoUrl:profile.hasLogo?`/api/creator-profile?logo=${id}`:'',id},projects,followers,followingCount,following,ownProfile:viewer?.id===id});
+    const filled={...profile,...launchDefaults(profile,projects)};
+    return send(200,{profile:{...(reputation ? { reputation } : {}),name:profile.name,bio:profile.bio,website:filled.website,social:profile.social||'',...publicExtras(filled),role,joinedAt:profile.createdAt||profile.updatedAt||'',logoUrl:profile.hasLogo?`/api/creator-profile?logo=${id}`:'',id},projects,followers,followingCount,following,ownProfile:viewer?.id===id});
    }
    if(!['GET','POST'].includes(req.method))return send(405,{error:'Method not allowed.'});
    const account=await(deps.verifyAccount||verifiedAccount)(req,env,deps.fetcher||fetch);if(!account)return send(401,{error:'Sign in to manage your profile.'});
@@ -169,16 +190,18 @@ export function makeCreatorProfileHandler(deps={}){
    if(req.method==='GET'&&url.searchParams.get('action')==='feed'){
     const following=await redis(['SMEMBERS',`digivated:creator:following:${account.id}`]);
     if(!following.length)return send(200,{items:[]});
-    const ids=await redis(['ZREVRANGE','digivated:public:submissions',0,499]);
-    const records=ids.length?await redis(['MGET',...ids.map(item=>`digivated:submission:${item}`)]):[];
     const followSet=new Set(following);
-    const items=records.filter(Boolean).flatMap(raw=>{try{const row=JSON.parse(raw);return followSet.has(row.accountId)?[projectPublic(row)].filter(Boolean):[];}catch{return[];}}).slice(0,20);
+    const items=(await makersOfLaunches(redis)).flatMap(({record,maker})=>followSet.has(maker)?[projectPublic(record)].filter(Boolean):[]).slice(0,20);
     return send(200,{items});
    }
    if(req.method==='GET'){
     const raw=await redis(['GET',key(account.id)]);
     if(raw){try{const saved=JSON.parse(raw);if(isPublicProfile(saved))await redis(['ZADD',publicIndex,Date.parse(saved.updatedAt)||Date.now(),account.id]);}catch{}}
-    const chosenRole=await redis(['GET',roleKey(account.id)]).catch(()=>null);
+    let chosenRole=await redis(['GET',roleKey(account.id)]).catch(()=>null);
+    if(!ROLES.includes(chosenRole)){
+     const launched=(await makersOfLaunches(redis).catch(()=>[])).some(({maker})=>maker===account.id);
+     if(launched){await redis(['SET',roleKey(account.id),'maker','NX']).catch(()=>null);chosenRole=await redis(['GET',roleKey(account.id)]).catch(()=>'maker')||'maker';}
+    }
     return send(200,{profile:raw?JSON.parse(raw):{name:'',bio:'',website:'',social:'',public:true},id:account.id,role:ROLES.includes(chosenRole)?chosenRole:null,followers:Number(await redis(['SCARD',`digivated:creator:followers:${account.id}`]))||0,following:Number(await redis(['SCARD',`digivated:creator:following:${account.id}`]))||0,followingIds:await redis(['SMEMBERS',`digivated:creator:following:${account.id}`])});
    }
    if(req.headers.origin!=='https://digivated.com'||req.headers['sec-fetch-site']==='cross-site'||!/^application\/json(?:;|$)/i.test(req.headers['content-type']||''))return send(403,{error:'Open your account on Digivated.'});
