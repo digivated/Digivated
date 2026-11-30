@@ -3,6 +3,7 @@ import { handleSignup } from './signup-code.mjs';
 import { badgeSnippet } from './launch-queue.mjs';
 import { projectPublic } from './admin-store.mjs';
 import { createHmac } from 'node:crypto';
+import { claimGuestMaker, guestLinkKey } from './guest-makers.mjs';
 import { createClient } from '@supabase/supabase-js';
 import { memberConfig } from './member-community.mjs';
 import { redisClient } from './submissions.mjs';
@@ -49,6 +50,11 @@ export async function ownedSubmissions(redis, account, secret) {
   if (account.mailboxVerified !== false && UUID.test(account.id || '')) {
     await Promise.all(owned.filter(row => !row.accountId && row.id).map(row =>
       redis(['SET', makerLinkKey(row.id), account.id, 'NX']).catch(() => null)));
+    // Take over the automatic profile made for these launches, followers included.
+    for (const row of owned.filter(item => item.id)) {
+      const guest = await redis(['GET', guestLinkKey(row.id)]).catch(() => null);
+      if (guest) await claimGuestMaker(redis, String(guest), account.id).catch(() => false);
+    }
   }
   return owned;
 }

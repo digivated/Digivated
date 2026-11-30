@@ -55,6 +55,8 @@ export function makeCreatorPageHandler(deps = {}) {
           const raw = await redis(['GET', `digivated:creator:profile:${id}`]);
           record = typeof raw === 'string' ? JSON.parse(raw) : null;
         }
+        // A claimed automatic profile forwards to the maker's real one.
+        if (uuid.test(String(record?.mergedInto || ''))) { res.statusCode = 301; res.setHeader('Location', `/creator?id=${record.mergedInto}`); res.end(); return; }
         if (isPublicProfile(record)) { profile = { name:record.name, bio:record.bio };status = 200; }
       } catch { status = 503;res.setHeader('Retry-After', '60'); }
     }

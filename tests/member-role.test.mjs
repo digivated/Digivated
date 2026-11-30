@@ -141,3 +141,39 @@ test('Makers get their launches, Maker role and blank details filled from their 
  values.set('digivated:creator:role:'+bob,'browser');
  assert.equal((await call('GET','/',null,'Bob')).role,'browser','a chosen role is never changed');
 });
+
+test('Makers without an account get one followable automatic profile, which they take over on sign-in',async()=>{
+ const {guestMakerFor,claimGuestMaker,guestLinkKey}=await import('../server/guest-makers.mjs');
+ const {isPublicProfile}=await import('../server/profile-visibility.mjs');
+ const {call,values,members,sets}=fixture();
+ const redis=async([command,...args])=>{
+  if(command==='GET')return values.get(args[0])??null;
+  if(command==='SET'){if(args.includes('NX')&&values.has(args[0]))return null;values.set(args[0],args[1]);return 'OK';}
+  if(command==='SMEMBERS')return [...(members.get(args[0])||new Set())];
+  if(command==='SADD'){const set=members.get(args[0])||new Set();set.add(args[1]);members.set(args[0],set);return 1;}
+  if(command==='SREM'){members.get(args[0])?.delete(args[1]);return 1;}
+  if(command==='DEL'){members.delete(args[0]);values.delete(args[0]);return 1;}
+  throw Error(command);
+ };
+ const sheng={id:'sheng',creator:'Chuanyi Su',email:'Chuanyi@Example.com',name:'Sheng',description:'Learn Cantonese.',url:'https://sheng.example',image:'/l.png',status:'approved',consent:true,date:'2026-11-20'};
+ const second={...sheng,id:'second',name:'Second',email:'chuanyi@example.com'};
+ const guest=await guestMakerFor(redis,sheng,'secret');
+ assert.match(guest,/^[a-f0-9-]{36}$/);
+ assert.equal(await guestMakerFor(redis,second,'secret'),guest,'one profile per maker email');
+ assert.equal(await guestMakerFor(redis,{...sheng,id:'x',email:'',creator:'No Email'},'secret'),'');
+ assert.equal(await guestMakerFor(redis,{...sheng,accountId:alice},'secret'),'');
+ const saved=JSON.parse(values.get('digivated:creator:profile:'+guest));
+ assert.equal(saved.name,'Chuanyi Su');assert.equal(saved.guest,true);assert.equal(JSON.stringify(saved).includes('example.com'),false,'email never stored on the profile');
+ values.set('digivated:submission:sheng',JSON.stringify(sheng));sets.set('digivated:public:submissions',['sheng']);
+ const shown=await call('GET','/?id='+guest);
+ assert.equal(shown.profile.claimable,true);assert.deepEqual(shown.projects.map(p=>p.name),['Sheng']);assert.equal(shown.profile.headline,'Maker of Sheng');
+ members.set('digivated:creator:followers:'+guest,new Set([bob]));members.set('digivated:creator:following:'+bob,new Set([guest]));
+ assert.equal(await claimGuestMaker(redis,guest,alice),true);
+ assert.deepEqual([...members.get('digivated:creator:followers:'+alice)],[bob]);
+ assert.deepEqual([...members.get('digivated:creator:following:'+bob)],[alice]);
+ assert.equal(isPublicProfile(JSON.parse(values.get('digivated:creator:profile:'+guest))),false);
+ assert.equal(JSON.parse(values.get('digivated:creator:profile:'+alice)).name,'Chuanyi Su');
+ assert.equal((await call('GET','/?id='+guest)).movedTo,alice);
+ assert.equal(await claimGuestMaker(redis,guest,alice),false,'claiming twice does nothing');
+ assert.equal(values.get(guestLinkKey('sheng')),guest);
+});
