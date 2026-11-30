@@ -1,5 +1,6 @@
 // Product Hunt-style discussion: comment, reply (one visual level), upvote, share,
 // delete your own. Used on project pages and forum threads.
+import { humanError } from '../lib/human-error.mjs';
 import { COMMENT_MAX } from '../data/forums.mjs';
 import { cardIconMarkup } from '../lib/card-icons.mjs';
 import { followButton } from './follow-controls.js';
@@ -135,7 +136,7 @@ export function mountDiscussion(root, { type = 'project', id, onCount, helpful }
         note.textContent = '';
         onDone?.(comment, Boolean(nameInput));
       } catch (error) {
-        note.textContent = error.status === 401 ? 'Your session expired. Copy your draft, then log in again to post.' : error.message;
+        note.textContent = error.status === 401 ? 'Your session expired. Copy your draft, then log in again to post.' : humanError(error);
         if (error.status === 401) {
           const login = el('a', 'Log in');
           login.href = `/login?next=${encodeURIComponent(location.pathname + location.search + location.hash)}`;
@@ -187,7 +188,7 @@ export function mountDiscussion(root, { type = 'project', id, onCount, helpful }
       if (!viewer.signedIn) { status.hidden = false; status.replaceChildren(signInPrompt('Sign in to upvote comments.')); status.scrollIntoView({ block: 'nearest', behavior: reduced.matches ? 'auto' : 'smooth' }); return; }
       like.disabled = true;
       try { const r = await api('/api/discussions', { action: 'like', type, id, commentId: c.id }); c.liked = r.liked; c.likes = r.likes; render(); root.querySelector(`#comment-${CSS.escape(c.id)} .dg-d-like`)?.focus({ preventScroll: true }); }
-      catch (error) { like.disabled = false; status.hidden = false; status.textContent = error.message; }
+      catch (error) { like.disabled = false; status.hidden = false; status.textContent = humanError(error); }
     });
     const reply = el('button', 'Reply', 'dg-d-action'); reply.type = 'button';
     reply.setAttribute('aria-expanded', String(openReply === c.id));
@@ -228,7 +229,7 @@ export function mountDiscussion(root, { type = 'project', id, onCount, helpful }
           const result = await api('/api/threads', { action: 'helpful', id: helpful.threadId, commentId: next });
           helpfulId = result.helpfulCommentId || '';
           render();
-        } catch (error) { mark.disabled = false; status.hidden = false; status.textContent = error.message; }
+        } catch (error) { mark.disabled = false; status.hidden = false; status.textContent = humanError(error); }
       });
       actions.append(mark);
     }
@@ -245,7 +246,7 @@ export function mountDiscussion(root, { type = 'project', id, onCount, helpful }
         } catch (error) {
           endorse.disabled = false;
           status.hidden = false;
-          status.textContent = error.message;
+          status.textContent = humanError(error);
         }
       });
       actions.append(endorse);
@@ -275,7 +276,7 @@ export function mountDiscussion(root, { type = 'project', id, onCount, helpful }
           }
         } catch (error) {
           status.hidden = false;
-          status.textContent = error.message;
+          status.textContent = humanError(error);
         } finally {
           pendingDeletes.delete(c.id);
           const button = root.querySelector(`#comment-${CSS.escape(c.id)} .dg-d-delete`);

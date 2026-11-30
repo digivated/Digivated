@@ -22,7 +22,7 @@ for(const width of [375,768,1440])test(`owner lifecycle with real Redis and prot
   await handler(req,res);await route.fulfill({status,headers,body});
  });
  await page.setViewportSize({width,height:900});
- await page.goto(base+'/new-launch');
+ await page.goto(base+'/launch');
  if(width===1440){await page.locator('#submission-type').selectOption('promotion');await page.getByLabel('Gumroad order reference').fill('ADMIN-PRIVATE-ORDER');await page.locator('#promotion-purchased').check();}
  await page.getByLabel('Creator Name').fill('Private reviewer fixture');await page.getByLabel('Email',{exact:false}).fill('private@example.com');await page.getByLabel('Project Name',{exact:true}).fill('Reviewable fixture');await page.getByLabel('Project URL').fill('https://example.com');await page.getByLabel('Project Description').fill('A real-handler test fixture that must never be deployed.');await page.getByRole('combobox',{name:'Category',exact:true}).selectOption('Apps');await page.locator('input[name=consent]').check();await page.getByRole('button',{name:/Submit Your Project/}).click();await expect(page.locator('#submission-status')).toContainText(width===1440?'promotion request has been received':'received for review');
  await page.goto(base+'/discover');await expect(page.locator('[data-project]')).toHaveCount(0);

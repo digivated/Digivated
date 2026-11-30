@@ -21,7 +21,7 @@ async function signedIn(page){
 }
 for(const width of [390,1440])test(`free launch instructions, saved badge and verified state at ${width}px`,async({page})=>{
  await page.setViewportSize({width,height:900});await signedIn(page);
- await page.goto(base+'/new-launch');
+ await page.goto(base+'/launch');
  await page.getByRole('button', { name: 'Enter details manually' }).click();
  await expect(page.locator('#submission-details')).toBeVisible();
  await expect(page.getByLabel('Project URL')).toBeVisible();
@@ -105,7 +105,7 @@ for(const width of [390,1440])test(`free launch instructions, saved badge and ve
 
 test('saved screen verifies the badge without leaving the page',async({page})=>{
  await page.setViewportSize({width:390,height:900});await signedIn(page);
- await page.goto(base+'/new-launch');
+ await page.goto(base+'/launch');
  await page.getByRole('button', { name: 'Enter details manually' }).click();
  for(const [name,value] of Object.entries({name:'Orbit',url:'https://example.com',description:'A useful workspace for independent builders to organize projects.',creator:'Builder'}))await page.locator(`#project-form [name=${name}]`).fill(value);
  await page.locator('#project-form [name=category]').selectOption('Developer Tools');
@@ -152,7 +152,7 @@ test('product URL opens an editable draft without publishing', async ({ page }) 
   if (body.action === 'read-site') return route.fulfill({json:{name:'Orbit',description:'An independent planning tool for product makers.'}});
   return route.fallback();
  });
- await page.goto(base+'/new-launch');
+ await page.goto(base+'/launch');
  await expect(page.getByLabel('Project name')).toBeHidden();
  await expect(page.locator('#submission-account-status')).toBeVisible();
  for (const width of [320, 390, 1440]) {

@@ -34,9 +34,9 @@ test('Digivated discovery, view counts, and Stripe plans', async ({ page }) => {
   const viewsResponse = await page.request.post('https://digivated.com/api/project-views?id=monitor-probe', { headers: { origin: 'https://digivated.com', 'user-agent': 'Digivated-monitor-bot' } });
   expect(viewsResponse.status()).toBe(200);
   expect((await viewsResponse.json()).views).toBeNull();
-  await page.goto('https://digivated.com/shop');
+  await page.goto('https://digivated.com/pricing');
   await expect(page.getByRole('heading', { name: 'Pricing', exact: true })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Start free' })).toHaveAttribute('href', '/new-launch#project-form');
+  await expect(page.getByRole('link', { name: 'Start free' })).toHaveAttribute('href', '/launch#project-form');
   await expect(page.locator('[data-checkout-plan="starter"]')).toBeEnabled();
   await expect(page.locator('[data-checkout-plan="member"]')).toBeEnabled();
   await page.getByText('How do project limits work?').click();

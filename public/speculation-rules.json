@@ -10,7 +10,7 @@
           { "not": { "href_matches": "/login*" } },
           { "not": { "href_matches": "/auth*" } },
           { "not": { "href_matches": "/*callback*" } },
-          { "not": { "href_matches": "/email-preferences*" } },
+          { "not": { "href_matches": "/emails*" } },
           { "not": { "href_matches": "/downloads/*" } },
           { "not": { "href_matches": "/video-player*" } },
           { "not": { "href_matches": "/invstr*" } },

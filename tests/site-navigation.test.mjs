@@ -6,7 +6,7 @@ test('shared public destinations use canonical current routes without repeated f
  const header=primaryLinks;
  const footer=footerGroups.flatMap(group=>group.links);
  assert.equal(new Set(header.map(([href])=>href)).size,header.length);
- assert.deepEqual(primaryLinks.map(([href])=>href),['/','/categories','/news','/threads','/tools','/feedback-points','/shop','/dashboard']);
+ assert.deepEqual(primaryLinks.map(([href])=>href),['/','/categories','/news','/threads','/tools','/points','/pricing','/dashboard']);
  assert.equal(new Set(footer.map(([href])=>href)).size,footer.length);
  for(const [link] of [...header,...footer]){
   if(!link.startsWith('/'))continue;
@@ -16,12 +16,12 @@ test('shared public destinations use canonical current routes without repeated f
   await readFile(new URL('../src/pages'+base+'.astro',import.meta.url)).catch(()=>readFile(new URL('../src/pages'+base+'/index.astro',import.meta.url)));
  }
  const config=JSON.parse(await readFile(new URL('../vercel.json',import.meta.url),'utf8'));
- assert.equal(config.redirects.find(r=>r.source==='/shop'),undefined,'/shop is the shop page');
+ assert.equal(config.redirects.find(r=>r.source==='/pricing'),undefined,'/pricing is the shop page');
  for(const [source,destination] of [['/winners','/#last-week']]){
   assert.ok(![...header,...footer].some(([href])=>href===source));
   assert.deepEqual(config.redirects.find(r=>r.source===source),{source,destination,permanent:true});
  }
  for(const source of ['/membership','/products','/promote','/founding-members']){
-  assert.deepEqual(config.redirects.find(r=>r.source===source),{source,destination:'/shop',permanent:true});
+  assert.deepEqual(config.redirects.find(r=>r.source===source),{source,destination:'/pricing',permanent:true});
  }
 });

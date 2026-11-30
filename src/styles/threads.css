@@ -816,3 +816,16 @@
     #digivated-root .dg-new-actions { display: grid !important; grid-template-columns: 1fr 1fr !important; }
   }
 }
+
+/* Launch polish: topic icons are clean monochrome glyphs with no colored tiles, matching Feedback Points. */
+@layer clean-first {
+  #digivated-root [data-topic] { --topic: #3f3f46 !important; }
+  #digivated-root#digivated-root .dg-forum-mark,
+  #digivated-root#digivated-root .dg-forum-mark[data-topic] { background: transparent !important; color: #0b0b0c !important; box-shadow: none !important; }
+  #digivated-root#digivated-root :is(.dg-forum-glyph, .dg-topic-mark) { background: transparent !important; color: #52525b !important; box-shadow: none !important; }
+  #digivated-root#digivated-root .dg-forum-nav a[aria-current="page"] .dg-topic-mark { background: transparent !important; color: #fff !important; }
+  #digivated-root#digivated-root .dg-starter .dg-topic-mark { border: 1px solid #ececf0 !important; background: #fff !important; color: #3f3f46 !important; }
+  #digivated-root#digivated-root .dg-forum .dg-thread-forum { background: #f4f4f6 !important; color: #3f3f46 !important; }
+  #digivated-root#digivated-root .dg-forum .dg-thread-forum:hover { background: #ececf0 !important; }
+  #digivated-root#digivated-root .dg-forum .dg-thread-forum .dg-topic-mark { background: transparent !important; color: #52525b !important; }
+}

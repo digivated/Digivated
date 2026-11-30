@@ -47,7 +47,7 @@ async function sendConfirmation(redis, { id, email }, mailer, fetcher, logger) {
  const message = renderEmail({
   label: 'DIGIVATED / WEEKLY', title: 'Confirm your weekly email',
   paragraphs: ['Get a short roundup of new indie projects every Monday. Confirm below to get the next issue.'],
-  cta: { label: 'Confirm subscription', href: `https://digivated.com/email-preferences?token=${token}` },
+  cta: { label: 'Confirm subscription', href: `https://digivated.com/emails?token=${token}` },
   after: ['If you didn’t request this, ignore this email. The link expires in 24 hours.'],
  });
  try {

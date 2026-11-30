@@ -17,7 +17,7 @@ async function signIn(page){
 }
 for(const width of [390,1440])test(`one membership offer is honest and usable at ${width}px`,async({page})=>{
  await page.setViewportSize({width,height:950});
- for(const path of ['/membership','/shop','/products','/promote','/founding-members']){
+ for(const path of ['/membership','/pricing','/products','/promote','/founding-members']){
   await page.goto(base+path);await expect(page.locator('.membership-offer')).toHaveCount(1);
   await expect(page.locator('.membership-price strong')).toHaveText('$5');
   await expect(page.locator('.membership-soon')).toHaveCount(0);
@@ -65,13 +65,13 @@ test('a checkout error is explained on the card and the button comes back',async
 for (const width of [390, 1440]) test(`shop plans lead to the correct launch paths at ${width}px`, async ({ page }) => {
  await page.setViewportSize({ width, height: 950 });
  await page.route('**/api/submissions?action=launch-options', route => route.fulfill({ json: { instant: null, plans } }));
- await page.goto(base + '/shop');
+ await page.goto(base + '/pricing');
  const free = page.getByRole('article', { name: 'Free', exact: true });
  const starter = page.getByRole('article', { name: 'Starter', exact: true });
  const membership = page.getByRole('article', { name: 'Pro', exact: true });
  await expect(free.locator('.shop-price')).toHaveText('$0');
  await expect(starter.locator('[data-shop-price]')).toHaveText('$3');
- await expect(free.getByRole('link', { name: 'Start free' })).toHaveAttribute('href', '/new-launch#project-form');
+ await expect(free.getByRole('link', { name: 'Start free' })).toHaveAttribute('href', '/launch#project-form');
  await expect(free.getByRole('link', { name: 'Start free' })).toHaveCSS('color', 'rgb(11, 11, 12)');
  await expect(starter.getByRole('button', { name: 'Get Starter' })).toBeEnabled();
  await expect(membership.getByRole('button', { name: 'Get Pro' })).toBeEnabled();
@@ -92,19 +92,19 @@ for (const width of [390, 1440]) test(`shop plans lead to the correct launch pat
 
 test('paused paid checkout says so and leaves the free launch available', async ({ page }) => {
  await page.route('**/api/submissions?action=launch-options', route => route.fulfill({ json: { instant: null, plans: { starter: null, member: null } } }));
- await page.goto(base + '/shop');
+ await page.goto(base + '/pricing');
  const starter = page.getByRole('article', { name: 'Starter', exact: true });
  await expect(starter.getByRole('status')).toContainText('Checkout is paused');
  await expect(starter.getByRole('button', { name: 'Unavailable right now' })).toBeDisabled();
- await expect(page.getByRole('article', { name: 'Free', exact: true }).getByRole('link', { name: 'Start free' })).toHaveAttribute('href', '/new-launch#project-form');
+ await expect(page.getByRole('article', { name: 'Free', exact: true }).getByRole('link', { name: 'Start free' })).toHaveAttribute('href', '/launch#project-form');
 });
 test('pricing and related pages only describe current offers', async ({ page }) => {
- for (const path of ['/shop', '/tools', '/resources/guides', '/terms', '/privacy', '/new-launch']) {
+ for (const path of ['/pricing', '/tools', '/resources/guides', '/terms', '/privacy', '/launch']) {
   const response = await page.goto(base + path);
   expect(response?.ok()).toBe(true);
   await expect(page.locator('main')).not.toContainText(/gumroad|prompt packet|previous purchase|license key/i);
  }
- await page.goto(base + '/shop');
+ await page.goto(base + '/pricing');
  await expect(page.getByText('Checkout is handled by Stripe.')).toBeVisible();
  await page.getByText('How do project limits work?').press('Enter');
  await expect(page.getByText(/Live and pending projects both count/)).toBeVisible();

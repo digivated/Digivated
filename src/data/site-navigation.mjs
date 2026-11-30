@@ -5,21 +5,21 @@ export const primaryLinks = [
   ['/news', 'News'],
   ['/threads', 'Threads'],
   ['/tools', 'Tools'],
-  ['/feedback-points', 'Feedback Points'],
-  ['/shop', 'Pricing'],
+  ['/points', 'Feedback Points'],
+  ['/pricing', 'Pricing'],
   ['/dashboard', 'Dashboard'],
 ];
 export function isNavigationCurrent(path, href) {
   return !href.includes('?') && (
     path === href || (href !== '/' && path.startsWith(href + '/')) ||
     (href === '/categories' && (path === '/discover' || path === '/launch-template' || path.startsWith('/projects/'))) ||
-    (href === '/shop' && ['/membership', '/products', '/promote', '/founding-members'].includes(path))
+    (href === '/pricing' && ['/membership', '/products', '/promote', '/founding-members'].includes(path))
   );
 }
 // Essential footer shortcuts.
 export const footerGroups = [
-  { title: 'Explore', links: [['/discover', 'Directory'], ['/categories', 'Categories'], ['/shop', 'Pricing']] },
-  { title: 'Makers', links: [['/new-launch', 'Submit a product'], ['/badges', 'Embed badges'], ['/dashboard?tab=settings', 'Email settings']] },
+  { title: 'Explore', links: [['/discover', 'Directory'], ['/categories', 'Categories'], ['/pricing', 'Pricing']] },
+  { title: 'Makers', links: [['/launch', 'Submit a product'], ['/badges', 'Embed badges'], ['/dashboard?tab=settings', 'Email settings']] },
   { title: 'Company', links: [['/about', 'About'], ['/privacy', 'Privacy'], ['/terms', 'Terms']] },
 ];
 

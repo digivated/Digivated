@@ -288,3 +288,34 @@
   #digivated-root body #main .creator-public--v2 .creator-claim svg { flex: none !important; margin-top: 2px !important; color: #8a8a93 !important; }
   #digivated-root body #main .creator-public--v2 .creator-claim a { color: #0b0b0c !important; font-weight: 600 !important; text-decoration: underline !important; text-underline-offset: 3px !important; text-decoration-color: #c9c9cf !important; }
 }
+
+/* Posts / Projects: the same quiet segmented switcher as the dashboard, and a soft empty state. */
+@layer clean-first {
+  #digivated-root body #main .creator-public--v2 .creator-tabs {
+    display: inline-flex !important; flex-wrap: nowrap !important; gap: 2px !important; width: max-content !important; max-width: 100% !important;
+    margin: 4px 0 0 !important; padding: 3px !important; border: 1px solid #e9e9ee !important; border-radius: 12px !important; background: #f3f3f6 !important;
+    box-shadow: inset 0 1px 1px rgba(15, 15, 20, .04) !important;
+  }
+  #digivated-root body #main .creator-public--v2 .creator-tabs button {
+    display: inline-flex !important; align-items: center !important; justify-content: center !important; min-width: 96px !important; min-height: 34px !important;
+    margin: 0 !important; padding: 0 16px !important; border: 0 !important; border-radius: 9px !important; background: transparent !important; box-shadow: none !important;
+    color: #52525b !important; font: 600 13.5px/1 var(--fl-sans, Inter, sans-serif) !important; letter-spacing: -.005em !important;
+    text-decoration: none !important; cursor: pointer !important; transition: background-color .2s ease, color .2s ease, box-shadow .2s ease !important;
+  }
+  #digivated-root body #main .creator-public--v2 .creator-tabs button::after,
+  #digivated-root body #main .creator-public--v2 .creator-tabs button::before { content: none !important; display: none !important; }
+  #digivated-root body #main .creator-public--v2 .creator-tabs button:hover { color: #0b0b0c !important; }
+  #digivated-root body #main .creator-public--v2 .creator-tabs button.active {
+    background: #fff !important; color: #0b0b0c !important; box-shadow: 0 1px 2px rgba(15, 15, 20, .12), 0 0 0 1px rgba(15, 15, 20, .05) !important;
+  }
+  #digivated-root body #main .creator-public--v2 .creator-tabs button:disabled { opacity: .6 !important; cursor: default !important; }
+  #digivated-root body #main .creator-public--v2 .creator-tabs button:focus-visible { outline: 2px solid #141414 !important; outline-offset: 2px !important; }
+  #digivated-root body #main .creator-public--v2 #creator-public-status:not(:empty) {
+    margin: 12px 0 0 !important; padding: 22px 18px !important; border: 1px dashed #dcdce2 !important; border-radius: 14px !important; background: #fff !important;
+    color: #6b6b74 !important; font-size: 14px !important; text-align: center !important;
+  }
+  @media (max-width: 480px) {
+    #digivated-root body #main .creator-public--v2 .creator-tabs { display: grid !important; grid-template-columns: 1fr 1fr !important; width: 100% !important; }
+    #digivated-root body #main .creator-public--v2 .creator-tabs button { min-width: 0 !important; }
+  }
+}

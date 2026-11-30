@@ -16,11 +16,11 @@ import DiscoveryTools from '../components/DiscoveryTools.astro';
 import { socialProfiles } from '../data/site-navigation.mjs';
 const { title = 'Tech. AI. Markets. What’s next.', description = 'Discover independent projects, useful tools, and the people building them on Digivated.', canonicalPath, noindex = false, showBreadcrumb = true } = Astro.props;
 const path = Astro.url.pathname.replace(/\/$/, '') || '/';
-const sectionNames: Record<string,string> = { '/threads':'Threads', '/threads/new':'Start a thread', '/discover':'Directory', '/tools':'Tools', '/products':'Pro', '/new-launch':'New Launch', '/dashboard':'Dashboard', '/login':'Log in', '/promote':'Pro', '/about':'About', '/privacy':'Privacy & Data', '/terms':'Terms of Use' };
+const sectionNames: Record<string,string> = { '/threads':'Threads', '/threads/new':'Start a thread', '/discover':'Directory', '/tools':'Tools', '/products':'Pro', '/launch':'New Launch', '/pricing':'Pricing', '/points':'Feedback Points', '/dashboard':'Dashboard', '/login':'Log in', '/promote':'Pro', '/about':'About', '/privacy':'Privacy & Data', '/terms':'Terms of Use' };
 const breadcrumb = sectionNames[path] || title;
 const canonicalUrl = new URL(canonicalPath || path, 'https://digivated.com').href;
 const pageType = ['/categories','/discover','/news','/tools','/threads'].includes(path) ? 'CollectionPage' : path === '/about' ? 'AboutPage' : 'WebPage';
-const privatePage = ['/dashboard','/notifications','/login','/saved','/email-preferences'].includes(path);
+const privatePage = ['/dashboard','/notifications','/login','/saved','/emails'].includes(path);
 const pageTitle = path === '/' ? 'Digivated | Discover Indie Products and Weekly Launches' : `${title} · Digivated`;
 const socialTitle = `${title} · Digivated`;
 // Homepage share card.

@@ -134,8 +134,8 @@ test('verified account keeps notifications, menu, welcome, and sign-out usable a
   await expect(page.locator('#account-state')).toContainText(`You're logged in as ${email}.`);
   await expect(page.locator('#creator-profile-link')).toHaveAttribute('href', `/creator?id=${user.id}`);
   await expect(page.locator('#account-submissions')).toContainText('Submissions unavailable.');
-  await expect(page.locator('main').getByRole('link', { name: /Feedback Points/ })).toHaveAttribute('href', '/feedback-points');
-  await page.goto('http://127.0.0.1:4321/feedback-points');
+  await expect(page.locator('main').getByRole('link', { name: /Feedback Points/ })).toHaveAttribute('href', '/points');
+  await page.goto('http://127.0.0.1:4321/points');
   const points = page.locator('main [data-feedback-points]');
   await expect(points.locator('[data-points-total]')).toHaveText('12');
   await expect(points.locator('[data-points-signin]')).toBeHidden();
@@ -282,7 +282,7 @@ test('signup requests a code, recovers from a typo, and signs in only after veri
     const user = { id: '4ad90c9b-5666-482d-899c-d0d3ef41ee46', email };
     return route.fulfill({ json: { access_token: 'fixture', refresh_token: 'fixture', token_type: 'bearer', expires_in: 3600, user } });
   });
-  await page.route('**/new-launch', route => route.fulfill({ body: 'Submission destination' }));
+  await page.route('**/launch', route => route.fulfill({ body: 'Submission destination' }));
   await page.goto('http://127.0.0.1:4321/login?mode=signup&next=%2Fnew-launch');
   await expect(page.locator('#login-code-form')).toBeHidden();
   await page.locator('#login-email').fill(email);
@@ -298,6 +298,6 @@ test('signup requests a code, recovers from a typo, and signs in only after veri
   await expect(page.locator('#login-status')).toContainText('incorrect or expired');
   await page.locator('#login-code').fill('123456');
   await page.getByRole('button', { name: 'Verify and create account' }).click();
-  await expect(page).toHaveURL(/\/new-launch$/);
+  await expect(page).toHaveURL(/\/launch$/);
   expect(attempts).toEqual(['654321', '123456']);
 });

@@ -1,4 +1,5 @@
 // Threads (Product Hunt-style forums): list, thread page and new-thread form.
+import { humanError } from '../lib/human-error.mjs';
 import { forumBySlug, forums, starterById, starters, THREAD_TITLE_MAX } from '../data/forums.mjs';
 import { discussPath, launchFromToday, starterPath, storyFromToday } from '../lib/threads-ui.mjs';
 import { api, avatar, mountDiscussion, personName, session, signInPrompt, timeAgo } from './discussion.js';
@@ -56,7 +57,7 @@ function voteButton(thread, big = false) {
     if (!await session()) { location.href = `/login?next=${encodeURIComponent(location.pathname + location.search)}`; return; }
     button.setAttribute('aria-busy', 'true');
     try { const r = await api('/api/threads', { action: 'vote', id: thread.id }); thread.voted = r.voted; thread.votes = r.votes; update(); }
-    catch (error) { button.title = error.message; }
+    catch (error) { button.title = humanError(error); }
     finally { button.removeAttribute('aria-busy'); }
   });
   return button;
@@ -89,7 +90,7 @@ function reactionRow(thread) {
         thread.reactions = { ...thread.reactions, [kind]: result.count };
         thread.reacted = { ...thread.reacted, [kind]: result.reacted };
         paint();
-      } catch (error) { button.title = error.message; }
+      } catch (error) { button.title = humanError(error); }
       finally { button.removeAttribute('aria-busy'); }
     });
     return button;
@@ -141,7 +142,7 @@ async function listPage() {
         const body = el('a', c.body, 'dg-recent-body'); body.href = c.subject.href;
         li.append(meta, body); return li;
       }));
-    } catch (error) { setSkeleton(false); status.textContent = error.message; }
+    } catch (error) { setSkeleton(false); status.textContent = humanError(error); }
     return;
   }
 
@@ -267,7 +268,7 @@ async function listPage() {
       if (version !== requestVersion) return;
       setSkeleton(false);
       mainArea?.removeAttribute('aria-busy');
-      status.hidden = false; status.textContent = error.message;
+      status.hidden = false; status.textContent = humanError(error);
       if (append) more.hidden = false;
     }
   }
@@ -300,7 +301,7 @@ async function threadPage() {
   if (!/^[a-z0-9-]{1,100}$/.test(slug) || slug === 'thread') { setSkeleton(false, '[data-thread-skeleton]'); status.textContent = 'This thread could not be found. '; const back = el('a', 'Back to Threads →'); back.href = '/threads'; status.append(back); return; }
   let thread;
   try { ({ thread } = await api(`/api/threads?slug=${encodeURIComponent(slug)}`)); }
-  catch (error) { setSkeleton(false, '[data-thread-skeleton]'); status.textContent = `${error.message} `; const back = el('a', 'Back to Threads →'); back.href = '/threads'; status.append(back); return; }
+  catch (error) { setSkeleton(false, '[data-thread-skeleton]'); status.textContent = `${humanError(error)} `; const back = el('a', 'Back to Threads →'); back.href = '/threads'; status.append(back); return; }
   document.title = `${thread.title} · Digivated Threads`;
   document.querySelector('link[rel=canonical]')?.setAttribute('href', `${location.origin}/threads/${thread.slug}`);
   document.querySelectorAll('[data-forum-link]').forEach(link => { if (link.dataset.forumLink === thread.forum) link.setAttribute('aria-current', 'page'); });
@@ -346,7 +347,7 @@ async function threadPage() {
   actions.append(voteButton(thread, true), reply, share);
   if (thread.mine) {
     const remove = el('button', 'Delete thread', 'dg-btn dg-action dg-d-danger'); remove.type = 'button';
-    remove.addEventListener('click', async () => { if (!confirm('Delete this thread and its replies?')) return; remove.disabled = true; try { await api('/api/threads', { action: 'delete', id: thread.id }); location.href = '/threads'; } catch (error) { remove.disabled = false; status.hidden = false; status.textContent = error.message; } });
+    remove.addEventListener('click', async () => { if (!confirm('Delete this thread and its replies?')) return; remove.disabled = true; try { await api('/api/threads', { action: 'delete', id: thread.id }); location.href = '/threads'; } catch (error) { remove.disabled = false; status.hidden = false; status.textContent = humanError(error); } });
     actions.append(remove);
   }
   status.hidden = true; setSkeleton(false, '[data-thread-skeleton]'); $('[data-thread-root]').hidden = false;
@@ -435,7 +436,7 @@ async function newPage() {
       location.href = `/threads/${thread.slug}`;
     } catch (error) {
       if (error.data?.needsName) { form.querySelector('[data-new-name]').hidden = false; form.elements.displayName.focus(); }
-      status.textContent = error.message; submit.disabled = false;
+      status.textContent = humanError(error); submit.disabled = false;
     } finally { submit.removeAttribute('aria-busy'); }
   });
   api('/api/threads?view=counts').then(data => paintCounts(data.counts)).catch(() => {});

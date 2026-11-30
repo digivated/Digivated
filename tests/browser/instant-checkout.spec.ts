@@ -28,7 +28,7 @@ async function signedIn(page,{paidOnCheckout=true,submissions=[] as any[]}={}){
  return calls;
 }
 async function fill(page){
- await page.goto(base+'/new-launch');
+ await page.goto(base+'/launch');
  await expect(page.locator('#submission-details')).toBeVisible();
  await page.getByRole('button', { name: 'Enter details manually' }).click();
  for(const [name,value] of Object.entries({name:'Orbit',url:'https://example.com',description:'A useful workspace for independent builders to organize projects.',creator:'Builder'}))await page.locator(`#project-form [name=${name}]`).fill(value);
