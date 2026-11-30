@@ -76,6 +76,18 @@ export async function renderLaunch(item, { draft = false, origin = 'https://digi
     <button type="button" data-native-share hidden>Share</button>
     <p role="status" data-share-status></p>
   </div>`;
+  const maker = !draft && item.maker && /^[0-9a-f-]{36}$/i.test(item.maker.id) ? item.maker : null;
+  const makerCard = maker ? `<div class="launch-maker" data-launch-maker="${e(maker.id)}">
+        <a class="launch-maker-profile" href="/creator?id=${e(maker.id)}">
+          <span class="launch-maker-avatar" aria-hidden="true"><span>${e(maker.name.slice(0, 1).toUpperCase())}</span>${maker.hasLogo ? `<img src="/api/creator-profile?logo=${e(maker.id)}" alt="" width="48" height="48" loading="lazy" decoding="async">` : ''}</span>
+          <span class="launch-maker-copy">
+            <span class="launch-maker-kicker">Made by</span>
+            <span class="launch-maker-name"><strong>${e(maker.name)}</strong><span class="launch-maker-role" data-maker-role hidden></span></span>
+            <span class="launch-maker-meta" data-maker-meta>${e(maker.headline || 'View profile')}</span>
+          </span>
+        </a>
+        <div class="launch-maker-actions" data-maker-actions><a class="launch-maker-view" href="/creator?id=${e(maker.id)}">Profile</a></div>
+      </div>` : '';
   const gallery = screenshots.length ? `<section id="gallery" class="launch-panel launch-media" aria-labelledby="launch-gallery-title">
     <h2 id="launch-gallery-title">Gallery</h2>
     ${screenshots.map(({ image, alt }) => `<figure class="launch-shot"><img src="${e(image)}" alt="${e(alt)}" width="1200" height="750" decoding="async" loading="lazy"><figcaption>${e(alt)}</figcaption></figure>`).join('')}
@@ -112,7 +124,7 @@ export async function renderLaunch(item, { draft = false, origin = 'https://digi
         <div class="launch-identity dg-project-art" aria-hidden="true"><span class="dg-monogram"${item.logo ? ' hidden' : ''}>${e(item.name.slice(0,2).toUpperCase())}</span>${item.logo ? `<img src="${e(item.logo)}" alt="" width="96" height="96" decoding="async">` : ''}</div>
         <div class="launch-hero-copy">
           <h1>${e(item.name)}</h1>
-          <p class="launch-byline">By ${e(item.creator)}</p>
+          <p class="launch-byline">By ${maker ? `<a href="/creator?id=${e(maker.id)}">${e(maker.name)}</a>` : e(item.creator)}</p>
           ${marks ? `<p class="launch-labels">${marks}</p>` : ''}
         </div>
         <div class="launch-actions">
@@ -121,6 +133,7 @@ export async function renderLaunch(item, { draft = false, origin = 'https://digi
         </div>
         ${shareControls}
       </div>
+      ${makerCard}
     </header>
     <nav class="launch-section-nav" aria-label="On this page">${sections.map(([id, label]) => `<a href="#${id}">${label}</a>`).join('')}</nav>
     <section id="overview" class="launch-panel launch-overview" aria-labelledby="launch-about">
@@ -190,7 +203,14 @@ export function makeLaunchHandler(deps = {}) {
       }
       res.setHeader('Content-Type','text/html; charset=utf-8');res.statusCode=200;
       const origin=env.VERCEL_ENV==='preview' && env.VERCEL_URL?`https://${env.VERCEL_URL}`:'https://digivated.com';
-      res.end(await renderLaunch(item,{origin,template:deps.template}));
+      // The maker's public Digivated profile, when they have one, powers the maker card and Follow button.
+      let maker=null;
+      const makerId=String(record?.accountId||'');
+      if(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(makerId)){
+        try{const profile=JSON.parse(await redis(['GET',`digivated:creator:profile:${makerId}`])||'null');
+          if(profile?.public&&profile.name)maker={id:makerId,name:String(profile.name).slice(0,60),headline:String(profile.headline||'').slice(0,80),hasLogo:!!profile.hasLogo};}catch{}
+      }
+      res.end(await renderLaunch(maker?{...item,maker}:item,{origin,template:deps.template}));
     }catch {return fail(503,'This project is temporarily unavailable. Please try again.');}
   };
 }

@@ -1,4 +1,5 @@
 import { mountDiscussion } from './discussion.js';
+import { followButton } from './follow-controls.js';
 import { projectLogo, resolveProjectLogo } from './project-logo.js';
 
 const comments = document.querySelector('[data-project-comments]');
@@ -80,4 +81,54 @@ if (relatedPanel && 'IntersectionObserver' in window) {
   observer.observe(relatedPanel);
 } else if (relatedPanel) {
   loadRelatedProjects();
+}
+
+// Maker card: live follower count, Maker/Browser label and a Follow button (hidden on your own project).
+const makerCard = document.querySelector('[data-launch-maker]');
+if (makerCard) {
+  const makerId = makerCard.dataset.launchMaker;
+  const avatarImage = makerCard.querySelector('.launch-maker-avatar img');
+  if (avatarImage) {
+    if (avatarImage.complete && !avatarImage.naturalWidth) avatarImage.remove();
+    else avatarImage.addEventListener('error', () => avatarImage.remove(), { once: true });
+  }
+  const compact = value => new Intl.NumberFormat('en-US', { notation: 'compact' }).format(Math.max(0, Number(value) || 0));
+  (async () => {
+    try {
+      const response = await fetch('/api/creator-profile?id=' + encodeURIComponent(makerId), { cache: 'no-store' });
+      if (!response.ok) return;
+      const data = await response.json();
+      const profile = data.profile || {};
+      let followers = Number(data.followers) || 0;
+      const projects = Array.isArray(data.projects) ? data.projects.length : 0;
+      const meta = makerCard.querySelector('[data-maker-meta]');
+      const role = makerCard.querySelector('[data-maker-role]');
+      if (role) { const browser = profile.role === 'browser'; role.textContent = browser ? 'Browser' : 'Maker'; role.dataset.role = browser ? 'browser' : 'maker'; role.hidden = false; }
+      const paintMeta = () => {
+        const parts = [];
+        if (profile.headline) parts.push(profile.headline);
+        parts.push(`${compact(followers)} follower${followers === 1 ? '' : 's'}`);
+        if (projects) parts.push(`${projects} project${projects === 1 ? '' : 's'}`);
+        meta.replaceChildren(...parts.flatMap((part, index) => {
+          const item = document.createElement('span'); item.textContent = part;
+          if (!index) return [item];
+          const dot = document.createElement('span'); dot.className = 'launch-maker-dot'; dot.setAttribute('aria-hidden', 'true'); dot.textContent = '·';
+          return [dot, item];
+        }));
+      };
+      paintMeta();
+      const button = followButton('/creator?id=' + makerId, profile.name || makerCard.querySelector('strong')?.textContent, { size: 'lg' });
+      if (button) {
+        makerCard.querySelector('[data-maker-actions]').prepend(button);
+        // Keep the follower count honest when the visitor themselves follows or unfollows.
+        let before = null;
+        button.addEventListener('click', () => { before = button.getAttribute('aria-pressed') === 'true'; }, true);
+        new MutationObserver(() => {
+          if (before === null) return;
+          const now = button.getAttribute('aria-pressed') === 'true';
+          if (now !== before) { followers = Math.max(0, followers + (now ? 1 : -1)); paintMeta(); before = null; }
+        }).observe(button, { attributes: true, attributeFilter: ['aria-pressed'] });
+      }
+    } catch { /* The card still links to the profile. */ }
+  })();
 }
