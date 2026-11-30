@@ -10,7 +10,7 @@ test('shared public destinations use canonical current routes without repeated f
  assert.equal(new Set(footer.map(([href])=>href)).size,footer.length);
  for(const [link] of [...header,...footer]){
   if(!link.startsWith('/'))continue;
-  const href=link.split('?')[0];
+  const href=link.split(/[?#]/)[0];
   assert.ok(!['/membership','/products','/promote','/founding-members','/community'].includes(href));
   const base=href==='/'?'/index':href;
   await readFile(new URL('../src/pages'+base+'.astro',import.meta.url)).catch(()=>readFile(new URL('../src/pages'+base+'/index.astro',import.meta.url)));

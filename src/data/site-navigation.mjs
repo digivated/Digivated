@@ -20,7 +20,7 @@ export function isNavigationCurrent(path, href) {
 export const footerGroups = [
   { title: 'Explore', links: [['/discover', 'Directory'], ['/categories', 'Categories'], ['/pricing', 'Pricing']] },
   { title: 'Makers', links: [['/launch', 'Submit a product'], ['/badges', 'Embed badges'], ['/dashboard?tab=settings', 'Email settings']] },
-  { title: 'Company', links: [['/about', 'About'], ['/privacy', 'Privacy'], ['/terms', 'Terms']] },
+  { title: 'Company', links: [['/about', 'About'], ['/about#about-contact', 'Contact'], ['/about#editorial-policy', 'Editorial policy'], ['/privacy', 'Privacy'], ['/terms', 'Terms']] },
 ];
 
 export const socialProfiles = [
