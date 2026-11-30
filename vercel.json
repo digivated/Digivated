@@ -274,6 +274,7 @@
     { "source": "/inbox", "destination": "/api/retired-creator-page" },
     { "source": "/inbox/", "destination": "/api/retired-creator-page" },
     { "source": "/creator", "destination": "/api/creator-page" },
+    { "source": "/", "destination": "/api/home-page" },
     { "source": "/projects", "destination": "/api/project-index" },
     { "source": "/projects/", "destination": "/api/project-index" },
     { "source": "/sitemap.xml", "destination": "/api/sitemap" },

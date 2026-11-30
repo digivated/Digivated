@@ -5,13 +5,17 @@ import test from 'node:test';
 
 const source = readFileSync(new URL('../public/analytics.js', import.meta.url), 'utf8');
 
-function load(hostname, path = '/news?q=private#story') {
+function load(hostname, path = '/news?q=private#story', { consent = 'granted', gpc = false } = {}) {
   const calls = [];
   const listeners = new Map();
   const head = { appendChild: node => { head.tag = node; } };
+  const store = new Map(consent ? [['digivated:consent:analytics', consent]] : []);
+  const buttons = {};
+  const banner = { hidden: true, querySelector: selector => (buttons[selector] ??= { addEventListener: (type, callback) => { buttons[selector].click = callback; } }) };
   const document = {
+    readyState: 'complete',
     referrer: 'https://search.example/results?q=private',
-    querySelector: () => null,
+    querySelector: selector => selector === '[data-cookie-consent]' ? banner : null,
     createElement: () => ({ dataset: {} }),
     addEventListener: (type, callback) => listeners.set(type, callback),
     head,
@@ -20,8 +24,9 @@ function load(hostname, path = '/news?q=private#story') {
     location: { hostname, href: `https://${hostname}${path}` },
     gtag: (...args) => calls.push(args),
   };
-  runInNewContext(source, { window, document, URL, Date, Element: class {} });
-  return { window, calls, listeners, head };
+  const localStorage = { getItem: key => store.get(key) ?? null, setItem: (key, value) => store.set(key, value) };
+  runInNewContext(source, { window, document, URL, Date, Element: class {}, localStorage, navigator: { globalPrivacyControl: gpc } });
+  return { window, calls, listeners, head, banner, buttons, store };
 }
 
 test('analytics runs only on the production hostname and removes query data', () => {
@@ -53,4 +58,30 @@ test('GA4 receives validated campaign tags without private queries, email or fra
   assert.equal(calls[1][2].page_location, 'https://digivated.com/discover?utm_source=invstr&utm_medium=referral&utm_campaign=weekly_launches&utm_content=partner_card');
   const dirty = load('digivated.com', '/?utm_source=private%40example.com&utm_campaign=%3Cscript%3E');
   assert.equal(dirty.calls[1][2].page_location, 'https://digivated.com/');
+});
+
+test('Google Analytics waits for consent and a choice is remembered', () => {
+  const fresh = load('digivated.com', '/', { consent: '' });
+  assert.equal(fresh.head.tag, undefined);
+  assert.equal(fresh.calls.length, 0);
+  assert.equal(fresh.banner.hidden, false);
+  fresh.buttons['[data-consent-accept]'].click();
+  assert.equal(fresh.store.get('digivated:consent:analytics'), 'granted');
+  assert.equal(fresh.banner.hidden, true);
+  assert.equal(fresh.head.tag.async, true);
+
+  const declined = load('digivated.com', '/', { consent: '' });
+  declined.buttons['[data-consent-decline]'].click();
+  assert.equal(declined.store.get('digivated:consent:analytics'), 'denied');
+  assert.equal(declined.head.tag, undefined);
+
+  const denied = load('digivated.com', '/', { consent: 'denied' });
+  assert.equal(denied.head.tag, undefined);
+  assert.equal(denied.banner.hidden, true);
+});
+
+test('Global Privacy Control counts as a refusal without showing the banner', () => {
+  const gpc = load('digivated.com', '/', { consent: '', gpc: true });
+  assert.equal(gpc.head.tag, undefined);
+  assert.equal(gpc.banner.hidden, true);
 });

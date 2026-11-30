@@ -9,6 +9,9 @@ await writeFile('server/generated/news.html',await readFile('dist/news/index.htm
 // Story pages are served at /news/<headline>-<id>. The bare template is not a public page.
 await rm('dist/news/story',{recursive:true});
 await writeFile('server/generated/projects.html',await readFile('dist/projects/index.html'));
+await writeFile('server/generated/home.html',await readFile('dist/index.html'));
+// The homepage is served by /api/home-page so crawlers get this week's launches in the HTML.
+if (process.env.VERCEL === '1') await rm('dist/index.html',{force:true});
 if (process.env.VERCEL === '1') { await rm('dist/creator',{recursive:true}); await rm('dist/projects',{recursive:true}); await rm('dist/news/index.html',{force:true}); }
 // Vercel serves /sitemap.xml from the runtime function so it can include live public URLs.
 // Local preview and CI keep the static file generated from the public page list.

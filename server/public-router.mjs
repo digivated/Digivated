@@ -1,5 +1,6 @@
 import { makeCreatorPageHandler } from './creator-page.mjs';
 import { makeProjectIndexHandler } from './project-index.mjs';
+import { makeHomePageHandler } from './home-page.mjs';
 import { makeThreadPageHandler, threadSlugFromPath } from './thread-page.mjs';
 import { makeLaunchQueueHandler, makeBadgeCheckHandler } from './launch-queue.mjs';
 import {makeNewsHandler} from './news-handler.mjs';
@@ -57,6 +58,7 @@ export function defaultPublicHandlers(overrides = {}) {
     'creator-profile': makeCreatorProfileHandler(),
     'creator-page': makeCreatorPageHandler(),
     'project-index': makeProjectIndexHandler(),
+    'home-page': makeHomePageHandler(),
     'thread-page': makeThreadPageHandler(),
     'creator-inbox': makeCreatorInboxHandler(),
     notifications: makeNotificationsHandler(),
@@ -75,7 +77,7 @@ export function makePublicRouter(handlers = defaultPublicHandlers()) {
       return res.end();
     }
     // Vercel preserves the original URL for rewritten requests.
-    const route = /^\/creator\/?$/.test(path) ? 'creator-page' : /^\/projects\/?$/.test(path) ? 'project-index' : /^\/news\/?$/.test(path) ? 'news-page' : /^\/news\/(?:feed|atom)\.xml$/.test(path) ? 'news-feed' : threadSlugFromPath(path) ? 'thread-page' : newsIdFromPath(path) ? 'news-story-page' : /^\/badge\/[^/]+\/?$/.test(path) ? 'badge' : /^\/api\/([^/]+)$/.exec(path)?.[1];
+    const route = path === '/' ? 'home-page' : /^\/creator\/?$/.test(path) ? 'creator-page' : /^\/projects\/?$/.test(path) ? 'project-index' : /^\/news\/?$/.test(path) ? 'news-page' : /^\/news\/(?:feed|atom)\.xml$/.test(path) ? 'news-feed' : threadSlugFromPath(path) ? 'thread-page' : newsIdFromPath(path) ? 'news-story-page' : /^\/badge\/[^/]+\/?$/.test(path) ? 'badge' : /^\/api\/([^/]+)$/.exec(path)?.[1];
     if (route && Object.hasOwn(handlers, route)) return handlers[route](req, res);
     res.statusCode = 404;
     res.setHeader('Content-Type', 'application/json; charset=utf-8');

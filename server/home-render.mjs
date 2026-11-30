@@ -1,0 +1,124 @@
+// Server-rendered first paint for the homepage launch board.
+// home-board.js builds the rows in the browser, so crawlers that do not run JavaScript
+// (GPTBot, ClaudeBot, PerplexityBot and most AI answer engines) saw only loading
+// placeholders. This fills the same lists with the same markup before the page is sent;
+// home-board.js then replaces them with its live render exactly as before.
+import { homeLaunchGroups } from '../src/lib/home-launches.mjs';
+import { fairOrder, launchBounds, launchTimestamp } from '../src/lib/launch-calendar.mjs';
+import { boostVotes } from '../src/lib/feedback-score.mjs';
+import { safeSearchHref } from '../src/lib/discovery-search.mjs';
+import { cardIconMarkup } from '../src/lib/card-icons.mjs';
+import { projectMarks } from '../src/lib/project-marks.mjs';
+
+const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const LIMITS = { current: 10, previous: 5, archive: 5 };
+const MEDAL_FREE = 4;
+const SR_STYLE = 'position:absolute!important;width:1px!important;height:1px!important;margin:-1px!important;padding:0!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important';
+const local = value => { const href = safeSearchHref(value); return href && href.startsWith('/') ? href : ''; };
+const outbound = value => { try { const url = new URL(safeSearchHref(value)); if (!/^https?:$/.test(url.protocol)) return ''; if (!url.searchParams.has('ref')) url.searchParams.set('ref', 'digivated'); return url.href; } catch { return ''; } };
+const shortDate = value => new Date(value).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+const weekLabel = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+const boardWeek = (stamp, now) => 'Week of ' + weekLabel.format(launchBounds('current', stamp).start).replace(`, ${new Date(now).getUTCFullYear()}`, '');
+const scoreOf = p => Number.isFinite(Number(p.score)) && p.score !== null ? Number(p.score) : (Number(p.votes?.weekly) || 0) + boostVotes(p.boost);
+const timeAgo = (value, now) => {
+  const ms = now - value;
+  if (!Number.isFinite(ms) || ms < 0) return '';
+  const h = Math.floor(ms / 3_600_000);
+  if (h < 1) return 'just now';
+  if (h < 24) return `${h}h ago`;
+  const d = Math.floor(h / 24);
+  return d < 14 ? `${d}d ago` : `${Math.floor(d / 7)}w ago`;
+};
+function excerpt(description) {
+  const characters = Array.from(String(description || '').trim().replace(/\s+/g, ' '));
+  if (characters.length <= 80) return characters.join('');
+  const cut = characters.slice(0, 80).join('');
+  const wordEnd = cut.lastIndexOf(' ');
+  return (wordEnd > 54 ? cut.slice(0, wordEnd) : cut).trimEnd() + '…';
+}
+const MARK = {
+  member: '<span class="dg-badge dg-badge-member" title="Digivated Pro"><span class="dg-member-mark"></span>Pro</span>',
+  rising: '<span class="dg-badge dg-badge-boost">↗ Rising</span>',
+  fresh: '<span class="dg-badge">New this week</span>',
+  spot: '<span class="dg-badge">Spot</span>',
+};
+
+function logo(p, eager) {
+  const initials = `<span class="dg-monogram"${local(p.image) ? ' hidden' : ''}>${esc(String(p.name || '?').slice(0, 2).toUpperCase())}</span>`;
+  const image = local(p.image) ? `<img alt="" width="44" height="44" loading="${eager ? 'eager' : 'lazy'}" decoding="async" src="${esc(local(p.image))}">` : '';
+  return `<span class="dg-logo dg-project-art" aria-hidden="true">${initials}${image}</span>`;
+}
+
+export function renderRow(p, key, { fair = false, now = Date.now(), eager = false } = {}) {
+  const period = key === 'current' ? 'weekly' : 'all';
+  const fresh = key === 'current' && (p.fresh || fair);
+  const page = local(p.pageUrl) || '/discover';
+  const name = esc(p.name);
+  const votes = Number(p.votes?.[period]) || 0;
+  const lift = key === 'current' && !fresh ? boostVotes(p.boost) : 0;
+  const stamp = launchTimestamp(p);
+  const meta = [`<span>${esc(p.category || 'Project')}</span>`];
+  if (p.creator) meta.push(`<span>By ${esc(p.creator)}</span>`);
+  if (key === 'archive' && Number.isFinite(stamp)) meta.push(`<span>${esc(shortDate(stamp))}</span>`);
+  else if (Number.isFinite(stamp) && timeAgo(stamp, now)) meta.push(`<span class="dg-meta-age">${esc(timeAgo(stamp, now))}</span>`);
+  const visitUrl = outbound(p.url);
+  const visit = visitUrl ? `<a class="dg-visit" href="${esc(visitUrl)}" target="_blank" rel="noopener" data-visit-project="${esc(p.id)}" data-visit-name="${name}"${local(p.image) ? ` data-visit-image="${esc(local(p.image))}"` : ''} aria-label="Visit ${name} (opens in a new tab)"><span>Visit</span><span class="sr-only" style="${SR_STYLE}"> ${name}</span>${cardIconMarkup('external').replace('<svg ', '<svg class="dg-visit-arrow" ')}</a>` : '';
+  const count = Number(p.comments) || 0;
+  const comments = `<a class="dg-comments" href="${esc(page)}#feedback" aria-label="Discussion for ${name}, ${count} comment${count === 1 ? '' : 's'}">${cardIconMarkup('comment')}<span>${count}</span></a>`;
+  const voteLabel = fresh ? `Upvote ${name}. Counts are hidden during the first 24 hours` : `Upvote ${name}, ${votes} upvote${votes === 1 ? '' : 's'}${period === 'weekly' ? ' this week' : ''}`;
+  const vote = `<button type="button" class="dg-vote${fresh ? ' is-hidden-count' : ''}" aria-pressed="false" aria-label="${voteLabel}"><span class="dg-vote-caret">▲</span><strong>${fresh ? '·' : votes}</strong></button>`;
+  const title = `<h3><a href="${esc(page)}">${name}</a>${projectMarks(p).map(mark => MARK[mark] || '').join('')}${lift ? `<span class="dg-badge dg-badge-boost" title="+${lift} from ${esc(p.boost)} feedback points this week">⚡ Boosted</span>` : ''}</h3>`;
+  return `<li class="dg-row dg-project-tile" data-launch-id="${esc(p.id)}" data-project data-project-name="${name}"><a class="dg-logo-link" href="${esc(page)}" tabindex="-1" aria-hidden="true">${logo(p, eager)}</a><div class="dg-main">${title}<p class="dg-tagline">${esc(excerpt(p.description))}</p><p class="dg-meta">${meta.join('')}</p></div><div class="dg-actions">${visit}${comments}${vote}</div></li>`;
+}
+
+// Same grouping and "Most recent" order as home-board.js before last week's podium arrives.
+export function homeSections(projects, { fair = false, now = Date.now() } = {}) {
+  const g = homeLaunchGroups(projects, now);
+  const byTime = list => list.map((p, i) => [p, i]).sort((a, b) => (launchTimestamp(b[0]) - launchTimestamp(a[0])) || a[1] - b[1]).map(([p]) => p);
+  const current = fair
+    ? g.current.slice().sort((a, b) => fairOrder(a.id, now) - fairOrder(b.id, now))
+    : byTime(g.current.map((p, i) => [p, i]).sort((a, b) => scoreOf(b[0]) - scoreOf(a[0]) || a[1] - b[1]).map(([p]) => p));
+  return { current, previous: byTime(g.previous), archive: byTime(g.archive) };
+}
+
+function sectionBody(key, items, options) {
+  const rows = [];
+  let lastWeek = '';
+  const perWeek = new Map();
+  if (key === 'archive') for (const p of items) { const w = boardWeek(launchTimestamp(p), options.now); perWeek.set(w, (perWeek.get(w) || 0) + 1); }
+  items.slice(0, LIMITS[key]).forEach((p, index) => {
+    if (key === 'archive') {
+      const week = boardWeek(launchTimestamp(p), options.now);
+      if (week !== lastWeek) { const n = perWeek.get(week) || 0; rows.push(`<li class="board-date-divider"><span class="board-date-label">${esc(week)}</span><span class="board-date-count">${n} ${n === 1 ? 'launch' : 'launches'}</span></li>`); }
+      lastWeek = week;
+    }
+    rows.push(renderRow(p, key, { ...options, eager: key === 'current' && index < MEDAL_FREE }));
+  });
+  if (!items.length) rows.push(key === 'current' ? '<li class="dg-row dg-row-empty"><a href="/launch">Submit a product for this week</a></li>' : '<li class="dg-row dg-row-empty">No launches here yet.</li>');
+  return rows.join('');
+}
+
+function sectionNote(key, { fair, now }) {
+  if (key === 'archive') return '';
+  const bounds = launchBounds(key, now);
+  const dates = `${shortDate(bounds.start)} – ${shortDate(bounds.end - 86_400_000)}`;
+  return key === 'current' && fair ? `${dates} · launches rotate hourly. Upvote counts appear after the first 24 hours.` : dates;
+}
+
+// Replace only the loading placeholders inside each board section. Anything that does not
+// match is left exactly as built, so a template change can never break the page.
+export function renderHome(template, projects, { fair = false, now = Date.now() } = {}) {
+  const sections = homeSections(projects, { fair, now });
+  const options = { fair, now };
+  const day = new Date(now);
+  const label = day.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'America/New_York' });
+  const iso = day.toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
+  let html = template.replace(/<time datetime="[^"]*" data-stats-asof>[^<]*<\/time>/, () => `<time datetime="${iso}" data-stats-asof>${esc(label)}</time>`);
+  for (const key of ['current', 'previous', 'archive']) {
+    const items = sections[key];
+    const count = key === 'archive' ? `${items.length} ${items.length === 1 ? 'project' : 'projects'}` : `${items.length} ${items.length === 1 ? 'launch' : 'launches'}`;
+    const pattern = new RegExp(`(<section\\b[^>]*data-board-section="${key}"[^>]*>[\\s\\S]*?<span class="dg-list-count" data-section-count>)(</span>[\\s\\S]*?<p class="dg-list-note" data-section-note>)[^<]*(</p>\\s*<ul class="dg-list-rows dg-project-list" data-section-list>)[\\s\\S]*?(</ul>)`);
+    html = html.replace(pattern, (match, head, mid, open, close) => `${head}${esc(count)}${mid}${esc(sectionNote(key, options))}${open}${sectionBody(key, items, options)}${close}`);
+  }
+  return html;
+}

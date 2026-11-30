@@ -1,5 +1,15 @@
-// Public GA4 measurement ID. Run only on the public production hostname.
+// Cookie consent. Google Analytics (the only script that sets cookies) loads only after
+// the visitor chooses "Accept". Vercel Web Analytics and the site counters are cookieless.
 (() => {
+  const KEY = 'digivated:consent:analytics';
+  const read = () => { try { return localStorage.getItem(KEY) || ''; } catch { return ''; } };
+  const save = value => { try { localStorage.setItem(KEY, value); } catch { /* Storage is optional. */ } };
+  const banner = () => document.querySelector('[data-cookie-consent]');
+  const hide = () => { const box = banner(); if (box) box.hidden = true; };
+  const show = () => { const box = banner(); if (box) box.hidden = false; };
+
+  function loadAnalytics() {
+  // Public GA4 measurement ID. Run only on the public production hostname.
   if (window.location.hostname !== 'digivated.com') return;
   if (document.querySelector('script[data-digivated-analytics]')) return;
   const measurementId = 'G-BRXWQ313J5';
@@ -57,4 +67,27 @@
   tag.dataset.digivatedAnalytics = measurementId;
   tag.onload = () => { tag.dataset.loaded = 'true'; };
   document.head.appendChild(tag);
+  }
+
+  function decide(value) {
+    save(value);
+    hide();
+    if (value === 'granted') loadAnalytics();
+    // A withdrawn choice stops collection on the next page load.
+  }
+
+  function wire() {
+    const box = banner();
+    box?.querySelector('[data-consent-accept]')?.addEventListener('click', () => decide('granted'));
+    box?.querySelector('[data-consent-decline]')?.addEventListener('click', () => decide('denied'));
+    document.addEventListener('click', event => {
+      if (event.target instanceof Element && event.target.closest('[data-cookie-settings]')) { event.preventDefault(); show(); }
+    });
+    const choice = read();
+    if (choice === 'granted') loadAnalytics();
+    else if (!choice && !navigator.globalPrivacyControl) show();
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire, { once: true });
+  else wire();
 })();

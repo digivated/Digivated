@@ -13,6 +13,7 @@ import '../styles/cards.css';
 import '../styles/products.css';
 import '../styles/workspace-preview.css';
 import DiscoveryTools from '../components/DiscoveryTools.astro';
+import CookieConsent from '../components/CookieConsent.astro';
 import { socialProfiles } from '../data/site-navigation.mjs';
 const { title = 'Tech. AI. Markets. What’s next.', description = 'Discover independent projects, useful tools, and the people building them on Digivated.', canonicalPath, noindex = false, showBreadcrumb = true } = Astro.props;
 const path = Astro.url.pathname.replace(/\/$/, '') || '/';
@@ -33,7 +34,7 @@ const brandImage = 'https://digivated.com/digivated-logo-transparent.png';
 const structuredData = {
   '@context': 'https://schema.org',
   '@graph': [
-    { '@type':'Organization', '@id':'https://digivated.com/#organization', name:'Digivated', url:'https://digivated.com/', logo:brandImage, sameAs:socialProfiles },
+    { '@type':'Organization', '@id':'https://digivated.com/#organization', name:'Digivated', alternateName:['Digivated.com','digivated'], url:'https://digivated.com/', logo:brandImage, description:'Digivated is a launch site and directory for products from independent makers, with free launches every Monday at 9 AM Eastern.', sameAs:[...socialProfiles, 'https://www.producthunt.com/products/digivated'] },
     { '@type':'WebSite', '@id':'https://digivated.com/#website', name:'Digivated', alternateName:'Digivated.com', url:'https://digivated.com/', description:'Discover independent projects, give feedback, and share what you are building.', publisher:{'@id':'https://digivated.com/#organization'}, inLanguage:'en' },
     { '@type':pageType, '@id':`${canonicalUrl}#webpage`, name:title, url:canonicalUrl, description, isPartOf:{'@id':'https://digivated.com/#website'}, publisher:{'@id':'https://digivated.com/#organization'}, author:{'@id':'https://digivated.com/#organization'}, inLanguage:'en', ...(path === '/' ? {isAccessibleForFree:true, primaryImageOfPage:{'@type':'ImageObject', contentUrl:brandImage, width:1254, height:1254}} : {}) }
   ]
@@ -60,7 +61,8 @@ import '../styles/search-and-alignment.css';
 {showBreadcrumb && path !== '/' && <nav class="site-breadcrumbs" aria-label="Breadcrumb"><a href="/" aria-label="Digivated home"><svg class="breadcrumb-home-icon" aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg><span>Home</span></a><span class="breadcrumb-separator" aria-hidden="true">›</span>{(path.startsWith('/projects/') || path === '/launch-template') && <><a href="/discover">Projects</a><span class="breadcrumb-separator" aria-hidden="true">›</span></>}{path.startsWith('/resources/') && <><a href="/tools">Tools</a><span class="breadcrumb-separator" aria-hidden="true">›</span></>}{path.startsWith('/threads/') && <><a href="/threads">Threads</a><span class="breadcrumb-separator" aria-hidden="true">›</span></>}<span aria-current="page">{breadcrumb}</span></nav>}<slot/>
 </SiteCanvas>
 <DiscoveryTools/>
-<script is:inline defer src="/analytics.js?v=2"></script>
+{!privatePage && <CookieConsent/>}
+<script is:inline defer src="/analytics.js?v=3"></script>
 <script is:inline defer src="/site-activity.js"></script>
 <script is:inline defer src="/_vercel/insights/script.js"></script><script>
 import '../scripts/lattice-loader.js';

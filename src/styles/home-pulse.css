@@ -142,3 +142,20 @@
     }
   }
 }
+
+/* Source line under the homepage stats: says where the numbers come from and when. */
+@layer clean-first {
+  #digivated-root .home-refresh .dg-hero-panel .dg-hero-stats-source {
+    margin: 6px 0 0 !important;
+    text-align: center;
+    font-size: 11px !important;
+    line-height: 1.4 !important;
+    color: #8a8a93 !important;
+  }
+  #digivated-root .home-refresh .dg-hero-panel .dg-hero-stats-source a {
+    color: inherit !important;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    text-decoration-color: #d4d4da;
+  }
+}
