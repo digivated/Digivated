@@ -319,3 +319,7 @@
     #digivated-root body #main .creator-public--v2 .creator-tabs button { min-width: 0 !important; }
   }
 }
+@layer clean-first {
+  #digivated-root body #main .creator-public--v2 #creator-share.is-copied { border-color: #141414 !important; background: #141414 !important; color: #fff !important; }
+  #digivated-root body #main .creator-public--v2 .creator-share-field { width: min(100%, 360px) !important; margin-left: 4px !important; padding: 6px 10px !important; border: 1px solid #dcdce2 !important; border-radius: 8px !important; font-size: 13px !important; }
+}
