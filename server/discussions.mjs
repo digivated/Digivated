@@ -38,16 +38,16 @@ export async function memberIdentity(redis, accountId) {
   if (!UUID.test(accountId || '')) return null;
   const profile = parse(await redis(['GET', profileKey(accountId)]));
   if (!profile?.name) return null;
-  return { name: String(profile.name).slice(0, 60), avatar: profile.public && profile.hasLogo ? `/api/creator-profile?logo=${accountId}` : '', profileUrl: profile.public ? `/creator?id=${accountId}` : '' };
+  return { name: String(profile.name).slice(0, 60), avatar: profile.hasLogo ? `/api/creator-profile?logo=${accountId}` : '', profileUrl: `/creator?id=${accountId}` };
 }
 
-// First post: members without a profile pick a display name, saved as a private profile.
+// First post: members without a profile pick a display name, which becomes their public profile.
 export async function ensureIdentity(redis, account, displayName) {
   const existing = await memberIdentity(redis, account.id);
   if (existing) return existing;
   const name = typeof displayName === 'string' ? displayName.replace(/\s+/g, ' ').trim() : '';
   if (name.length < 2 || name.length > 40) throw new DiscussionError(409, 'Choose a display name (2–40 characters) to post.', { needsName: true });
-  await redis(['SET', profileKey(account.id), JSON.stringify({ name, bio: '', website: '', social: '', public: false, hasLogo: false, updatedAt: new Date().toISOString() }), 'NX']);
+  await redis(['SET', profileKey(account.id), JSON.stringify({ name, bio: '', website: '', social: '', public: true, hasLogo: false, updatedAt: new Date().toISOString() }), 'NX']);
   return await memberIdentity(redis, account.id) || { name, avatar: '', profileUrl: '' };
 }
 

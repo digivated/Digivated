@@ -1,3 +1,4 @@
+import {isPublicProfile} from './profile-visibility.mjs';
 import {redisClient} from './submissions.mjs';
 import {verifiedAccount} from './project-account.mjs';
 import {randomUUID} from 'node:crypto';
@@ -19,12 +20,12 @@ export function makeCreatorInboxHandler(deps={}){return async(req,res)=>{
    const ids=await redis(['ZREVRANGE',`digivated:creator:inbox:${account.id}`,0,99]);
    const contacts=ids.map(id=>id.split(':').find(part=>part!==account.id)).filter(id=>UUID.test(id));
    const profiles=contacts.length?await redis(['MGET',...contacts.map(profileKey)]):[];
-   const rows=await Promise.all(ids.map(async(id,i)=>{const contact=contacts[i];if(!contact)return null;const p=profiles[i]?JSON.parse(profiles[i]):null;if(!p?.public)return null;const last=await redis(['ZREVRANGE',threadKey(id),0,0]);const msg=last.length?await redis(['GET',messageKey(last[0])]):null;const item=msg?JSON.parse(msg):null;return{id:contact,name:p.name,logoUrl:p.hasLogo?`/api/creator-profile?logo=${contact}`:'',preview:item?.body||'',updatedAt:item?.createdAt||'',unread:Number(await redis(['GET',`digivated:creator:unread:${account.id}:${id}`]))||0,blocked:Number(await redis(['SISMEMBER',blockKey(account.id),contact]))===1};}));
+   const rows=await Promise.all(ids.map(async(id,i)=>{const contact=contacts[i];if(!contact)return null;const p=profiles[i]?JSON.parse(profiles[i]):null;if(!isPublicProfile(p))return null;const last=await redis(['ZREVRANGE',threadKey(id),0,0]);const msg=last.length?await redis(['GET',messageKey(last[0])]):null;const item=msg?JSON.parse(msg):null;return{id:contact,name:p.name,logoUrl:p.hasLogo?`/api/creator-profile?logo=${contact}`:'',preview:item?.body||'',updatedAt:item?.createdAt||'',unread:Number(await redis(['GET',`digivated:creator:unread:${account.id}:${id}`]))||0,blocked:Number(await redis(['SISMEMBER',blockKey(account.id),contact]))===1};}));
    return send(200,{conversations:rows.filter(Boolean)});
   }
   if(req.method==='GET'&&action==='thread'){
    const other=url.searchParams.get('id');if(!UUID.test(other)||other===account.id)return send(400,{error:'Choose a creator.'});
-   const pRaw=await redis(['GET',profileKey(other)]),p=pRaw?JSON.parse(pRaw):null;if(!p?.public)return send(404,{error:'Creator not found.'});
+   const pRaw=await redis(['GET',profileKey(other)]),p=pRaw?JSON.parse(pRaw):null;if(!isPublicProfile(p))return send(404,{error:'Creator not found.'});
    const id=pair(account.id,other),ids=await redis(['ZRANGE',threadKey(id),-100,-1]),rows=ids.length?await redis(['MGET',...ids.map(messageKey)]):[];
    await redis(['DEL',`digivated:creator:unread:${account.id}:${id}`]);
    return send(200,{contact:{id:other,name:p.name,logoUrl:p.hasLogo?`/api/creator-profile?logo=${other}`:'',blocked:Number(await redis(['SISMEMBER',blockKey(account.id),other]))===1},messages:rows.filter(Boolean).map(raw=>JSON.parse(raw)).map(({id,from,body,createdAt})=>({id,from,body,createdAt}))});
@@ -35,7 +36,7 @@ export function makeCreatorInboxHandler(deps={}){return async(req,res)=>{
   if(action==='block'){const op=body?.operation;if(!['block','unblock'].includes(op))return send(400,{error:'Choose a valid action.'});await redis([op==='block'?'SADD':'SREM',blockKey(account.id),other]);return send(200,{blocked:op==='block'});}
   if(action!=='send')return send(400,{error:'Unknown inbox action.'});
   const senderRaw=await redis(['GET',profileKey(account.id)]),recipientRaw=await redis(['GET',profileKey(other)]),sender=senderRaw?JSON.parse(senderRaw):null,recipient=recipientRaw?JSON.parse(recipientRaw):null;
-  if(!sender?.public||!recipient?.public)return send(403,{error:'Both creators need public profiles to message.'});
+  if(!isPublicProfile(sender)||!isPublicProfile(recipient))return send(403,{error:'Both creators need a profile name to message.'});
   if(Number(await redis(['SISMEMBER',blockKey(other),account.id]))===1||Number(await redis(['SISMEMBER',blockKey(account.id),other]))===1)return send(403,{error:'This conversation is unavailable.'});
   const text=String(body?.body||'').trim();if(text.length<1||text.length>1000||/[\u0000-\u001f\u007f]/.test(text)||!noLinks(text))return send(400,{error:'Write a message under 1,000 characters without links.'});
   const rate=Number(await redis(['EVAL',"local n=redis.call('INCR',KEYS[1]);if n==1 then redis.call('EXPIRE',KEYS[1],3600) end;return n",1,`digivated:creator:dm-rate:${account.id}`]));if(rate>30)return send(429,{error:'You reached the hourly message limit.'});

@@ -60,7 +60,7 @@ import SettingsMasthead from '../components/SettingsMasthead.astro';
       <section id="account-panel-profile" role="tabpanel" aria-labelledby="account-tab-profile" class="fl-tabpanel" hidden>
         <header class="maker-section-heading">
           <h2 id="creator-profile-title">How people see you</h2>
-          <p>Shown on your launches and your public profile. Your account email stays private.</p>
+          <p>Everyone on Digivated can see your profile. Your account email always stays private.</p>
         </header>
         <div class="maker-profile-layout">
         <section class="creator-profile-editor fl-card fl-panel-pad" aria-labelledby="creator-profile-title">
@@ -116,10 +116,9 @@ import SettingsMasthead from '../components/SettingsMasthead.astro';
                 <label><span class="maker-field-label">LinkedIn <small>Optional</small></span><input name="linkedin" type="url" maxlength="300" placeholder="https://linkedin.com/in/yourname"/></label>
               </div>
             </fieldset>
-            <label class="creator-profile-visibility creator-field-wide"><input name="public" type="checkbox"/><span><strong>Show my profile publicly</strong><small>Your profile appears on your launches and in Creators.</small></span></label>
             <div class="creator-profile-actions fl-actions creator-field-wide">
               <button class="button primary" type="submit">Save profile</button>
-              <a id="creator-profile-link" class="fl-btn" hidden>View public profile</a>
+              <a id="creator-profile-link" class="fl-btn" hidden>View your profile</a>
             </div>
           </form>
           <p id="creator-profile-status" class="fl-status" role="status">Loading your profile…</p>

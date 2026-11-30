@@ -55,7 +55,7 @@ test('Connections list public followers with roles and the viewer follow state',
  values.set('digivated:creator:profile:'+alice,JSON.stringify({name:'Alice',public:true}));
  values.set('digivated:creator:profile:'+bob,JSON.stringify({name:'Bob',headline:'Maker of things',public:true}));
  values.set('digivated:creator:profile:'+carol,JSON.stringify({name:'Carol',public:true}));
- values.set('digivated:creator:profile:'+hidden,JSON.stringify({name:'Hidden',public:false}));
+ values.set('digivated:creator:profile:'+hidden,JSON.stringify({name:'',public:true}));
  values.set('digivated:creator:role:'+carol,'browser');
  members.set('digivated:creator:followers:'+alice,new Set([carol,bob,hidden]));
  members.set('digivated:creator:following:'+bob,new Set([carol]));

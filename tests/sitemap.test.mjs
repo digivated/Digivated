@@ -82,8 +82,8 @@ test('dynamic sitemap reads public projects, creators, and news dates only', asy
   const strings = {
     'digivated:submission:project-one': JSON.stringify(published),
     'digivated:submission:project-two': JSON.stringify(hidden),
-    [`digivated:creator:profile:${creator}`]: JSON.stringify({ public: true, updatedAt: '2026-08-09T00:00:00.000Z', email: 'hidden@example.com' }),
-    'digivated:creator:profile:123e4567-e89b-42d3-a456-426614174001': JSON.stringify({ public: false, updatedAt: '2026-08-09T00:00:00.000Z' }),
+    [`digivated:creator:profile:${creator}`]: JSON.stringify({ name: 'Ada', public: true, updatedAt: '2026-08-09T00:00:00.000Z', email: 'hidden@example.com' }),
+    'digivated:creator:profile:123e4567-e89b-42d3-a456-426614174001': JSON.stringify({ name: '', public: false, updatedAt: '2026-08-09T00:00:00.000Z' }),
     'digivated:news:public:story': JSON.stringify({ publishedAt: '2026-09-01T00:00:00.000Z', updatedAt: '2026-09-02T00:00:00.000Z', summary: 'member text' }),
     'digivated:resource:paused': JSON.stringify({ id: 'paused', status: 'published', title: 'Paused', description: 'Hidden while articles are paused.', category: 'Guides', publishedDate: '2026-01-01', readingTime: 4, content: 'Body', related: [] }),
   };

@@ -1,3 +1,4 @@
+import { isPublicProfile } from './profile-visibility.mjs';
 import { cardIconMarkup } from '../src/lib/card-icons.mjs';
 import { projectDisplayLogo } from './project-display-logo.mjs';
 import { projectPricingOptions } from '../src/lib/project-pricing.mjs';
@@ -208,7 +209,7 @@ export function makeLaunchHandler(deps = {}) {
       const makerId=String(record?.accountId||'');
       if(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(makerId)){
         try{const profile=JSON.parse(await redis(['GET',`digivated:creator:profile:${makerId}`])||'null');
-          if(profile?.public&&profile.name)maker={id:makerId,name:String(profile.name).slice(0,60),headline:String(profile.headline||'').slice(0,80),hasLogo:!!profile.hasLogo};}catch{}
+          if(isPublicProfile(profile))maker={id:makerId,name:String(profile.name).slice(0,60),headline:String(profile.headline||'').slice(0,80),hasLogo:!!profile.hasLogo};}catch{}
       }
       res.end(await renderLaunch(maker?{...item,maker}:item,{origin,template:deps.template}));
     }catch {return fail(503,'This project is temporarily unavailable. Please try again.');}

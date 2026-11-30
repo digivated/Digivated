@@ -1,3 +1,4 @@
+import { isPublicProfile } from './profile-visibility.mjs';
 import { resourceArticlesVisible } from '../src/data/resource-publication.mjs';
 import { contentPublic, projectPublic } from './admin-store.mjs';
 import { NEWS } from './news-store.mjs';
@@ -166,7 +167,7 @@ export async function loadDynamicSitemapSources(env, redisFactory = redisClient)
     if (typeof creatorRaws[index] !== 'string') continue;
     try {
       const profile = JSON.parse(creatorRaws[index]);
-      if (profile?.public === true) creators.push({ id: creatorIds[index], updatedAt: profile.updatedAt || '' });
+      if (isPublicProfile(profile)) creators.push({ id: creatorIds[index], updatedAt: profile.updatedAt || '' });
     } catch { /* Skip unreadable profiles. */ }
   }
   let liveResources = [];

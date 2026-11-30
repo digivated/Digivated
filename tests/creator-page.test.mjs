@@ -26,8 +26,10 @@ test('creator HTML only exposes public name and bio and ignores auth and unrelat
  assert.ok(res.body.includes('<title>Maker · Digivated</title>'));assert.equal(res.body.includes('private@example.com'),false);
  assert.equal(res.headers['Cache-Control'],'private, no-store');
 });
-test('private, missing, and invalid profiles return noindex 404 without exposing records',async()=>{
- for(const record of [null,{public:false,name:'Secret creator'}]){
+test('every named profile is public; missing, unnamed and invalid profiles return noindex 404',async()=>{
+ const named=makeCreatorPageHandler({template,redis:async()=>JSON.stringify({public:false,name:'Formerly private creator'})});
+ const shown=response();await named({method:'GET',url:`/creator?id=${id}`},shown);assert.equal(shown.statusCode,200);assert.ok(shown.body.includes('Formerly private creator'));
+ for(const record of [null,{public:true,name:'',bio:'Secret creator'}]){
   const handler=makeCreatorPageHandler({template,redis:async()=>record?JSON.stringify(record):null});
   const res=response();await handler({method:'GET',url:`/creator?id=${id}`},res);
   assert.equal(res.statusCode,404);assert.equal(res.headers['X-Robots-Tag'],'noindex, follow');assert.equal(res.body.includes('Secret creator'),false);
