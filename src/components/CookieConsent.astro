@@ -22,6 +22,8 @@
       font-size: 13px; line-height: 1.5;
     }
     #digivated-root .dg-consent[hidden] { display: none !important; }
+    /* Step aside while the "How was it?" card is open; the notice comes back when it closes. */
+    body:has(.dg-review:not([hidden])) .dg-consent { display: none !important; }
     #digivated-root .dg-consent .dg-consent-title { margin: 0 0 2px !important; font-size: 13px !important; font-weight: 650 !important; color: #0b0b0f !important; }
     #digivated-root .dg-consent .dg-consent-text { margin: 0 !important; font-size: 13px !important; line-height: 1.5 !important; color: #5f5f68 !important; }
     #digivated-root .dg-consent .dg-consent-text a { color: inherit !important; text-decoration: underline; text-underline-offset: 2px; text-decoration-color: #c9c9cf; }
