@@ -12,8 +12,14 @@ if (root) {
   const params = new URL(location.href).searchParams;
   let active = valid.has(params.get('category')) ? params.get('category') : groups[0].dataset.linkGroup;
   let sort = params.get('sort') === 'az' ? 'az' : 'top';
-  let counts = {};
+  // Last known vote counts, so the list is sorted the same way the moment it appears.
+  const SEEN = 'digivated-link-counts';
+  let counts = (() => { try { const saved = JSON.parse(localStorage.getItem(SEEN) || 'null'); return saved && typeof saved === 'object' ? Object.fromEntries(Object.entries(saved).filter(([, n]) => Number.isFinite(n) && n > 0)) : {}; } catch { return {}; } })();
   let timer;
+  // Until the list is shown, sorting may reorder it freely. After that, fresh counts only
+  // update the numbers; the order changes when the visitor sorts, searches or picks a category.
+  let revealed = false;
+  const reveal = () => { if (revealed) return; revealed = true; root.dataset.ready = ''; };
 
   // Votes this browser has cast (the server keeps the real one-per-visitor rule).
   const MINE = 'digivated-link-votes';
@@ -47,7 +53,7 @@ if (root) {
     if (sorted.some((node, i) => node !== ul.children[i])) ul.append(...sorted);
   }
 
-  function render() {
+  function render({ keepOrder = false } = {}) {
     const query = search.value.trim().toLocaleLowerCase().slice(0, 100);
     let found = 0, visibleGroups = 0;
     for (const group of groups) {
@@ -59,7 +65,7 @@ if (root) {
         if (match) shown++;
       }
       group.hidden = shown === 0;
-      if (shown) { found += shown; visibleGroups++; order(group); }
+      if (shown) { found += shown; visibleGroups++; if (!keepOrder) order(group); }
     }
     for (const button of buttons) button.setAttribute('aria-current', button.dataset.linkCategory === active ? 'true' : 'false');
     for (const button of sorts) button.setAttribute('aria-pressed', button.dataset.rlSort === sort ? 'true' : 'false');
@@ -114,10 +120,12 @@ if (root) {
       const response = await fetch('/api/link-votes', { cache: 'no-store', signal: AbortSignal.timeout(8000) });
       if (!response.ok) throw new Error('unavailable');
       counts = (await response.json()).counts || {};
-    } catch { counts = {}; return; }
+    } catch { reveal(); return; }
+    try { localStorage.setItem(SEEN, JSON.stringify(counts)); } catch {}
     items.forEach(paintVote);
     renderTop();
-    render();
+    render({ keepOrder: revealed });
+    reveal();
   }
 
   async function vote(button) {
@@ -160,5 +168,10 @@ if (root) {
   });
   items.forEach(paintVote);
   render();
+  renderTop();
+  // With saved counts the order is already right, so show the list now. On a first visit,
+  // wait briefly for the counts so the list doesn't reshuffle in front of the visitor.
+  if (Object.keys(counts).length || sort === 'az') reveal();
+  else setTimeout(reveal, 900);
   loadCounts();
 }
