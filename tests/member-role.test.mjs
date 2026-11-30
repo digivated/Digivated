@@ -75,3 +75,43 @@ test('Follow status tells a signed-in viewer which of these authors they follow'
  assert.equal(result.status,200);assert.deepEqual(result.following,[bob]);
  assert.deepEqual((await call('GET','/?action=follow-status',null,'Alice')).following,[]);
 });
+
+test('A verified maker is linked to their guest launches without taking ownership',async()=>{
+ const {ownedSubmissions,makerLinkKey}=await import('../server/project-account.mjs');
+ const store=new Map(),zsets=new Map();
+ const guest={id:'guest-1',email:'maker@example.com',name:'Guest launch'},owned={id:'owned-1',email:'maker@example.com',accountId:alice},other={id:'other-1',email:'else@example.com'};
+ for(const row of [guest,owned,other])store.set('digivated:submission:'+row.id,JSON.stringify(row));
+ const redis=async([command,...args])=>{
+  if(command==='GET')return store.get(args[0])??null;
+  if(command==='SET'){if(args.includes('NX')&&store.has(args[0]))return null;store.set(args[0],args[1]);return 'OK';}
+  if(command==='MGET')return args.map(key=>store.get(key)??null);
+  if(command==='ZREVRANGE')return args[0]==='digivated:submissions'?(args[3]==='WITHSCORES'?['guest-1','1','owned-1','2','other-1','3']:[]):(zsets.get(args[0])||[]);
+  if(command==='ZADD'){const list=zsets.get(args[0])||[];for(let i=2;i<args.length;i+=2)list.push(args[i]);zsets.set(args[0],list);return 1;}
+  throw Error(command);
+ };
+ const rows=await ownedSubmissions(redis,{id:alice,email:'maker@example.com'},'secret');
+ assert.deepEqual(rows.map(row=>row.id).sort(),['guest-1','owned-1']);
+ assert.equal(store.get(makerLinkKey('guest-1')),alice);
+ assert.equal(store.has(makerLinkKey('owned-1')),false);
+ assert.equal(store.has(makerLinkKey('other-1')),false);
+ assert.equal(JSON.parse(store.get('digivated:submission:guest-1')).accountId,undefined);
+ store.set(makerLinkKey('guest-1'),bob);await ownedSubmissions(redis,{id:alice,email:'maker@example.com'},'secret');
+ assert.equal(store.get(makerLinkKey('guest-1')),bob,'an existing link is never overwritten');
+});
+
+test('Signed-in members post as their profile, starting from their sign-in name when they have none',async()=>{
+ const {accountIdentity,ensureIdentity}=await import('../server/discussions.mjs');
+ const store=new Map(),index=[];
+ const redis=async([command,...args])=>{
+  if(command==='GET')return store.get(args[0])??null;
+  if(command==='SET'){if(args.includes('NX')&&store.has(args[0]))return null;store.set(args[0],args[1]);return 'OK';}
+  if(command==='ZADD'){index.push(args[2]);return 1;}
+  throw Error(command);
+ };
+ store.set('digivated:creator:profile:'+alice,JSON.stringify({name:'Alice Maker',hasLogo:true}));
+ assert.deepEqual(await accountIdentity(redis,{id:alice,displayName:'Ignored Name'}),{name:'Alice Maker',avatar:`/api/creator-profile?logo=${alice}`,profileUrl:`/creator?id=${alice}`});
+ assert.equal(await accountIdentity(redis,{id:bob}),null,'no profile and no sign-in name still asks');
+ const auto=await accountIdentity(redis,{id:bob,displayName:'Bob Builder'});
+ assert.equal(auto.name,'Bob Builder');assert.equal(auto.profileUrl,`/creator?id=${bob}`);assert.ok(index.includes(bob));
+ assert.equal((await ensureIdentity(redis,{id:bob,displayName:'Other'},'Typed Name')).name,'Bob Builder');
+});

@@ -42,12 +42,25 @@ export async function memberIdentity(redis, accountId) {
 }
 
 // First post: members without a profile pick a display name, which becomes their public profile.
-export async function ensureIdentity(redis, account, displayName) {
+// Signed-in members always post as their Digivated profile. Accounts without one yet start from the
+// name on their sign-in (e.g. their Google name) instead of being asked to type a display name.
+export async function accountIdentity(redis, account) {
   const existing = await memberIdentity(redis, account.id);
+  if (existing || !account?.displayName) return existing;
+  const name = String(account.displayName).replace(/\s+/g, ' ').trim().slice(0, 40);
+  if (name.length < 2) return null;
+  await redis(['SET', profileKey(account.id), JSON.stringify({ name, bio: '', website: '', social: '', public: true, hasLogo: false, updatedAt: new Date().toISOString() }), 'NX']);
+  await redis(['ZADD', 'digivated:creator:public', Date.now(), account.id]).catch(() => null);
+  return memberIdentity(redis, account.id);
+}
+
+export async function ensureIdentity(redis, account, displayName) {
+  const existing = await accountIdentity(redis, account);
   if (existing) return existing;
   const name = typeof displayName === 'string' ? displayName.replace(/\s+/g, ' ').trim() : '';
   if (name.length < 2 || name.length > 40) throw new DiscussionError(409, 'Choose a display name (2–40 characters) to post.', { needsName: true });
   await redis(['SET', profileKey(account.id), JSON.stringify({ name, bio: '', website: '', social: '', public: true, hasLogo: false, updatedAt: new Date().toISOString() }), 'NX']);
+  await redis(['ZADD', 'digivated:creator:public', Date.now(), account.id]).catch(() => null);
   return await memberIdentity(redis, account.id) || { name, avatar: '', profileUrl: '' };
 }
 
@@ -243,7 +256,7 @@ export function makeDiscussionHandler(deps = {}) {
       if (!subject) return send(404, { error: 'This discussion is not available.' });
       if (req.method === 'GET') {
         const comments = await readComments(redis, subject, account?.id, type === 'project' && env.DIGIVATED_REPUTATION === '1');
-        const identity = account ? await memberIdentity(redis, account.id) : null;
+        const identity = account ? await accountIdentity(redis, account).catch(() => null) : null;
         return send(200, { comments, count: comments.length, viewer: account ? { signedIn: true, name: identity?.name || '', avatar: identity?.avatar || '', needsName: !identity } : { signedIn: false } });
       }
       if (!account) return send(401, { error: 'Sign in to join the discussion.' });

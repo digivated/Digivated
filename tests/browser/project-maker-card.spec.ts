@@ -61,4 +61,21 @@ test('projects without a public maker profile keep the plain byline', async ({ p
     { template: readFileSync('server/generated/project.html', 'utf8') });
   expect(html).not.toContain('data-launch-maker');
   expect(html).toContain('<p class="launch-byline">By Someone</p>');
+  expect(html).toContain('launch-maker--guest');
+  expect(html).toContain('Not on Digivated yet');
+});
+
+test('guest launches still show a tidy maker card with their own link at 390px', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const html = await renderLaunch({ id: 'g', path, name: 'What Did You Make?', creator: 'Bhaskar', category: 'Business & Operations', description: 'A project.', ctaUrl: 'https://example.com', ctaLabel: 'Visit project', socialUrl: 'https://x.com/bhaskar', date, gallery: [] },
+    { template: readFileSync('server/generated/project.html', 'utf8') });
+  await page.route('**/api/**', route => route.fulfill({ json: { ready: false, items: [], comments: [], next: null } }));
+  await page.route(base + path, route => route.fulfill({ contentType: 'text/html', body: html }));
+  await page.goto(base + path);
+  const card = page.locator('.launch-maker--guest');
+  await expect(card).toBeVisible();
+  await expect(card).toContainText('Bhaskar');
+  await expect(card.getByRole('link', { name: /Their profile/ })).toHaveAttribute('href', 'https://x.com/bhaskar');
+  if (process.env.SHOTS) await page.screenshot({ path: '/tmp/mk/guest-390.png' });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
