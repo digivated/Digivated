@@ -72,6 +72,10 @@ html#digivated-root[data-ascii] body .rl-empty{margin:0!important;padding:28px!i
  html#digivated-root[data-ascii] body .rl-grid{grid-template-columns:minmax(0,1fr)}
 }
 }
+/* Hold the tool list still until its first sort is done (see resource-links.js). The space is
+   kept, so nothing below moves, and a fallback shows it anyway if the script never runs. */
+html#digivated-root body [data-link-directory]:not([data-ready]) .rl-content .rl-grid{visibility:hidden;animation:rl-show 0s 1.6s forwards}
+@keyframes rl-show{to{visibility:visible}}
 /* Keep the vote feedback independent of the resource row. */
 html#digivated-root[data-ascii] body .rl-vote[aria-pressed=true] .rl-caret{animation:dg-vote-pop .38s cubic-bezier(.2,.8,.2,1)}
 @layer daylight {
