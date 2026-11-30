@@ -3,6 +3,7 @@ import { forumBySlug, forums, starterById, starters, THREAD_TITLE_MAX } from '..
 import { discussPath, launchFromToday, starterPath, storyFromToday } from '../lib/threads-ui.mjs';
 import { api, avatar, mountDiscussion, personName, session, signInPrompt, timeAgo } from './discussion.js';
 import { cardIconMarkup } from '../lib/card-icons.mjs';
+import { followButton } from './follow-controls.js';
 
 const page = document.querySelector('[data-threads-page]')?.dataset.threadsPage;
 const el = (tag, text, className) => { const node = document.createElement(tag); if (text != null) node.textContent = text; if (className) node.className = className; return node; };
@@ -314,6 +315,8 @@ async function threadPage() {
   line.append(avatar(thread.author, 32), personName(thread.author, 'span'));
   const time = el('time', timeAgo(thread.createdAt)); time.dateTime = thread.createdAt; time.title = new Date(thread.createdAt).toLocaleString();
   line.append(time);
+  const authorFollow = followButton(thread.author?.profileUrl, thread.author?.name, { size: 'lg' });
+  if (authorFollow) line.append(authorFollow);
   $('[data-thread-byline]').replaceWith(line);
   const body = $('[data-thread-body]');
   body.replaceChildren(...thread.body.split(/\n{2,}/).map(paragraph => el('p', paragraph)));
