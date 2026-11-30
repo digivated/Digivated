@@ -82,7 +82,7 @@ test('likes and bookmarks are private to the signed-in viewer and can be undone'
  assert.equal((await call('GET','/?action=posts&saved=1',null,'Bob')).posts.length,1);
  assert.equal((await call('POST','/?action=react',{id,kind:'save'},'Bob')).active,false);
  assert.equal((await call('GET','/?action=posts&saved=1',null,'Bob')).posts.length,0);
- values.set('digivated:creator:profile:'+alice,JSON.stringify({name:'Alice',public:false}));
+ values.set('digivated:creator:profile:'+alice,JSON.stringify({name:'',public:false}));
  assert.equal((await call('POST','/?action=react',{id,kind:'like'},'Bob')).status,404);
 });
 

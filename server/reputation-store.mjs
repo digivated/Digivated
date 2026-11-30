@@ -1,3 +1,4 @@
+import { isPublicProfile } from './profile-visibility.mjs';
 import { COMMUNITY_STATUSES, REPUTATION_ACHIEVEMENTS, REPUTATION_AWARDS, publicReputation } from '../src/lib/reputation.mjs';
 import { DAILY_POINT_CAP } from '../src/lib/feedback-score.mjs';
 
@@ -149,7 +150,7 @@ export async function contributorBoard(redis, period, now) {
   return rows.flatMap(([id, points], index) => {
     let profile;
     try { profile = JSON.parse(profiles[index]); } catch { return []; }
-    return profile?.public && typeof profile.name === 'string'
+    return isPublicProfile(profile)
       ? [{ name: profile.name.slice(0, 60), href: `/creator?id=${id}`, points: Number(points), ...reputation.get(id) }]
       : [];
   }).slice(0, 20);

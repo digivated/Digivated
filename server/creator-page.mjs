@@ -1,3 +1,4 @@
+import { isPublicProfile } from './profile-visibility.mjs';
 import { readFile } from 'node:fs/promises';
 import { redisClient } from './submissions.mjs';
 
@@ -54,7 +55,7 @@ export function makeCreatorPageHandler(deps = {}) {
           const raw = await redis(['GET', `digivated:creator:profile:${id}`]);
           record = typeof raw === 'string' ? JSON.parse(raw) : null;
         }
-        if (record?.public === true) { profile = { name:record.name, bio:record.bio };status = 200; }
+        if (isPublicProfile(record)) { profile = { name:record.name, bio:record.bio };status = 200; }
       } catch { status = 503;res.setHeader('Retry-After', '60'); }
     }
     res.statusCode = status;

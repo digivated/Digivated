@@ -1,3 +1,4 @@
+import {isPublicProfile} from './profile-visibility.mjs';
 import { readPublicReputations } from './reputation-store.mjs';
 import {redisClient} from './submissions.mjs';
 import {verifiedAccount} from './project-account.mjs';
@@ -56,7 +57,7 @@ if redis.call('EXISTS',KEYS[3])==1 then return 3 end
 redis.call('SET',KEYS[1],'1','EX',30);redis.call('SET',KEYS[3],'1','EX',86400);return 0`;
 const hasLink=text=>/(?:https?:\/\/|www\.|\b[a-z0-9-]+\.(?:com|org|net|io|ai|app|dev|co|xyz|gg|link|site|me|sh|ly|to)\b)/i.test(text);
 const FOLLOW=`if redis.call('EXISTS',KEYS[3])==0 then return -1 end
-local profile=cjson.decode(redis.call('GET',KEYS[3]));if profile.public~=true then return -1 end
+local profile=cjson.decode(redis.call('GET',KEYS[3]));if type(profile.name)~='string' or profile.name=='' then return -1 end
 if ARGV[1]=='follow' then redis.call('SADD',KEYS[1],ARGV[2]);redis.call('SADD',KEYS[2],ARGV[3]) else redis.call('SREM',KEYS[1],ARGV[2]);redis.call('SREM',KEYS[2],ARGV[3]) end
 return redis.call('SCARD',KEYS[1])`;
 export function makeCreatorProfileHandler(deps={}){
@@ -72,14 +73,14 @@ export function makeCreatorProfileHandler(deps={}){
     const id=url.searchParams.get('logo');if(!UUID.test(id))return send(404,{error:'Logo not found.'});
     const raw=await redis(['GET',key(id)]);if(!raw)return send(404,{error:'Logo not found.'});
     const profile=JSON.parse(raw);
-    if(!profile.public){const owner=req.headers.authorization?await(deps.verifyAccount||verifiedAccount)(req,env,deps.fetcher||fetch):null;if(owner?.id!==id)return send(404,{error:'Logo not found.'});}
+    if(!isPublicProfile(profile)){const owner=req.headers.authorization?await(deps.verifyAccount||verifiedAccount)(req,env,deps.fetcher||fetch):null;if(owner?.id!==id)return send(404,{error:'Logo not found.'});}
     const image=await redis(['GET',logoKey(id)]);if(!image)return send(404,{error:'Logo not found.'});
     return sendLogo(image);
    }
    if(req.method==='GET'&&url.searchParams.get('action')==='discover'){
     const ids=await redis(['ZREVRANGE',publicIndex,0,99]);
     const rows=ids.length?await redis(['MGET',...ids.map(key)]):[];
-    return send(200,{creators:rows.flatMap((raw,index)=>{try{const p=JSON.parse(raw);return p.public?[{id:ids[index],name:p.name,bio:p.bio,logoUrl:p.hasLogo?`/api/creator-profile?logo=${ids[index]}`:''}]:[];}catch{return[];}})});
+    return send(200,{creators:rows.flatMap((raw,index)=>{try{const p=JSON.parse(raw);return isPublicProfile(p)?[{id:ids[index],name:p.name,bio:p.bio,logoUrl:p.hasLogo?`/api/creator-profile?logo=${ids[index]}`:''}]:[];}catch{return[];}})});
    }
    if(req.method==='GET'&&url.searchParams.get('action')==='posts'){
     const parent=url.searchParams.get('parent'),author=url.searchParams.get('author'),single=url.searchParams.get('post'),saved=url.searchParams.get('saved')==='1',followingOnly=url.searchParams.get('following')==='1',offset=Number(url.searchParams.get('offset')||0);
@@ -115,7 +116,7 @@ export function makeCreatorProfileHandler(deps={}){
     const profiles=authorIds.length?await redis(['MGET',...authorIds.map(key)]):[];
     const people=new Map(authorIds.map((id,i)=>{try{return[id,JSON.parse(profiles[i])];}catch{return[id,null];}}));
     const viewerSaved=viewer?new Set(savedIds||await redis(['SMEMBERS',savedKey(viewer.id)])):new Set();
-    const publicPosts=posts.filter(post=>people.get(post.authorId)?.public);
+    const publicPosts=posts.filter(post=>isPublicProfile(people.get(post.authorId)));
     const enriched=await Promise.all(publicPosts.map(async post=>({id:post.id,body:post.body,media:post.media&&env.COMMUNITY_SUPABASE_URL?{type:post.media.type,url:mediaUrl(env,post.media.path)}:null,createdAt:post.createdAt,parentId:post.parentId||null,replies:post.replies||0,likes:Number(await redis(['SCARD',likeKey(post.id)]))||0,liked:viewer?Number(await redis(['SISMEMBER',likeKey(post.id),viewer.id]))===1:false,saved:viewerSaved.has(post.id),author:{id:post.authorId,name:people.get(post.authorId).name,logoUrl:people.get(post.authorId).hasLogo?`/api/creator-profile?logo=${post.authorId}`:''}})));
     return send(200,{posts:saved?enriched.sort((a,b)=>Date.parse(b.createdAt)-Date.parse(a.createdAt)):enriched,next:nextOffset});
    }
@@ -132,20 +133,20 @@ export function makeCreatorProfileHandler(deps={}){
     const id=String(url.searchParams.get('id')||''),type=url.searchParams.get('type');
     if(!UUID.test(id)||!['followers','following'].includes(type))return send(400,{error:'Choose a profile.'});
     const owner=await redis(['GET',key(id)]);let ownerProfile=null;try{ownerProfile=owner?JSON.parse(owner):null;}catch{}
-    if(!ownerProfile?.public)return send(404,{error:'Profile not found.'});
+    if(!isPublicProfile(ownerProfile))return send(404,{error:'Profile not found.'});
     const members=(await redis(['SMEMBERS',`digivated:creator:${type}:${id}`])||[]).filter(item=>UUID.test(item)).slice(0,200);
     const raws=members.length?await redis(['MGET',...members.map(key)]):[];
     const viewer=req.headers.authorization?await(deps.verifyAccount||verifiedAccount)(req,env,deps.fetcher||fetch).catch(()=>null):null;
     const mine=viewer?new Set(await redis(['SMEMBERS',`digivated:creator:following:${viewer.id}`])||[]):new Set();
     const roles=await readRoles(redis,members);
-    const people=members.flatMap((member,index)=>{try{const p=JSON.parse(raws[index]);return p?.public?[{id:member,name:String(p.name||'Member').slice(0,60),headline:String(p.headline||'').slice(0,80),logoUrl:p.hasLogo?`/api/creator-profile?logo=${member}`:'',role:roles.get(member)||'maker',following:mine.has(member),self:viewer?.id===member}]:[];}catch{return[];}})
+    const people=members.flatMap((member,index)=>{try{const p=JSON.parse(raws[index]);return isPublicProfile(p)?[{id:member,name:String(p.name||'Member').slice(0,60),headline:String(p.headline||'').slice(0,80),logoUrl:p.hasLogo?`/api/creator-profile?logo=${member}`:'',role:roles.get(member)||'maker',following:mine.has(member),self:viewer?.id===member}]:[];}catch{return[];}})
      .sort((a,b)=>a.name.localeCompare(b.name)).slice(0,100);
     return send(200,{people,total:members.length});
    }
    if(req.method==='GET'&&url.searchParams.get('id')){
     const id=url.searchParams.get('id');if(!UUID.test(id))return send(404,{error:'Profile not found.'});
     const raw=await redis(['GET',key(id)]);if(!raw)return send(404,{error:'Profile not found.'});
-    const profile=JSON.parse(raw);if(!profile.public)return send(404,{error:'Profile not found.'});
+    const profile=JSON.parse(raw);if(!isPublicProfile(profile))return send(404,{error:'Profile not found.'});
     const ids=await redis(['ZREVRANGE','digivated:public:submissions',0,499]);
     const records=ids.length?await redis(['MGET',...ids.map(item=>`digivated:submission:${item}`)]):[];
     const projects=records.filter(Boolean).flatMap(item=>{try{const record=JSON.parse(item);return record.accountId===id?[projectPublic(record)].filter(Boolean):[];}catch{return[];}}).slice(0,30);
@@ -176,16 +177,16 @@ export function makeCreatorProfileHandler(deps={}){
    }
    if(req.method==='GET'){
     const raw=await redis(['GET',key(account.id)]);
-    if(raw){try{const saved=JSON.parse(raw);if(saved.public)await redis(['ZADD',publicIndex,Date.parse(saved.updatedAt)||Date.now(),account.id]);}catch{}}
+    if(raw){try{const saved=JSON.parse(raw);if(isPublicProfile(saved))await redis(['ZADD',publicIndex,Date.parse(saved.updatedAt)||Date.now(),account.id]);}catch{}}
     const chosenRole=await redis(['GET',roleKey(account.id)]).catch(()=>null);
-    return send(200,{profile:raw?JSON.parse(raw):{name:'',bio:'',website:'',social:'',public:false},id:account.id,role:ROLES.includes(chosenRole)?chosenRole:null,followers:Number(await redis(['SCARD',`digivated:creator:followers:${account.id}`]))||0,following:Number(await redis(['SCARD',`digivated:creator:following:${account.id}`]))||0,followingIds:await redis(['SMEMBERS',`digivated:creator:following:${account.id}`])});
+    return send(200,{profile:raw?JSON.parse(raw):{name:'',bio:'',website:'',social:'',public:true},id:account.id,role:ROLES.includes(chosenRole)?chosenRole:null,followers:Number(await redis(['SCARD',`digivated:creator:followers:${account.id}`]))||0,following:Number(await redis(['SCARD',`digivated:creator:following:${account.id}`]))||0,followingIds:await redis(['SMEMBERS',`digivated:creator:following:${account.id}`])});
    }
    if(req.headers.origin!=='https://digivated.com'||req.headers['sec-fetch-site']==='cross-site'||!/^application\/json(?:;|$)/i.test(req.headers['content-type']||''))return send(403,{error:'Open your account on Digivated.'});
    const body=typeof req.body==='string'?JSON.parse(req.body):req.body;
    if(url.searchParams.get('action')==='media-ticket'){
     const type=String(body?.type||''),size=Number(body?.size),format=MEDIA_TYPES[type];
     if(!format||!Number.isInteger(size)||size<12||size>format.max)return send(400,{error:'Choose an image under 3 MB or an MP4/WebM video under 12 MB.'});
-    const profile=await redis(['GET',key(account.id)]);if(!profile||!JSON.parse(profile).public)return send(403,{error:'Make your creator profile public before uploading.'});
+    const profile=await redis(['GET',key(account.id)]);if(!isPublicProfile(profile&&JSON.parse(profile)))return send(403,{error:'Add a display name to your profile before uploading.'});
     if(!env.COMMUNITY_SUPABASE_URL||!env.COMMUNITY_SUPABASE_SECRET_KEY)return send(503,{error:'Media uploads are temporarily unavailable.'});
     const count=Number(await redis(['EVAL',"local n=redis.call('INCR',KEYS[1]);if n==1 then redis.call('EXPIRE',KEYS[1],3600) end;return n",1,`digivated:creator:uploads:${account.id}`]));
     if(count>12)return send(429,{error:'You reached the hourly upload limit.'});
@@ -199,7 +200,7 @@ export function makeCreatorProfileHandler(deps={}){
    if(url.searchParams.get('action')==='react'){
     const id=String(body?.id||''),kind=body?.kind;if(!UUID.test(id)||!['like','save'].includes(kind))return send(400,{error:'Choose a post and action.'});
     const raw=await redis(['GET',postKey(id)]),post=raw?JSON.parse(raw):null,profile=post?await redis(['GET',key(post.authorId)]):null;
-    if(!post||post.hidden||!profile||!JSON.parse(profile).public)return send(404,{error:'Post not found.'});
+    if(!post||post.hidden||!profile||!isPublicProfile(JSON.parse(profile)))return send(404,{error:'Post not found.'});
     const count=Number(await redis(['EVAL',REACT,2,postKey(id),kind==='like'?likeKey(id):savedKey(account.id),kind==='like'?account.id:id]));
     if(count<0)return send(404,{error:'Post not found.'});
     const active=Number(await redis(['SISMEMBER',kind==='like'?likeKey(id):savedKey(account.id),kind==='like'?account.id:id]))===1;
@@ -207,10 +208,10 @@ export function makeCreatorProfileHandler(deps={}){
    }
    if(url.searchParams.get('action')==='post'){
     const profileRaw=await redis(['GET',key(account.id)]),profile=profileRaw?JSON.parse(profileRaw):null;
-    if(!profile?.public)return send(403,{error:'Make your creator profile public before posting.'});
+    if(!isPublicProfile(profile))return send(403,{error:'Add a display name to your profile before posting.'});
     const content=String(body?.body||'').trim(),parentId=body?.parentId||null;
     if(content.length<2||content.length>280||/[\u0000-\u001f\u007f]/.test(content)||hasLink(content))return send(400,{error:'Write 2–280 characters without links. Share project links through your profile.'});
-    if(parentId){if(!UUID.test(parentId))return send(400,{error:'This conversation is unavailable.'});const parentRaw=await redis(['GET',postKey(parentId)]),parent=parentRaw?JSON.parse(parentRaw):null,parentProfile=parent?await redis(['GET',key(parent.authorId)]):null;if(!parent||parent.hidden||parent.parentId||!parentProfile||!JSON.parse(parentProfile).public)return send(400,{error:'This conversation is unavailable.'});}
+    if(parentId){if(!UUID.test(parentId))return send(400,{error:'This conversation is unavailable.'});const parentRaw=await redis(['GET',postKey(parentId)]),parent=parentRaw?JSON.parse(parentRaw):null,parentProfile=parent?await redis(['GET',key(parent.authorId)]):null;if(!parent||parent.hidden||parent.parentId||!parentProfile||!isPublicProfile(JSON.parse(parentProfile)))return send(400,{error:'This conversation is unavailable.'});}
     let media=null;
     if(body?.mediaPath){const path=String(body.mediaPath);if(!new RegExp(`^${account.id}/[a-f0-9-]{36}\\.(?:jpg|png|webp|mp4|webm)$`,'i').test(path))return send(400,{error:'Choose media from your own upload.'});const pending=await redis(['GET',`digivated:creator:pending-media:${path}`]);if(!pending)return send(400,{error:'This upload expired. Choose your file again.'});const expected=JSON.parse(pending),format=MEDIA_TYPES[expected.type];if(!format||!env.COMMUNITY_SUPABASE_URL||!env.COMMUNITY_SUPABASE_SECRET_KEY)return send(503,{error:'Media is unavailable.'});const client=deps.storageClient||createClient(env.COMMUNITY_SUPABASE_URL,env.COMMUNITY_SUPABASE_SECRET_KEY,{auth:{autoRefreshToken:false,persistSession:false,detectSessionInUrl:false}}),result=await client.storage.from('creator-media').info(path);if(result.error||!result.data||result.data.size>format.max||result.data.size<12||result.data.contentType!==expected.type)return send(400,{error:'Upload could not be verified. Choose the file again.'});media={path,type:expected.type};}
     const hash=createHash('sha256').update(content.toLowerCase()).digest('hex');
@@ -257,9 +258,9 @@ export function makeCreatorProfileHandler(deps={}){
    const extra=profileExtras(body);if(extra.error)return send(400,{error:extra.error});
    const previous=await redis(['GET',key(account.id)]);
    let before={};try{before=previous?JSON.parse(previous):{};}catch{}
-   const profile={name,bio,website:website?safeUrl(website):'',social:social?safeUrl(social):'',...extra.fields,public:body?.public===true,hasLogo:!!before.hasLogo,createdAt:before.createdAt||before.updatedAt||new Date().toISOString(),updatedAt:new Date().toISOString()};
+   const profile={name,bio,website:website?safeUrl(website):'',social:social?safeUrl(social):'',...extra.fields,public:true,hasLogo:!!before.hasLogo,createdAt:before.createdAt||before.updatedAt||new Date().toISOString(),updatedAt:new Date().toISOString()};
    await redis(['SET',key(account.id),JSON.stringify(profile)]);
-   await redis([profile.public?'ZADD':'ZREM',publicIndex,...(profile.public?[Date.now(),account.id]:[account.id])]);
+   await redis(['ZADD',publicIndex,Date.now(),account.id]);
    return send(200,{profile,id:account.id});
   }catch(error){return send(error?.status||503,{error:error?.status===400?error.message:'Profile could not be loaded or saved. Try again shortly.'});}
  };
