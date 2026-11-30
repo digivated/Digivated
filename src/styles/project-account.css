@@ -370,6 +370,29 @@ html body.platform.light-theme .creator-picks-heading{grid-column:1/-1;padding:1
   }
   #digivated-root body #main .fl-dash .fl-project-head h3 { margin: 0 0 2px !important; color: var(--dash-ink) !important; font-size: 17px !important; font-weight: 650 !important; letter-spacing: -.015em !important; }
   #digivated-root body #main .fl-dash .fl-project-meta { margin: 0 !important; color: var(--dash-muted) !important; font-size: 13px !important; }
+  /* Delete: a quiet X in the card corner that opens a type-the-name confirmation. */
+  #digivated-root body #main .fl-dash .fl-project { position: relative !important; }
+  #digivated-root body #main .fl-dash .fl-project-head { padding-right: 36px !important; }
+  #digivated-root body #main .fl-dash .fl-project-delete {
+    position: absolute !important; top: 12px !important; right: 12px !important; display: grid !important; place-items: center !important;
+    width: 30px !important; height: 30px !important; min-height: 0 !important; padding: 0 !important; margin: 0 !important;
+    border: 1px solid transparent !important; border-radius: 8px !important; background: transparent !important; color: #a1a1aa !important;
+    cursor: pointer; transition: background-color .15s, color .15s, border-color .15s !important;
+  }
+  #digivated-root body #main .fl-dash .fl-project-delete[hidden] { display: none !important; }
+  #digivated-root body #main .fl-dash .fl-project-delete:hover { background: #fdf0ef !important; border-color: #f4cfcb !important; color: #b3261e !important; }
+  #digivated-root body #main .fl-dash .fl-project-delete:focus-visible { outline: 2px solid #141414 !important; outline-offset: 2px !important; }
+  #digivated-root body #main .fl-dash .fl-delete-confirm { display: grid !important; gap: 10px !important; margin: 0 !important; padding: 16px !important; border: 1px solid #f4cfcb !important; border-radius: 12px !important; background: #fffafa !important; }
+  #digivated-root body #main .fl-dash .fl-delete-confirm strong { color: #0b0b0c !important; font-size: 15px !important; font-weight: 650 !important; }
+  #digivated-root body #main .fl-dash .fl-delete-confirm p { margin: 0 !important; color: #52525b !important; font-size: 13.5px !important; line-height: 1.5 !important; }
+  #digivated-root body #main .fl-dash .fl-delete-confirm label { color: #3f3f46 !important; font-size: 13px !important; }
+  #digivated-root body #main .fl-dash .fl-delete-confirm input { width: 100% !important; min-height: 40px !important; padding: 0 12px !important; border: 1px solid var(--dash-line, #e6e6eb) !important; border-radius: 9px !important; background: #fff !important; color: #0b0b0c !important; font-size: 16px !important; }
+  #digivated-root body #main .fl-dash .fl-delete-confirm .fl-status:empty { display: none !important; }
+  #digivated-root body #main .fl-dash .fl-delete-confirm .fl-status[data-tone="error"] { color: #b3261e !important; }
+  #digivated-root body #main .fl-dash .fl-delete-buttons { display: flex !important; flex-wrap: wrap !important; justify-content: flex-end !important; gap: 8px !important; }
+  #digivated-root body #main .fl-dash .fl-delete-buttons .button { min-height: 38px !important; padding: 0 14px !important; border-radius: 9px !important; font-size: 13.5px !important; font-weight: 600 !important; }
+  #digivated-root body #main .fl-dash .fl-delete-buttons .fl-delete-go { border: 0 !important; background: #b3261e !important; color: #fff !important; }
+  #digivated-root body #main .fl-dash .fl-delete-buttons .fl-delete-go:disabled { background: #e4b4b0 !important; cursor: not-allowed; }
   #digivated-root body #main .fl-dash .fl-project-meta a { color: #3a3a40 !important; text-decoration: underline; text-underline-offset: 2px; text-decoration-color: #c9c9cf; }
 
   /* Status pill with a tone dot */

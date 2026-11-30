@@ -186,7 +186,10 @@ if(state){
    const titleWrap=document.createElement('div');titleWrap.append(title,meta);
    const avatar=document.createElement('span');avatar.className='fl-project-avatar';avatar.setAttribute('aria-hidden','true');avatar.textContent=(String(item.name||'?').trim()[0]||'?').toUpperCase();
    const ident=document.createElement('div');ident.className='fl-project-ident';ident.append(avatar,titleWrap);
-   head.append(ident,pill);card.append(head,trackerElement(stage));
+   const remove=document.createElement('button');remove.type='button';remove.className='fl-project-delete';remove.setAttribute('aria-label',`Delete ${item.name}`);remove.title='Delete project';
+   remove.innerHTML='<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+   remove.onclick=()=>openDeleteConfirm(item,card,remove);
+   head.append(ident,pill);card.append(remove,head,trackerElement(stage));
    const message=nextStepCopy(stage,item);
    if(stage.key==='badge')card.append(badgeSteps(item,{onVerify:verifyBadge}));
    else if(message){const next=document.createElement('p');next.className='fl-next-copy'+(stage.key==='scheduled'?' account-launch':'');next.textContent=message;card.append(next);}
@@ -206,6 +209,44 @@ if(state){
     card.append(feedback);
    }
    return card;
+  }
+  // Delete a project in two steps: the X opens this panel, then the maker types the
+  // project's name and presses Delete. Nothing happens on the first click.
+  function openDeleteConfirm(item,card,opener){
+   if(card.querySelector('.fl-delete-confirm'))return card.querySelector('.fl-delete-confirm input').focus();
+   const panel=document.createElement('form');panel.className='fl-delete-confirm';panel.noValidate=true;
+   const heading=document.createElement('strong');heading.textContent=`Delete “${item.name}”?`;
+   const copy=document.createElement('p');copy.textContent=['approved','featured'].includes(item.status)?'Its page comes off Digivated and it leaves Your projects. This can’t be undone from here.':'It leaves the launch queue and Your projects. This can’t be undone from here.';
+   const inputId='delete-confirm-'+item.id;
+   const label=document.createElement('label');label.htmlFor=inputId;label.append('Type ',Object.assign(document.createElement('b'),{textContent:item.name}),' to confirm');
+   const input=Object.assign(document.createElement('input'),{id:inputId,type:'text',autocomplete:'off',spellcheck:false});input.setAttribute('autocapitalize','off');
+   const status=document.createElement('p');status.className='fl-status';status.setAttribute('role','status');
+   const confirm=Object.assign(document.createElement('button'),{type:'submit',className:'button fl-delete-go',textContent:'Delete project',disabled:true});
+   const cancel=Object.assign(document.createElement('button'),{type:'button',className:'button',textContent:'Cancel'});
+   const buttons=document.createElement('div');buttons.className='fl-delete-buttons';buttons.append(cancel,confirm);
+   const normalize=value=>String(value||'').replace(/\s+/g,' ').trim().toLowerCase();
+   input.oninput=()=>{confirm.disabled=normalize(input.value)!==normalize(item.name);};
+   const close=()=>{panel.remove();opener.hidden=false;opener.focus();};
+   cancel.onclick=close;
+   panel.onkeydown=event=>{if(event.key==='Escape'){event.preventDefault();close();}};
+   panel.onsubmit=async event=>{
+    event.preventDefault();
+    if(confirm.disabled)return;
+    confirm.disabled=cancel.disabled=input.disabled=true;status.dataset.tone='';status.textContent='Deleting…';
+    try{
+     const {data:{session:current}}=await client.auth.getSession();if(!current)throw Error('Your session expired. Sign in again to delete this project.');
+     const response=await fetch('/api/project-account?action=delete-project',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${current.access_token}`},body:JSON.stringify({id:item.id,confirm:input.value}),cache:'no-store',signal:AbortSignal.timeout(20000)});
+     const result=await response.json().catch(()=>({}));
+     if(!response.ok||!result.deleted)throw Error(result.error||'This project could not be deleted. Please try again.');
+     const done=document.createElement('p');done.className='fl-status';done.dataset.tone='ok';done.setAttribute('role','status');done.tabIndex=-1;done.textContent=`Deleted “${item.name}”.`;
+     card.replaceWith(done);projects.delete(item.id);statsCache.delete(item.id);updateOverview();done.focus();
+     if(!projects.size)setTimeout(()=>{if(!projects.size)renderSubmissions([]);},2500);
+     void loadPlan();
+     document.dispatchEvent(new CustomEvent('digivated:notifications-updated'));
+    }catch(error){status.dataset.tone='error';status.textContent=humanError(error)||'This project could not be deleted. Please try again.';cancel.disabled=input.disabled=false;input.oninput();}
+   };
+   panel.append(heading,copy,label,input,buttons,status);
+   opener.hidden=true;card.querySelector('.fl-project-head').after(panel);input.focus();
   }
   async function verifyBadge(item,message){
    const {data:{session:current}}=await client.auth.getSession();if(!current)throw Error('Your session expired. Sign in again to verify your badge.');

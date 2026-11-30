@@ -86,6 +86,29 @@ export async function verifiedAccount(req, env, fetcher = fetch) {
   return {id:user.id,email:user.email.trim().toLowerCase(),...(providerName.length>=2&&!providerName.includes('@')?{displayName:providerName}:{}),...(mailboxVerified?{}:{mailboxVerified:false})};
 }
 
+const confirmName = value => String(value ?? '').replace(/\s+/g, ' ').trim().toLowerCase();
+
+// Owner deletion takes the project off the site (public copy, public index and free-launch
+// queue) and out of the owner's account list. The record itself is kept as archived with
+// ownerDeletedAt, so it frees a plan slot, admins can still see it, and nothing is lost by
+// mistake. The revision check makes it safe against a concurrent edit or badge check.
+export const DELETE_OWNED_PROJECT = `
+local raw=redis.call('GET',KEYS[1]); if not raw then redis.call('ZREM',KEYS[5],ARGV[3]); return 0 end
+if (cjson.decode(raw).revision or 0)~=tonumber(ARGV[1]) then return -1 end
+redis.call('SET',KEYS[1],ARGV[2])
+redis.call('DEL',KEYS[2]); redis.call('ZREM',KEYS[3],ARGV[3]); redis.call('ZREM',KEYS[4],ARGV[3]); redis.call('ZREM',KEYS[5],ARGV[3])
+return 1`;
+
+export async function deleteOwnedProject(redis, account, row, secret) {
+  const revision = Number.isInteger(row.revision) ? row.revision : 0;
+  const now = new Date().toISOString();
+  // Built here, not in Lua, so the record's JSON shape is kept exactly.
+  const record = { ...row, status: 'archived', pagePublished: false, revision: revision + 1, reviewedAt: now, ownerDeletedAt: now };
+  return Number(await redis(['EVAL', DELETE_OWNED_PROJECT, 5,
+    `digivated:submission:${row.id}`, `digivated:public:submission:${row.id}`, 'digivated:public:submissions', 'digivated:launch:free', accountIndex(account.email, secret),
+    revision, JSON.stringify(record), row.id]));
+}
+
 export function makeProjectAccountHandler(deps={}) {
   return async (req,res) => {
     res.setHeader('Content-Type','application/json; charset=utf-8');
@@ -133,6 +156,25 @@ export function makeProjectAccountHandler(deps={}) {
         } catch(error) {
           return send(503,{error:error?.message?.startsWith('One of your launches')||error?.message?.startsWith('Your account could not')?error.message:'Your account could not be deleted. Please try again.'});
         }
+      }
+      if(req.method==='POST'&&url.searchParams.get('action')==='delete-project'){
+        // Owner removes one project: same-site only, a verified session, and the project's name typed to confirm.
+        if(!cfg||!env.SUBMISSIONS_REDIS_REST_TOKEN)return send(503,{error:'Deleting projects is temporarily unavailable. Please try again later.'});
+        if(req.headers.origin!=='https://digivated.com'||req.headers['sec-fetch-site']==='cross-site'||!/^application\/json(?:;|$)/i.test(req.headers['content-type']||''))return send(403,{error:'Open Your projects on Digivated to delete a project.'});
+        let body;
+        try { body=typeof req.body==='string'?JSON.parse(req.body):req.body; }
+        catch { return send(400,{error:'Invalid request.'}); }
+        const id=typeof body?.id==='string'?body.id:'';
+        if(!/^[a-z0-9_-]{1,100}$/i.test(id))return send(400,{error:'Choose a project to delete.'});
+        const account=await (deps.verifyAccount||verifiedAccount)(req,env,deps.fetcher||fetch);
+        if(!account)return send(401,{error:'Sign in again, then delete your project.'});
+        const redis=deps.redis||redisClient(env);
+        const row=(await ownedSubmissions(redis,account,env.SUBMISSIONS_REDIS_REST_TOKEN)).find(item=>item.id===id);
+        if(!row)return send(404,{error:'That project is not in your account.'});
+        if(confirmName(body.confirm)!==confirmName(row.name))return send(400,{error:'Type the project name exactly to confirm.'});
+        const result=await deleteOwnedProject(redis,account,row,env.SUBMISSIONS_REDIS_REST_TOKEN);
+        if(result===-1)return send(409,{error:'This project changed while deleting. Reload the page and try again.'});
+        return send(200,{deleted:true,id});
       }
       if(req.method!=='GET'){res.setHeader('Allow','GET, POST');return send(405,{error:'Method not allowed.'});}
       if(url.searchParams.get('action')==='config')return send(200,{ready:!!cfg,...(cfg?{url:cfg.url,key:cfg.key,...(env.COMMUNITY_GOOGLE_ENABLED==='true'?{google:true}:{})}:{})});
