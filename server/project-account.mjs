@@ -38,13 +38,21 @@ export async function ownedSubmissions(redis, account, secret) {
   if (account.mailboxVerified !== false) await indexLegacySubmissions(redis, account, key);
   const ids = await redis(['ZREVRANGE', key, 0, 99]);
   const rows = ids.length ? await redis(['MGET', ...ids.map(id => `digivated:submission:${id}`)]) : [];
-  return rows.flatMap(raw => {
+  const owned = rows.flatMap(raw => {
     let row;
     try { row = JSON.parse(raw); } catch { return []; }
     if (row?.email?.trim().toLowerCase() !== account.email) return [];
     return row.accountId === account.id || (account.mailboxVerified !== false && !row.accountId) ? [row] : [];
   });
+  // Guest launches from this verified mailbox show this account as their maker (profile card and Follow).
+  // This only records who made it; it never sets accountId or changes who can edit the launch.
+  if (account.mailboxVerified !== false && UUID.test(account.id || '')) {
+    await Promise.all(owned.filter(row => !row.accountId && row.id).map(row =>
+      redis(['SET', makerLinkKey(row.id), account.id, 'NX']).catch(() => null)));
+  }
+  return owned;
 }
+export const makerLinkKey = id => `digivated:submission:maker:${id}`;
 
 export async function verifiedAccount(req, env, fetcher = fetch) {
   const cfg = memberConfig(env);
@@ -65,7 +73,11 @@ export async function verifiedAccount(req, env, fetcher = fetch) {
   const googleVerified=claims.amr.some(entry=>entry?.method==='oauth')&&Array.isArray(user.identities)&&user.identities.some(identity=>identity?.provider==='google'&&identity?.identity_data?.email_verified===true&&String(identity.identity_data.email||'').toLowerCase()===user.email.toLowerCase());
   if(claims.amr.every(entry=>entry?.method==='oauth')&&!googleVerified)return null;
   const mailboxVerified=googleVerified||claims.amr.some(entry=>['magiclink','otp'].includes(entry?.method));
-  return {id:user.id,email:user.email.trim().toLowerCase(),...(mailboxVerified?{}:{mailboxVerified:false})};
+  // The name the person gave their sign-in provider (Google shows it on every account), used as a
+  // starting display name. Never derived from the email address, which stays private.
+  const metadata=user.user_metadata&&typeof user.user_metadata==='object'?user.user_metadata:{};
+  const providerName=String(metadata.full_name||metadata.name||'').replace(/[\u0000-\u001f\u007f]/g,'').replace(/\s+/g,' ').trim().slice(0,40);
+  return {id:user.id,email:user.email.trim().toLowerCase(),...(providerName.length>=2&&!providerName.includes('@')?{displayName:providerName}:{}),...(mailboxVerified?{}:{mailboxVerified:false})};
 }
 
 export function makeProjectAccountHandler(deps={}) {

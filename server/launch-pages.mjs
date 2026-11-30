@@ -78,6 +78,19 @@ export async function renderLaunch(item, { draft = false, origin = 'https://digi
     <p role="status" data-share-status></p>
   </div>`;
   const maker = !draft && item.maker && /^[0-9a-f-]{36}$/i.test(item.maker.id) ? item.maker : null;
+  const socialHref = (() => { try { const u = new URL(item.socialUrl || ''); return ['https:', 'http:'].includes(u.protocol) ? u : null; } catch { return null; } })();
+  const guestMaker = !draft && !maker && String(item.creator || '').trim() ? String(item.creator).trim().slice(0, 60) : '';
+  const guestCard = guestMaker ? `<div class="launch-maker launch-maker--guest">
+        <div class="launch-maker-profile">
+          <span class="launch-maker-avatar" aria-hidden="true"><span>${e(guestMaker.slice(0, 1).toUpperCase())}</span></span>
+          <span class="launch-maker-copy">
+            <span class="launch-maker-kicker">Made by</span>
+            <span class="launch-maker-name"><strong>${e(guestMaker)}</strong></span>
+            <span class="launch-maker-meta">${socialHref ? e(socialHref.hostname.replace(/^www\./, '')) : 'Not on Digivated yet'}</span>
+          </span>
+        </div>
+        ${socialHref ? `<div class="launch-maker-actions"><a class="launch-maker-view" href="${e(socialHref.href)}" target="_blank" rel="noopener noreferrer">Their profile ${cardIconMarkup('external')}</a></div>` : ''}
+      </div>` : '';
   const makerCard = maker ? `<div class="launch-maker" data-launch-maker="${e(maker.id)}">
         <a class="launch-maker-profile" href="/creator?id=${e(maker.id)}">
           <span class="launch-maker-avatar" aria-hidden="true"><span>${e(maker.name.slice(0, 1).toUpperCase())}</span>${maker.hasLogo ? `<img src="/api/creator-profile?logo=${e(maker.id)}" alt="" width="48" height="48" loading="lazy" decoding="async">` : ''}</span>
@@ -88,7 +101,7 @@ export async function renderLaunch(item, { draft = false, origin = 'https://digi
           </span>
         </a>
         <div class="launch-maker-actions" data-maker-actions><a class="launch-maker-view" href="/creator?id=${e(maker.id)}">Profile</a></div>
-      </div>` : '';
+      </div>` : guestCard;
   const gallery = screenshots.length ? `<section id="gallery" class="launch-panel launch-media" aria-labelledby="launch-gallery-title">
     <h2 id="launch-gallery-title">Gallery</h2>
     ${screenshots.map(({ image, alt }) => `<figure class="launch-shot"><img src="${e(image)}" alt="${e(alt)}" width="1200" height="750" decoding="async" loading="lazy"><figcaption>${e(alt)}</figcaption></figure>`).join('')}
@@ -206,7 +219,8 @@ export function makeLaunchHandler(deps = {}) {
       const origin=env.VERCEL_ENV==='preview' && env.VERCEL_URL?`https://${env.VERCEL_URL}`:'https://digivated.com';
       // The maker's public Digivated profile, when they have one, powers the maker card and Follow button.
       let maker=null;
-      const makerId=String(record?.accountId||'');
+      let makerId=String(record?.accountId||'');
+      if(!makerId&&record?.id){try{makerId=String(await redis(['GET',`digivated:submission:maker:${record.id}`])||'');}catch{}}
       if(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(makerId)){
         try{const profile=JSON.parse(await redis(['GET',`digivated:creator:profile:${makerId}`])||'null');
           if(isPublicProfile(profile))maker={id:makerId,name:String(profile.name).slice(0,60),headline:String(profile.headline||'').slice(0,80),hasLogo:!!profile.hasLogo};}catch{}
