@@ -2,6 +2,7 @@
 // delete your own. Used on project pages and forum threads.
 import { COMMENT_MAX } from '../data/forums.mjs';
 import { cardIconMarkup } from '../lib/card-icons.mjs';
+import { followButton } from './follow-controls.js';
 import '../styles/discussion.css';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -158,6 +159,8 @@ export function mountDiscussion(root, { type = 'project', id, onCount, helpful }
     const body = el('div', null, 'dg-d-body');
     const meta = el('p', null, 'dg-d-meta');
     meta.append(personName(c.author));
+    const follow = followButton(c.author?.profileUrl, c.author?.name);
+    if (follow) meta.append(follow);
     if (c.author?.reputation) {
       const { emblem, status, label } = c.author.reputation;
       const recognition = el('span', `${emblem} ${status}`, 'dg-reputation');

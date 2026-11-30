@@ -65,3 +65,13 @@ test('Connections list public followers with roles and the viewer follow state',
  assert.deepEqual(list.people.map(p=>[p.name,p.role,p.following,p.self]),[['Bob','maker',false,true],['Carol','browser',true,false]]);
  assert.equal((await call('GET','/?action=connections&id='+hidden+'&type=followers')).status,404);
 });
+
+test('Follow status tells a signed-in viewer which of these authors they follow',async()=>{
+ const {call,members}=fixture();
+ const carol='123e4567-e89b-42d3-a456-426614174002';
+ members.set('digivated:creator:following:'+alice,new Set([bob]));
+ assert.equal((await call('GET','/?action=follow-status&ids='+bob)).status,401);
+ const result=await call('GET',`/?action=follow-status&ids=${bob},${carol},not-an-id,${bob}`,null,'Alice');
+ assert.equal(result.status,200);assert.deepEqual(result.following,[bob]);
+ assert.deepEqual((await call('GET','/?action=follow-status',null,'Alice')).following,[]);
+});

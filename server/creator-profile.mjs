@@ -119,6 +119,14 @@ export function makeCreatorProfileHandler(deps={}){
     const enriched=await Promise.all(publicPosts.map(async post=>({id:post.id,body:post.body,media:post.media&&env.COMMUNITY_SUPABASE_URL?{type:post.media.type,url:mediaUrl(env,post.media.path)}:null,createdAt:post.createdAt,parentId:post.parentId||null,replies:post.replies||0,likes:Number(await redis(['SCARD',likeKey(post.id)]))||0,liked:viewer?Number(await redis(['SISMEMBER',likeKey(post.id),viewer.id]))===1:false,saved:viewerSaved.has(post.id),author:{id:post.authorId,name:people.get(post.authorId).name,logoUrl:people.get(post.authorId).hasLogo?`/api/creator-profile?logo=${post.authorId}`:''}})));
     return send(200,{posts:saved?enriched.sort((a,b)=>Date.parse(b.createdAt)-Date.parse(a.createdAt)):enriched,next:nextOffset});
    }
+   // Which of these authors does the signed-in viewer follow? Lets comments and thread pages show the right button.
+   if(req.method==='GET'&&url.searchParams.get('action')==='follow-status'){
+    const viewer=req.headers.authorization?await(deps.verifyAccount||verifiedAccount)(req,env,deps.fetcher||fetch).catch(()=>null):null;
+    if(!viewer)return send(401,{error:'Sign in to see who you follow.'});
+    const ids=[...new Set(String(url.searchParams.get('ids')||'').split(',').filter(item=>UUID.test(item)))].slice(0,60);
+    const mine=new Set(await redis(['SMEMBERS',`digivated:creator:following:${viewer.id}`])||[]);
+    return send(200,{following:ids.filter(item=>mine.has(item))});
+   }
    // Followers / following lists for a public profile, with the viewer's follow state for each person.
    if(req.method==='GET'&&url.searchParams.get('action')==='connections'){
     const id=String(url.searchParams.get('id')||''),type=url.searchParams.get('type');
