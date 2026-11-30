@@ -3,7 +3,7 @@ for(const width of [390,1440])test(`Public site remains usable with Community pa
  await page.setViewportSize({width,height:900});const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));
  // API fixtures keep this check isolated from member and production data.
  await page.route('**/api/**',r=>r.fulfill({json:{items:[],next:null,count:0}}));
- for(const path of ['/','/tools','/discover','/products','/new-launch','/about','/saved']){
+ for(const path of ['/','/tools','/discover','/products','/launch','/about','/saved']){
   await page.goto('http://127.0.0.1:4321'+path);
   await expect(page.locator('main')).toBeVisible();
   await expect(page.locator('a[href="/community"]')).toHaveCount(0);
@@ -65,7 +65,7 @@ test('Share a Product offers all activity alerts and submits the exact checkbox 
  await page.route('**/api/submissions**', route => route.fulfill({json:route.request().method()==='POST'
   ? {ok:true,id:'test-project',activityNotifications:false}
   : {instant:null}}));
- await page.goto('http://127.0.0.1:4321/new-launch');
+ await page.goto('http://127.0.0.1:4321/launch');
  await page.getByRole('button', { name: 'Enter details manually' }).click();
  const checkbox=page.getByRole('checkbox',{name:/Turn on all activity notifications/});
  await expect(checkbox).toBeVisible();
@@ -109,7 +109,7 @@ for (const width of [390, 1440]) test(`free launch can verify the badge and subm
   submitted = body;
   return route.fulfill({ status: 201, json: { ok: true, id: reservedId, status: 'pending', launch: { kind: 'free', scheduledAt: '2026-11-30T14:00:00.000Z', badgeVerifiedAt: '2026-11-19T00:00:00.000Z' } } });
  });
- await page.goto('http://127.0.0.1:4321/new-launch');
+ await page.goto('http://127.0.0.1:4321/launch');
  await page.getByRole('button', { name: 'Enter details manually' }).click();
  await expect(page.locator('[data-tier=founding-feature] .dg-tier-head b')).toHaveText('$5');
  await expect(page.locator('#badge-first')).toBeVisible();
@@ -204,7 +204,7 @@ test('signed-in overview keeps launch details and profile within reach', async (
  await page.getByRole('tab', { name: 'Settings' }).click();
  await expect(page.getByRole('link', { name: 'Manage notifications' })).toHaveAttribute('href', '/notifications#notification-preferences');
  await page.locator('#account-submit-cta').click();
- await expect(page).toHaveURL(/\/new-launch$/);
+ await expect(page).toHaveURL(/\/launch$/);
  await expect(page.getByRole('textbox', { name: 'Project URL' })).toBeVisible();
  const makerNavigation = page.getByRole('navigation', { name: 'Maker workspace' });
  await expect(makerNavigation.getByRole('link', {name:'New launch'})).toHaveAttribute('aria-current', 'page');

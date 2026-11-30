@@ -80,7 +80,7 @@ test('homepage stats fit at narrow sizes and between the desktop sidebars', asyn
 
 for(const width of [320,375])test(`primary mobile routes never force sideways scrolling at ${width}px`,async({page})=>{
  await page.setViewportSize({width,height:812});
- for(const path of ['/','/discover','/news','/tools','/membership','/dashboard','/login','/new-launch']){
+ for(const path of ['/','/discover','/news','/tools','/membership','/dashboard','/login','/launch']){
   await page.goto(base+path);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),path).toBe(true);
  }

@@ -11,11 +11,11 @@ const SITEMAP_LIMIT = 50000;
 
 // Public HTML that is not a private account, an auth form, or a redirected alias.
 export const staticPublicPages = [
-  '/', '/categories', '/discover', '/projects', '/news', '/tools', '/feedback-points', '/resources/guides',
-  '/threads', '/invstr', '/shop', '/new-launch', '/badges', '/about', '/privacy', '/terms',
+  '/', '/categories', '/discover', '/projects', '/news', '/tools', '/points', '/resources/guides',
+  '/threads', '/invstr', '/pricing', '/launch', '/badges', '/about', '/privacy', '/terms',
 ];
 
-const blockedPath = /^\/(?:admin|api|rankings|community|carousels|video-player|launch-template)(?:\/|$)|^\/(?:connect-x\.html|research\.html|dashboard|account|login|inbox|notifications|saved|email-preferences)(?:\/|$)/;
+const blockedPath = /^\/(?:admin|api|rankings|community|carousels|video-player|launch-template)(?:\/|$)|^\/(?:connect-x\.html|research\.html|dashboard|account|login|inbox|notifications|saved|emails|email-preferences)(?:\/|$)/;
 
 const projectPath = /^\/projects\/(?:listing\/)?[a-z0-9][a-z0-9-]{0,149}$/;
 const resourceSlug = /^[a-z0-9][a-z0-9-]{0,99}$/;

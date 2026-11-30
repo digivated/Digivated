@@ -33,7 +33,7 @@ test('reduced motion keeps the glass surfaces and readable controls',async({page
  await page.emulateMedia({reducedMotion:'reduce'});await page.setViewportSize({width:390,height:844});await page.goto(base+'/');
  const launch = page.locator('.dg-home-hero').getByRole('link', { name: 'New Launch', exact: true });
  await expect(launch).toBeVisible();
- await expect(launch).toHaveAttribute('href', '/new-launch');
+ await expect(launch).toHaveAttribute('href', '/launch');
  await expect(launch).toHaveCSS('transition-duration', '0s');
  await page.locator('.site-menu-trigger').click();
  await expect(page.locator('#explore-navigation')).toBeVisible();

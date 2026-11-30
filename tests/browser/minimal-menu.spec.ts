@@ -64,7 +64,7 @@ test('the menu opens without JavaScript', async ({ browser }) => {
     await page.locator('.site-menu-trigger').click();
     const menu = page.locator('#explore-navigation');
     await expect(menu.getByRole('link', { name: 'Categories', exact: true })).toHaveAttribute('href', '/categories');
-    await expect(menu.getByRole('link', { name: 'Pricing', exact: true })).toHaveAttribute('href', '/shop');
+    await expect(menu.getByRole('link', { name: 'Pricing', exact: true })).toHaveAttribute('href', '/pricing');
   } finally {
     await context.close();
   }
@@ -91,7 +91,7 @@ test('the phone menu stays inside a short viewport', async ({ page }) => {
   const bounds = (await menu.boundingBox())!;
   expect(bounds.y + bounds.height).toBeLessThanOrEqual(360);
   await menu.getByRole('link', { name: 'New Launch', exact: true }).click();
-  await expect(page).toHaveURL(/\/new-launch$/);
+  await expect(page).toHaveURL(/\/launch$/);
 });
 
 

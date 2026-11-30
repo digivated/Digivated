@@ -240,7 +240,7 @@ test('workspace navigation and homepage search work on desktop and mobile', asyn
   const activeLaunches = rail.getByRole('link', { name: 'Home', exact: true });
   await expect(activeLaunches).toHaveAttribute('aria-current', 'page');
   await expect(activeLaunches).toHaveCSS('background-color', 'rgb(255, 255, 255)'); // white pill on the gray sidebar
-  await expect(rail.getByRole('link', { name: 'New Launch' })).toHaveAttribute('href', '/new-launch');
+  await expect(rail.getByRole('link', { name: 'New Launch' })).toHaveAttribute('href', '/launch');
   await expect(rail).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)'); // the sidebar sits on the gray canvas
   await expect(rail).toHaveCSS('background-image', 'none');
   const workspace = rail.getByRole('navigation', { name: 'Workspace navigation' });
@@ -355,13 +355,13 @@ test('the desktop menu keeps New Launch reachable in a short viewport', async ({
   await page.goto(base + '/badges');
   const rail = page.getByRole('complementary', { name: 'Digivated sidebar' });
   const nav = rail.getByRole('navigation', { name: 'Workspace navigation' });
-  await expect(nav.getByRole('link', { name: 'Pricing', exact:true })).toHaveAttribute('href', '/shop');
+  await expect(nav.getByRole('link', { name: 'Pricing', exact:true })).toHaveAttribute('href', '/pricing');
   const action = rail.getByRole('link', { name: 'New Launch' });
   await action.scrollIntoViewIfNeeded();
   await expect(action).toBeInViewport();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(1120);
   await action.click();
-  await expect(page).toHaveURL(base + '/new-launch');
+  await expect(page).toHaveURL(base + '/launch');
 });
 
 
@@ -545,5 +545,5 @@ test('Top displays feedback boosts separately from actual upvotes', async ({ pag
   const rows = page.locator('[data-dir-list] [data-project]');
   await expect(rows.first()).toHaveAttribute('data-project-id', 'feedback-boosted');
   await expect(rows.first().getByRole('button', { name: /10 upvotes/ })).toHaveCount(1);
-  await expect(rows.first().getByRole('link', { name: /\+2 to directory rank/ })).toHaveAttribute('href', '/feedback-points');
+  await expect(rows.first().getByRole('link', { name: /\+2 to directory rank/ })).toHaveAttribute('href', '/points');
 });

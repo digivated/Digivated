@@ -13,7 +13,7 @@ const sections = [
   ['reputation-achievements', 'Achievements', 3], ['reputation-activity', 'Activity', 4],
 ];
 ---
-<Platform title={reputation ? "Digivated Reputation" : "Feedback Points"} description="Help builders improve by giving useful feedback on Digivated.">
+<Platform title="Feedback Points" description="Give makers useful feedback, earn Feedback Points, and give your own product a boost in the Digivated directory.">
   <article class="points-page" data-feedback-points data-reputation={reputation ? "enabled" : undefined}>
     {reputation ? <>
       <header class="reputation-hero">
@@ -22,7 +22,7 @@ const sections = [
           <p>Try a project and share what worked or what could be better. Useful feedback earns points and builds your community status.</p>
           <div class="points-actions">
             <a class="button primary" href="/discover?sort=needs">Find projects to review <span class="reputation-cta-arrow"><UiIcon name="arrow" size={17}/></span></a>
-            <a class="button" href="/login?next=%2Ffeedback-points" data-points-signin>Sign in to track points</a>
+            <a class="button" href="/login?next=%2Fpoints" data-points-signin>Sign in to track points</a>
           </div>
         </div>
         <div class="reputation-explorer" data-reputation-explorer>
@@ -52,7 +52,7 @@ const sections = [
       <p>Help another maker improve their product and give your own work a better chance of being seen.</p>
       <div class="points-actions">
         <a class="button primary" href="/discover?sort=needs">Find projects to review <UiIcon name="arrow" size={16}/></a>
-        <a class="button" href="/login?next=%2Ffeedback-points" data-points-signin>Sign in to track points</a>
+        <a class="button" href="/login?next=%2Fpoints" data-points-signin>Sign in to track points</a>
       </div>
     </header>}
 

@@ -123,7 +123,7 @@ test('signed-in composer keeps its forum selection, publishes and opens replies'
 for (const width of [320, 1440]) {
   test(`shared footer stays compact and preserves destinations at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
-    for (const path of ['/', '/discover', '/threads', '/news', '/new-launch']) {
+    for (const path of ['/', '/discover', '/threads', '/news', '/launch']) {
       await page.goto(base + path);
       const footer = page.getByRole('contentinfo');
       await expect(footer).toHaveCount(1);
@@ -168,7 +168,7 @@ for (const width of [320, 1440]) {
     const sharedFooter = page.getByRole('contentinfo');
     await expect(sharedFooter.locator('[data-scene-toggle]')).toHaveCount(0);
     await expect(sharedFooter.getByRole('link', { name: 'Directory', exact: true })).toHaveAttribute('href', '/discover');
-    await expect(sharedFooter.getByRole('link', { name: 'Submit a product' })).toHaveAttribute('href', '/new-launch');
+    await expect(sharedFooter.getByRole('link', { name: 'Submit a product' })).toHaveAttribute('href', '/launch');
     await expect(sharedFooter.getByRole('link', { name: 'About', exact: true })).toHaveAttribute('href', '/about');
   });
 

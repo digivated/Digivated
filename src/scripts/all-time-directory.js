@@ -126,14 +126,14 @@ if (root) {
     const boost = state.sort === 'top' ? directoryBoost(p) : 0;
     if (boost) {
       const info = el('a', `+${boost} feedback boost`, 'dg-dir-boost');
-      info.href = '/feedback-points';
+      info.href = '/points';
       info.setAttribute('aria-label', `+${boost} to directory rank from feedback points. Learn how boosts work.`);
       meta.append(info);
     }
     if (p.creator) meta.append(el('span', 'By ' + p.creator));
     if (p.reputation) {
       const status = el('a', `${p.reputation.emblem} ${p.reputation.status}`, 'dg-dir-boost');
-      status.href = '/feedback-points#reputation-statuses';
+      status.href = '/points#reputation-statuses';
       if (p.reputation.label) status.title = p.reputation.label;
       meta.append(status);
     }
@@ -344,7 +344,7 @@ if (root) {
       writeCache(projects);
       if (fair) try { const saved = JSON.parse(localStorage.getItem(CACHE_KEY) || '{}'); localStorage.setItem(CACHE_KEY, JSON.stringify({ ...saved, fair: { active: !!fair.active, endsAt: Number(fair.endsAt) || 0 } })); } catch { /* optional */ }
     }
-    if (!projects.length) { status.hidden = false; status.textContent = 'No projects yet. '; const a = el('a', 'Be the first →'); a.href = '/new-launch'; status.append(a); }
+    if (!projects.length) { status.hidden = false; status.textContent = 'No projects yet. '; const a = el('a', 'Be the first →'); a.href = '/launch'; status.append(a); }
     openFromHash();
   }).catch(() => {
     if (state.loaded) return; // Keep showing the saved copy.
