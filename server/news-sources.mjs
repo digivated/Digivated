@@ -27,6 +27,9 @@ export const NEWS_SOURCES=Object.freeze([
  {id:'the-register',name:'The Register',feedUrl:'https://api.theregister.com/api/v1/article?orderBy=published&site_id=2&remapper=rss&query=tag:security',hosts:['www.theregister.com'],category:'security',sourceType:'independent-reporting'},
  {id:'barchart',name:'Barchart',feedUrl:'https://www.barchart.com/news/rss/financials',hosts:['www.barchart.com'],category:'markets',sourceType:'independent-reporting',articleLimit:2_400_000},
  {id:'cnbc-finance',name:'CNBC',feedUrl:'https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=10000664',hosts:['www.cnbc.com'],category:'markets',sourceType:'independent-reporting',feedTimeIsModified:true},
+ {id:'cnbc-economy',name:'CNBC',feedUrl:'https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=20910258',hosts:['www.cnbc.com'],category:'markets',sourceType:'independent-reporting',feedTimeIsModified:true},
+ {id:'cnbc-earnings',name:'CNBC',feedUrl:'https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=15839135',hosts:['www.cnbc.com'],category:'markets',sourceType:'independent-reporting',feedTimeIsModified:true},
+ {id:'guardian-markets',name:'The Guardian',feedUrl:'https://www.theguardian.com/business/stock-markets/rss',hosts:['www.theguardian.com'],category:'markets',sourceType:'independent-reporting'},
  {id:'wired-business',name:'WIRED Business',feedUrl:'https://www.wired.com/feed/category/business/latest/rss',hosts:['www.wired.com'],category:'ai-tech',sourceType:'independent-reporting'},
  {id:'mit-tr',name:'MIT Technology Review',feedUrl:'https://www.technologyreview.com/feed/',hosts:['www.technologyreview.com'],category:'ai-tech',sourceType:'independent-reporting'},
  {id:'mozilla',name:'Mozilla',feedUrl:'https://blog.mozilla.org/en/feed/',hosts:['blog.mozilla.org'],category:'ai-tech'},
@@ -94,7 +97,7 @@ export function canonicalNewsUrl(value,source){
   if(source.id==='openai'&&!u.pathname.startsWith('/index/'))return '';
   if(source.id==='marketwatch'&&!u.pathname.startsWith('/story/'))return '';
  if(source.id==='barchart'&&!/^\/story\/news\/\d+\/[a-z0-9-]+\/?$/.test(u.pathname))return '';
-  if(['cnbc-finance','cnbc-tech'].includes(source.id)&&!/^\/20\d\d\/\d\d\/\d\d\/[a-z0-9-]+\.html$/.test(u.pathname))return '';
+  if(['cnbc-finance','cnbc-economy','cnbc-earnings','cnbc-tech'].includes(source.id)&&!/^\/20\d\d\/\d\d\/\d\d\/[a-z0-9-]+\.html$/.test(u.pathname))return '';
   if(source.id==='the-register'&&!u.pathname.startsWith('/security/'))return '';
   if(source.id==='wired-business'&&!u.pathname.startsWith('/story/'))return '';
   if(['mit-tr','stackoverflow'].includes(source.id)&&!/^\/20\d\d\/\d\d\/\d\d\//.test(u.pathname))return '';
@@ -109,6 +112,7 @@ export function canonicalNewsUrl(value,source){
   if(source.id==='the-decoder'&&!/^\/[a-z0-9]+(?:-[a-z0-9]+)+\/$/.test(u.pathname))return '';
   if(source.id==='venturebeat'&&!/^\/(?:technology|ai|data|security|infrastructure|programming-development)\/[a-z0-9-]+\/?$/.test(u.pathname))return '';
   if(source.id==='guardian-tech'&&!/^\/technology\/20\d\d\/[a-z]{3}\/\d\d\/[a-z0-9-]+\/?$/.test(u.pathname))return '';
+  if(source.id==='guardian-markets'&&!/^\/business\/20\d\d\/[a-z]{3}\/\d\d\/[a-z0-9-]+\/?$/.test(u.pathname))return '';
   if(source.id==='reuters-tech'&&!/^\/(?:technology|business|world)\/(?:[a-z0-9-]+\/){0,2}[a-z0-9-]+-20\d\d-\d\d-\d\d\/?$/.test(u.pathname))return '';
   if(source.id==='geekwire'&&!/^\/20\d\d\/[a-z0-9-]+\/$/.test(u.pathname))return '';
   if(source.id==='nasdaq-markets'&&!u.pathname.startsWith('/articles/'))return '';
@@ -192,7 +196,7 @@ export function verifyArticle(candidate,html,checkedAt=new Date().toISOString())
   const published=header.match(/<time\b(?=[^>]*\bitemprop=["']datePublished["'])[^>]*\bdatetime=["']([^"']+)["']/i)?.[1];
   if(published)dates.push(validTimestamp(published));
  }
- const guardianDateline=source.id==='guardian-tech'?html.match(/<details\b[^>]*\bdata-gu-name=["']dateline["'][^>]*>[\s\S]*?<\/details>/i)?.[0]:null;
+ const guardianDateline=source.id.startsWith('guardian-')?html.match(/<details\b[^>]*\bdata-gu-name=["']dateline["'][^>]*>[\s\S]*?<\/details>/i)?.[0]:null;
  const firstPublished=guardianDateline?.match(/First published on\s+([^<]+)/i)?.[1];
  const firstPublishedMinute=firstPublished?Date.parse(firstPublished.replace(/(\d{1,2})\.(\d{2})\b/,'$1:$2')):NaN;
  const original=[...new Set(dates.filter(date=>date&&(!firstPublished||Number.isFinite(firstPublishedMinute)&&Math.abs(Date.parse(date)-firstPublishedMinute)<60000)))];
