@@ -6,7 +6,7 @@ test('shared public destinations use canonical current routes without repeated f
  const header=primaryLinks;
  const footer=footerGroups.flatMap(group=>group.links);
  assert.equal(new Set(header.map(([href])=>href)).size,header.length);
- assert.deepEqual(primaryLinks.map(([href])=>href),['/','/categories','/news','/threads','/tools','/points','/pricing','/dashboard']);
+ assert.deepEqual(primaryLinks.map(([href])=>href),['/','/discover','/news','/threads','/tools','/points','/pricing','/dashboard']);
  assert.equal(new Set(footer.map(([href])=>href)).size,footer.length);
  for(const [link] of [...header,...footer]){
   if(!link.startsWith('/'))continue;

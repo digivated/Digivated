@@ -1,7 +1,7 @@
 // The bar holds the main destinations. On smaller screens they move into the menu.
 export const primaryLinks = [
   ['/', 'Home'],
-  ['/categories', 'Categories'],
+  ['/discover', 'Directory'],
   ['/news', 'News'],
   ['/threads', 'Threads'],
   ['/tools', 'Tools'],
@@ -12,13 +12,13 @@ export const primaryLinks = [
 export function isNavigationCurrent(path, href) {
   return !href.includes('?') && (
     path === href || (href !== '/' && path.startsWith(href + '/')) ||
-    (href === '/categories' && (path === '/discover' || path === '/launch-template' || path.startsWith('/projects/'))) ||
+    (href === '/discover' && (path === '/categories' || path === '/launch-template' || path.startsWith('/projects/'))) ||
     (href === '/pricing' && ['/membership', '/products', '/promote', '/founding-members'].includes(path))
   );
 }
 // Essential footer shortcuts.
 export const footerGroups = [
-  { title: 'Explore', links: [['/discover', 'Directory'], ['/categories', 'Categories'], ['/pricing', 'Pricing']] },
+  { title: 'Explore', links: [['/categories', 'Categories'], ['/pricing', 'Pricing']] },
   { title: 'Makers', links: [['/launch', 'Submit a product'], ['/badges', 'Embed badges'], ['/dashboard?tab=settings', 'Email settings']] },
   { title: 'Company', links: [['/about', 'About'], ['/about#about-contact', 'Contact'], ['/about#editorial-policy', 'Editorial policy'], ['/privacy', 'Privacy'], ['/terms', 'Terms']] },
 ];

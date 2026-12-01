@@ -89,7 +89,7 @@ for (const width of [320, 768, 1440]) {
     expect(layout).toMatchObject({ sideBySide: width === 1440, stacked: width !== 1440, controlsFit: true, creditsBelow: true, groupsAligned: true, wordmarkFits: true, footerVisible: true });
     expect(layout.height, JSON.stringify(layout.dimensions)).toBeLessThan(width === 320 ? 820 : 740);
     await expect(footer.getByRole('navigation', { name: 'Footer', exact: true }).getByRole('link')).toHaveText([
-      'Directory', 'Categories', 'Pricing', 'Submit a product', 'Embed badges', 'Email settings', 'About', 'Privacy', 'Terms',
+      'Categories', 'Pricing', 'Submit a product', 'Embed badges', 'Email settings', 'About', 'Privacy', 'Terms',
     ]);
     await expect(footer).toHaveCSS('background-color', 'rgb(23, 24, 28)');
     await expect(footer.getByRole('link', { name: 'Report a bug' })).toBeVisible();
@@ -167,7 +167,7 @@ for (const width of [390, 1440]) {
     await page.goto(base + '/discover');
 
     await expect(page.locator('.site-breadcrumbs [aria-current="page"]')).toHaveText('Directory');
-    await expect(page.locator('.navigation-tree a[href="/categories"]').first()).toHaveAttribute('aria-current', 'page');
+    await expect(page.locator('.navigation-tree a[href="/discover"]').first()).toHaveAttribute('aria-current', 'page');
     await expect(page.locator('a[href^="/rankings"]')).toHaveCount(0);
     await expect(page.locator('[data-dir-podium]')).toHaveCount(0);
     const rows = page.locator('[data-dir-list] .dg-dir-open');
@@ -245,7 +245,7 @@ test('workspace navigation and homepage search work on desktop and mobile', asyn
   await expect(rail).toHaveCSS('background-image', 'none');
   const workspace = rail.getByRole('navigation', { name: 'Workspace navigation' });
   await expect(workspace.locator('a')).toHaveText([
-    'New Launch', 'Home', 'Categories', 'News', 'Threads', 'Tools', 'Feedback Points', 'Pricing', 'Dashboard',
+    'New Launch', 'Home', 'Directory', 'News', 'Threads', 'Tools', 'Feedback Points', 'Pricing', 'Dashboard',
   ]);
   await expect(workspace.getByRole('link', { name: 'News', exact: true })).toBeVisible();
   const login = rail.getByRole('link', { name: 'Log In', exact: true });
