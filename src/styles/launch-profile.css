@@ -265,3 +265,6 @@
     #digivated-root body .launch-page .launch-maker-avatar { transition: none !important; }
   }
 }
+
+/* Phones: the section tabs sit just under the 52px header, so page text never shows in the gap. */
+@media (max-width: 640px) { .launch-page { --launch-nav-top: calc(58px + env(safe-area-inset-top)); } }
