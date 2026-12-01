@@ -2,4 +2,4 @@
 import { iconStrokes } from '../lib/card-icons.mjs';
 const { name = 'arrow', size = 18 } = Astro.props;
 ---
-<svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true" set:html={iconStrokes[name] || iconStrokes.arrow}/>
+<svg class="dg-icon" data-icon={iconStrokes[name] ? name : 'arrow'} width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true" set:html={iconStrokes[name] || iconStrokes.arrow}/>
