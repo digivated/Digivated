@@ -15,7 +15,7 @@ import { projectLogo } from './project-logo.js';
 const root = document.querySelector('[data-directory]');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const PAGE = 24;
-const DEFAULT_SORT = 'new';
+const DEFAULT_SORT = 'top';
 const CACHE_KEY = 'digivated:home-board:v1'; // Shared with the homepage: same feed.
 const CACHE_AGE = 60 * 60_000;
 const number = new Intl.NumberFormat('en-US');
