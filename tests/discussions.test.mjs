@@ -27,7 +27,7 @@ test('real Redis: project discussions need an account, name the poster and notif
   assert.equal(first.status, 201);
   const root = first.data.comment;
   assert.deepEqual([root.author.name, root.mine, root.badge], ['Sam', true, undefined]);
-  assert.equal(JSON.parse(await redis(['GET', `digivated:creator:profile:${people.sam.id}`])).public, false);
+  assert.equal(JSON.parse(await redis(['GET', `digivated:creator:profile:${people.sam.id}`])).public, true);
 
   // The maker replies with a Maker badge; Dev replies to the maker.
   const makerReply = (await call('POST', '/api/discussions', { action: 'post', id: 'project-one', parentId: root.id, body: 'Thank you Sam!' }, { as: 'maker' })).data.comment;

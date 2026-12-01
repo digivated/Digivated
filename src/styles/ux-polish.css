@@ -159,6 +159,8 @@ html#digivated-root .share-sheet .share-links button {
     display: flex;
     align-items: center;
     gap: var(--dg-gap-2);
+    min-width: 0;
+    max-width: 100%;
     position: sticky;
     top: 0;
     z-index: 30;
