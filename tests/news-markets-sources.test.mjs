@@ -130,5 +130,5 @@ test('every source id is unique and each active source points at its own allowed
  assert.equal(new Set(ids).size,ids.length);
  for(const source of NEWS_SOURCES.filter(s=>s.feedUrl))assert.ok(source.hosts.length>0&&source.feedUrl.startsWith('https://'),source.id);
  const activeMarkets=NEWS_SOURCES.filter(s=>s.category==='markets'&&!s.paused&&s.feedUrl).map(s=>s.id).sort();
- assert.deepEqual(activeMarkets,['cnbc-earnings','cnbc-economy','cnbc-finance','fed','guardian-markets','npr-business','sec']);
+ assert.deepEqual(activeMarkets,['cnbc-earnings','cnbc-economy','cnbc-finance','fed','guardian-business','guardian-markets','npr-business','sec']);
 });

@@ -29,6 +29,7 @@ export const NEWS_SOURCES=Object.freeze([
  {id:'cnbc-economy',name:'CNBC',feedUrl:'https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=20910258',hosts:['www.cnbc.com'],category:'markets',sourceType:'independent-reporting',feedTimeIsModified:true},
  {id:'cnbc-earnings',name:'CNBC',feedUrl:'https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=15839135',hosts:['www.cnbc.com'],category:'markets',sourceType:'independent-reporting',feedTimeIsModified:true},
  {id:'guardian-markets',name:'The Guardian',feedUrl:'https://www.theguardian.com/business/stock-markets/rss',hosts:['www.theguardian.com'],category:'markets',sourceType:'independent-reporting'},
+ {id:'guardian-business',name:'The Guardian',feedUrl:'https://www.theguardian.com/uk/business/rss',hosts:['www.theguardian.com'],category:'markets',sourceType:'independent-reporting'},
  {id:'wired-business',name:'WIRED Business',feedUrl:'https://www.wired.com/feed/category/business/latest/rss',hosts:['www.wired.com'],category:'ai-tech',sourceType:'independent-reporting'},
  {id:'mit-tr',name:'MIT Technology Review',feedUrl:'https://www.technologyreview.com/feed/',hosts:['www.technologyreview.com'],category:'ai-tech',sourceType:'independent-reporting'},
  {id:'mozilla',name:'Mozilla',feedUrl:'https://blog.mozilla.org/en/feed/',hosts:['blog.mozilla.org'],category:'ai-tech'},
@@ -113,6 +114,7 @@ export function canonicalNewsUrl(value,source){
   if(source.id==='venturebeat'&&!/^\/(?:technology|ai|data|security|infrastructure|programming-development)\/[a-z0-9-]+\/?$/.test(u.pathname))return '';
   if(source.id==='guardian-tech'&&!/^\/technology\/20\d\d\/[a-z]{3}\/\d\d\/[a-z0-9-]+\/?$/.test(u.pathname))return '';
   if(source.id==='guardian-markets'&&!/^\/business\/20\d\d\/[a-z]{3}\/\d\d\/[a-z0-9-]+\/?$/.test(u.pathname))return '';
+  if(source.id==='guardian-business'&&!/^\/business\/(?:[a-z0-9-]+\/)?20\d\d\/[a-z]{3}\/\d\d\/[a-z0-9-]+\/?$/.test(u.pathname))return '';
   if(source.id==='reuters-tech'&&!/^\/(?:technology|business|world)\/(?:[a-z0-9-]+\/){0,2}[a-z0-9-]+-20\d\d-\d\d-\d\d\/?$/.test(u.pathname))return '';
   if(source.id==='geekwire'&&!/^\/20\d\d\/[a-z0-9-]+\/$/.test(u.pathname))return '';
   if(source.id==='nasdaq-markets'&&!u.pathname.startsWith('/articles/'))return '';
