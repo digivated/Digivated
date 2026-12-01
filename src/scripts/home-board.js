@@ -65,7 +65,7 @@ function launchExcerpt(description) {
 // counts stay hidden. Last week: frozen final results with the podium.
 const state = {
   projects: [], fair: { active: false, endsAt: 0 }, podium: null, upcoming: null,
-  limits: { ...defaultLimits }, query: '', category: '', sort: 'recent', ready: false,
+  limits: { ...defaultLimits }, query: '', category: '', sort: (() => { try { return localStorage.getItem('digivated:board-sort') === 'top' ? 'top' : 'recent'; } catch { return 'recent'; } })(), ready: false,
 };
 const pendingVotes = new Set();
 const pendingWatch = new Set();
@@ -443,7 +443,7 @@ if (board) {
     // The count inside a chip is its own element, so look up to the button.
     const field = event.target.closest('[data-board-sort], [data-board-category]');
     if (!field) return;
-    if (field.matches('[data-board-sort]')) state.sort = field.dataset.boardSort;
+    if (field.matches('[data-board-sort]')) { state.sort = field.dataset.boardSort; try { localStorage.setItem('digivated:board-sort', state.sort); } catch { /* optional */ } }
     else if (field.matches('[data-board-category]')) state.category = field.dataset.boardCategory;
     else return;
     state.limits = { ...defaultLimits };

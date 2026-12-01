@@ -52,7 +52,8 @@ if (root) {
   const state = {
     projects: [], loaded: false, failed: false,
     query: (params.get('q') || '').trim().slice(0, 120), category: categoryFromLink(params.get('category') || ''),
-    sort: sortKeys.includes(params.get('sort')) ? params.get('sort') : DEFAULT_SORT,
+    // A link's own sort wins; otherwise reopen the directory the way the visitor last left it.
+    sort: sortKeys.includes(params.get('sort')) ? params.get('sort') : (() => { try { const saved = localStorage.getItem('digivated:directory-sort'); return sortKeys.includes(saved) ? saved : DEFAULT_SORT; } catch { return DEFAULT_SORT; } })(),
     featured: params.get('view') === 'featured',
     limit: PAGE, selected: null,
   };
@@ -75,6 +76,7 @@ if (root) {
   for (const [key, label] of DIRECTORY_SORTS) sort.add(new Option(label, key));
   sort.addEventListener('change', () => {
     state.sort = sort.value;
+    try { localStorage.setItem('digivated:directory-sort', state.sort); } catch { /* optional */ }
     state.limit = PAGE;
     syncUrl();
     render();
@@ -283,7 +285,7 @@ if (root) {
     const heading = el('h2', p.name); heading.id = 'wall-focus-title';
     const art = el('div', null, 'wall-focus-art');
     const image = local(p.image);
-    if (image) { const img = el('img'); img.src = image; img.alt = `${p.name} preview`; img.addEventListener('error', () => img.replaceWith(el('span', p.name.slice(0, 2).toUpperCase(), 'wall-art-monogram')), { once: true }); art.append(img); }
+    if (image) { const img = el('img'); img.loading = 'lazy'; img.decoding = 'async'; img.src = image; img.alt = `${p.name} preview`; img.addEventListener('error', () => img.replaceWith(el('span', p.name.slice(0, 2).toUpperCase(), 'wall-art-monogram')), { once: true }); art.append(img); }
     else art.append(el('span', p.name.slice(0, 2).toUpperCase(), 'wall-art-monogram'));
     const links = el('div', null, 'wall-focus-actions');
     const visit = visitLink(p, ''); if (visit) { visit.textContent = 'Visit website ↗'; links.append(visit); }

@@ -17,7 +17,15 @@ import SettingsMasthead from '../components/SettingsMasthead.astro';
       <input id="account-confirm-password" name="confirmation" type="password" autocomplete="new-password" minlength="10" required/>
       <button class="button primary" type="submit">Save new password</button>
     </form>
-    <div id="account-sign-in" class="account-actions fl-card fl-panel-pad fl-empty" hidden><div class="fl-actions"><a class="button primary" href="/login">Log in or sign up</a><a class="fl-btn" href="/discover?view=featured">Browse featured projects</a></div></div>
+    <div id="account-sign-in" class="account-actions fl-card fl-panel-pad fl-empty" hidden><p class="dash-signin-lede">Track your launches, upvotes and feedback in one place.</p><div class="fl-actions"><a class="button primary" href="/login">Log in or sign up</a><a class="fl-btn" href="/discover?view=featured">Browse featured projects</a></div>
+      <div class="dash-preview" aria-hidden="true">
+        <p class="dash-preview-label">Your dashboard, once you launch</p>
+        <div class="dash-preview-stats"><div><span>Projects</span><b>2</b></div><div><span>Scheduled</span><b>1</b></div><div><span>Live</span><b>1</b></div></div>
+        <div class="dash-preview-rows">
+          <div class="dash-preview-row"><i data-tone="3">P</i><span><b>Your project</b><small>Live · 14 upvotes · 3 feedback</small></span><em>Live</em></div>
+          <div class="dash-preview-row"><i data-tone="5">N</i><span><b>Next idea</b><small>Launches Monday, 9 AM ET</small></span><em>Scheduled</em></div>
+        </div>
+      </div></div>
     <div id="account-signed-in" hidden>
       <div class="fl-dash-bar"><p>Signed in as <strong id="account-email"></strong></p><button class="fl-link" id="account-sign-out" type="button"><UiIcon name="external" size={15}/>Sign out</button></div>
       <section class="dash-role-choice" id="dash-role-choice" aria-labelledby="dash-role-choice-title" hidden>
@@ -27,6 +35,14 @@ import SettingsMasthead from '../components/SettingsMasthead.astro';
           <button type="button" class="dash-role-option" data-role-choice="browser"><span class="dash-role-icon" aria-hidden="true"><UiIcon name="eye" size={18}/></span><span class="dash-role-copy"><strong>Browser</strong><small>I explore launches, give feedback and join discussions.</small></span><span class="dash-role-arrow" aria-hidden="true"><UiIcon name="arrow" size={16}/></span></button>
         </div>
         <p class="dash-role-status" id="dash-role-status" role="status" aria-live="polite"></p>
+      </section>
+      <section class="dash-start" id="dash-start" aria-labelledby="dash-start-title" hidden>
+        <div class="dash-start-head"><h2 id="dash-start-title">Get started</h2><span class="dash-start-count" data-start-count></span><button type="button" class="dash-start-hide" data-start-dismiss aria-label="Hide the getting started checklist"><UiIcon name="close" size={16}/></button></div>
+        <ol class="dash-start-steps">
+          <li data-start-step="launch"><span class="dash-start-check" aria-hidden="true"><UiIcon name="check" size={14}/></span><span class="dash-start-copy"><a href="/launch">Add your first project</a><small>Free launches go live on Mondays.</small></span><span class="sr-only" data-start-state>Not done</span></li>
+          <li data-start-step="live"><span class="dash-start-check" aria-hidden="true"><UiIcon name="check" size={14}/></span><span class="dash-start-copy"><a href="/badges">Embed your badge and go live</a><small>The badge on your site lets a free launch publish.</small></span><span class="sr-only" data-start-state>Not done</span></li>
+          <li data-start-step="feedback"><span class="dash-start-check" aria-hidden="true"><UiIcon name="check" size={14}/></span><span class="dash-start-copy"><a href="/discover">Give feedback to earn points</a><small>Points boost your own project in Top.</small></span><span class="sr-only" data-start-state>Not done</span></li>
+        </ol>
       </section>
       <MakerNavigation/>
       <section id="account-panel-projects" role="tabpanel" aria-labelledby="account-tab-projects" class="fl-tabpanel">
@@ -195,5 +211,5 @@ import SettingsMasthead from '../components/SettingsMasthead.astro';
       </section>
     </div>
   </section>
-  <script>import '../scripts/project-account.js';import '../scripts/dashboard-shell.js';</script>
+  <script>import '../scripts/project-account.js';import '../scripts/dashboard-shell.js';import '../scripts/dash-start.js';</script>
 </Platform>

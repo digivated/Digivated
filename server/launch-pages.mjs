@@ -168,6 +168,11 @@ export async function renderLaunch(item, { draft = false, origin = 'https://digi
     'launch-template':e(canonical),
     'digivated-tech-markets-banner.png':e((item.image || item.logo) && !draft ? new URL(item.image || item.logo,origin).href : `${origin}/digivated-tech-markets-banner.png`)
   };
+  // Share the project's own artwork when it has one; otherwise keep the Digivated launch card.
+  const shareArt = !draft && (item.image || item.logo) ? new URL(item.image || item.logo, origin).href : '';
+  if (shareArt) shell = shell
+    .replace(/(<meta\b[^>]*(?:property|name)="(?:og:image|twitter:image)"[^>]*content=")https:\/\/digivated\.com\/share\/launch\.png(")/g, (_, start, end) => `${start}${e(shareArt)}${end}`)
+    .replace(/<meta\b[^>]*property="og:image:(?:width|height|type)"[^>]*>/g, '');
   const hasOgUrl = /<meta\b[^>]*property="og:url"/.test(shell);
   return shell.replace(/LAUNCH_TITLE|LAUNCH_DESCRIPTION|https:\/\/digivated(?:\.vercel\.app|\.com)\/(launch-template|digivated-tech-markets-banner\.png)(?:\/)?/g,(match, asset)=>substitutions[asset || match])
     .replace('</head>',()=>`${schema}${hasOgUrl?'':`<meta property="og:url" content="${e(canonical)}">`}${draft?'<meta name="robots" content="noindex,nofollow">':''}</head>`)

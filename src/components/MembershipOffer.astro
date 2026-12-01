@@ -52,6 +52,23 @@ import '../styles/membership.css';
     </article>
   </div>
 
+  <section class="shop-compare" aria-labelledby="shop-compare-title">
+    <h2 id="shop-compare-title">Compare plans</h2>
+    <div class="shop-compare-scroll">
+      <table>
+        <thead><tr><th scope="col"><span class="sr-only">Feature</span></th><th scope="col">Free</th><th scope="col">Starter</th><th scope="col" class="is-pro">Pro</th></tr></thead>
+        <tbody>
+        <tr><th scope="row">Price</th><td>{`$${PLANS.free.priceUSD}`}</td><td>{`$${PLANS.starter.priceUSD} once`}</td><td>{`$${PLANS.member.priceUSD} once`}</td></tr>
+        <tr><th scope="row">Projects at a time</th><td>{PLANS.free.limit}</td><td>{PLANS.starter.limit}</td><td>Unlimited</td></tr>
+        <tr><th scope="row">When it goes live</th><td>Mondays, 9 AM ET</td><td>Instantly</td><td>Instantly</td></tr>
+        <tr><th scope="row">Digivated badge on your site</th><td>Required</td><td>Not needed</td><td>Not needed</td></tr>
+        <tr><th scope="row">Promotional post on X</th><td class="is-no">Not included</td><td class="is-no">Not included</td><td>Included</td></tr>
+        <tr><th scope="row">Product testing and feedback</th><td class="is-no">Not included</td><td class="is-no">Not included</td><td>One project</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
   <div class="shop-details">
     <p>Checkout is handled by Stripe.</p>
     <details>

@@ -5,6 +5,7 @@ import { rollingCounter } from './rolling-counter.js';
 for (const node of document.querySelectorAll('[data-home-metric]')) {
   let counter;
   const show = value => {
+    node.removeAttribute('data-loading');
     const text = String(value);
     node.dataset.metricSize = text.replace(/\D/g, '').length > 6 ? 'compact' : 'regular';
     node.setAttribute('aria-label', text === '—' ? 'Currently unavailable' : text);
@@ -22,4 +23,6 @@ for (const node of document.querySelectorAll('[data-home-metric]')) {
     show(event.detail);
   });
   if (/^\d[\d,]*$/.test(node.textContent.trim())) show(node.textContent.trim());
+  // Never leave a placeholder shimmering if a count does not arrive.
+  setTimeout(() => node.removeAttribute('data-loading'), 10000);
 }

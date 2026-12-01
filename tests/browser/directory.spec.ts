@@ -87,11 +87,11 @@ for (const width of [320, 768, 1440]) {
       };
     });
     expect(layout).toMatchObject({ sideBySide: width === 1440, stacked: width !== 1440, controlsFit: true, creditsBelow: true, groupsAligned: true, wordmarkFits: true, footerVisible: true });
-    expect(layout.height, JSON.stringify(layout.dimensions)).toBeLessThan(width === 320 ? 820 : 740);
+    expect(layout.height, JSON.stringify(layout.dimensions)).toBeLessThan(width === 320 ? 880 : 740); // Contact and Editorial policy joined the footer links
     await expect(footer.getByRole('navigation', { name: 'Footer', exact: true }).getByRole('link')).toHaveText([
-      'Categories', 'Pricing', 'Submit a product', 'Embed badges', 'Email settings', 'About', 'Privacy', 'Terms',
+      'Categories', 'Pricing', 'Submit a product', 'Embed badges', 'Email settings', 'About', 'Contact', 'Editorial policy', 'Privacy', 'Terms',
     ]);
-    await expect(footer).toHaveCSS('background-color', 'rgb(23, 24, 28)');
+    await expect(footer).toHaveCSS('background-color', 'rgb(255, 255, 255)');
     await expect(footer.getByRole('link', { name: 'Report a bug' })).toBeVisible();
     await expect(footer.locator('[data-launchai-badge]')).toHaveAttribute('href', 'https://launchai.tools');
   });
@@ -139,7 +139,7 @@ for (const [path, width] of [['/', 390], ['/discover', 1440]] as const) {
       const liked = action === 'upvote';
       return route.fulfill({ json: { liked, votes: { all: liked ? 75 : 74, weekly: 0 } } });
     });
-    await page.goto(base + path);
+    await page.goto(base + path + (path === '/discover' ? '?sort=new' : ''));
     const vote = page.locator('[data-launch-id="directory-26"] .dg-vote, [data-project-id="directory-26"] .dg-vote').first();
     await expect(vote).toHaveAttribute('aria-pressed', 'false');
     await vote.focus();
@@ -172,8 +172,8 @@ for (const width of [390, 1440]) {
     await expect(page.locator('[data-dir-podium]')).toHaveCount(0);
     const rows = page.locator('[data-dir-list] .dg-dir-open');
     await expect(rows).toHaveCount(24);
-    await expect(page.getByLabel('Sort by')).toHaveValue('new');
-    await expect(rows.first()).toHaveText('Directory fixture 26');
+    await expect(page.getByLabel('Sort by')).toHaveValue('top');
+    await expect(rows.first()).toHaveText('Directory fixture 0');
     const firstTwo = page.locator('[data-dir-list] .dg-project-tile');
     const [first, second] = await Promise.all([firstTwo.nth(0).boundingBox(), firstTwo.nth(1).boundingBox()]);
     expect(second!.x).toBeCloseTo(first!.x, 0);
@@ -188,18 +188,22 @@ for (const width of [390, 1440]) {
       .filter(control => {
         const box = control.getBoundingClientRect();
         const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
-        return box.width > 0 && box.bottom <= innerHeight && hit !== control && !control.contains(hit);
+        // Fixed overlays (cookie notice, phone tab bar) are not part of the row.
+        return box.width > 0 && box.bottom <= innerHeight && hit !== control && !control.contains(hit) && !hit?.closest('.dg-consent, .dg-tabbar');
       }).length);
     expect(covered, 'row controls take their own clicks').toBe(0);
+    await page.getByLabel('Sort by').selectOption('new');
+    await expect(page).toHaveURL(/sort=new$/);
+    await page.reload();
+    await expect(rows.first()).toHaveText('Directory fixture 26');
     await expect(page.locator('#project-directory-26 .dg-logo img')).toHaveCSS('object-fit', 'contain');
     await expect(page.locator('#project-directory-25 .dg-monogram')).toHaveText('DI');
+    // The last choice is remembered for the next visit without a sort in the link.
+    await page.goto(base + '/discover');
+    await expect(page.getByLabel('Sort by')).toHaveValue('new');
     await page.getByLabel('Sort by').selectOption('top');
-    await expect(page).toHaveURL(/sort=top$/);
-    await page.reload();
-    await expect(rows.first()).toHaveText('Directory fixture 0');
-    await page.getByLabel('Sort by').selectOption('new');
     await expect(page).toHaveURL(base + '/discover');
-    await expect(rows.first()).toHaveText('Directory fixture 26');
+    await expect(rows.first()).toHaveText('Directory fixture 0');
     await page.locator('[data-dir-more]').click();
     await expect(rows).toHaveCount(27);
     await page.getByRole('combobox', { name: 'Category', exact: true }).selectOption('Education');
@@ -218,7 +222,7 @@ for (const width of [390, 1440]) {
     const clearFilters = page.getByRole('button', { name: 'Clear filters' });
     await expect(clearFilters).toHaveCSS('color', 'rgb(42, 42, 46)');
     await clearFilters.click();
-    await expect(rows.first()).toHaveText('Directory fixture 26');
+    await expect(rows.first()).toHaveText('Directory fixture 0');
     expect(errors).toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   });
@@ -301,10 +305,10 @@ test('workspace navigation and homepage search work on desktop and mobile', asyn
   await expect(rail.locator('.dg-shell-material')).toHaveCSS('background-color', 'rgba(247, 247, 250, 0.86)');
   await expect(login).toHaveCSS('color', 'rgb(11, 11, 12)');
   await page.locator('.site-menu-trigger').click();
-  const directory = page.getByRole('navigation', { name: 'Site menu' }).getByRole('link', { name: 'Categories', exact: true });
+  const directory = page.getByRole('navigation', { name: 'Site menu' }).getByRole('link', { name: 'Directory', exact: true });
   await expect(directory).toBeVisible();
   await directory.click();
-  await expect(page).toHaveURL(base + '/categories');
+  await expect(page).toHaveURL(base + '/discover');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
@@ -472,9 +476,9 @@ test('sidebar navigation keeps the content and footer aligned across destination
   });
   const home = await shell();
   expect(home.footer[0]).toBeGreaterThanOrEqual(home.rail[1]);
-  await nav.getByRole('link', { name: 'Categories', exact: true }).click();
-  await expect(page).toHaveURL(base + '/categories');
-  await expect(nav.getByRole('link', { name: 'Categories', exact: true })).toHaveAttribute('aria-current', 'page');
+  await nav.getByRole('link', { name: 'Directory', exact: true }).click();
+  await expect(page).toHaveURL(base + '/discover');
+  await expect(nav.getByRole('link', { name: 'Directory', exact: true })).toHaveAttribute('aria-current', 'page');
   const categories = await shell();
   expect(categories.rail).toEqual(home.rail);
   expect(categories.footer).toEqual(home.footer);
@@ -483,12 +487,12 @@ test('sidebar navigation keeps the content and footer aligned across destination
   await nav.getByRole('link', { name: 'News', exact: true }).click();
   await expect(page).toHaveURL(base + '/news');
   await expect(nav.getByRole('link', { name: 'News', exact: true })).toHaveAttribute('aria-current', 'page');
-  await expect(page.getByRole('contentinfo').locator('.dg-footer-group h2').first()).toHaveCSS('color', 'rgb(182, 183, 192)');
+  await expect(page.getByRole('contentinfo').locator('.dg-footer-group h2').first()).toHaveCSS('color', 'rgb(95, 95, 104)');
   expect(await shell()).toEqual(categories);
 
   await page.goBack();
-  await expect(page).toHaveURL(base + '/categories');
-  await expect(nav.getByRole('link', { name: 'Categories', exact: true })).toHaveAttribute('aria-current', 'page');
+  await expect(page).toHaveURL(base + '/discover');
+  await expect(nav.getByRole('link', { name: 'Directory', exact: true })).toHaveAttribute('aria-current', 'page');
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect(page.locator('#main')).toHaveCSS('view-transition-name', 'none');
 });

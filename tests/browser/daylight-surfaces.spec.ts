@@ -136,7 +136,7 @@ for (const width of [320, 1440]) {
       expect(height, path).toBeLessThan(width === 320 ? 850 : 720);
       const action = footer.getByRole('link', { name: 'Submit a product', exact: true });
       await expect(action).toHaveCount(1);
-      await expect(footer).toHaveCSS('background-color', 'rgb(23, 24, 28)');
+      await expect(footer).toHaveCSS('background-color', 'rgb(255, 255, 255)');
       await expect(footer.locator('a[href^="/creators"], a[href^="/inbox"], a[href*="threads.com"], a[href*="instagram.com"]')).toHaveCount(0);
       await expect(footer.locator('.dg-footer-group').filter({ has: page.getByRole('link', { name: 'Submit a product', exact: true }) })).toHaveText(/Makers/);
       await expect(footer.getByRole('link', { name: 'Email settings' })).toHaveAttribute('href', '/dashboard?tab=settings');
