@@ -88,22 +88,22 @@
   }
 }
 
-/* Page changes: the old page fades out and settles back, then the new one fades in from slightly larger.
-   They hand over rather than overlap, so the two pages are never seen on top of each other.
-   About 550ms in all. The header and sidebar stay put. */
+/* Page changes: the old page steps aside at once and the new one fades in while rising a few pixels.
+   No blank moment and no zoom, about a fifth of a second. The header and sidebar stay put. */
 @media (prefers-reduced-motion: no-preference) {
   ::view-transition-group(workspace-page) { animation: none !important; }
-  ::view-transition-old(workspace-page) {
-    display: block !important;
-    /* Keep the outgoing page where it was on screen, even if it was scrolled. */
-    translate: 0 var(--gm-vt-shift, 0px);
-    transform-origin: var(--gm-vt-origin, 50% 0);
-    animation: gm-page-out 200ms cubic-bezier(.4, 0, 1, 1) both !important;
-  }
+  ::view-transition-old(workspace-page) { display: none !important; }
   ::view-transition-new(workspace-page) {
-    transform-origin: 50% 0;
-    animation: gm-page-in 400ms cubic-bezier(.22, 1, .36, 1) 150ms both !important;
+    animation: gm-page-in 210ms cubic-bezier(.22, 1, .36, 1) both !important;
   }
-  @keyframes gm-page-out { to { opacity: 0; scale: .95; } }
-  @keyframes gm-page-in { from { opacity: 0; scale: 1.05; } }
+  @keyframes gm-page-in { from { opacity: .35; translate: 0 10px; } to { opacity: 1; translate: 0 0; } }
+}
+
+/* Phones: the page only fades (no zoom), and the fixed tab bar is its own steady layer so the
+   moving page never passes over it or makes it blink between pages. */
+@media (prefers-reduced-motion: no-preference) and (max-width: 640px) {
+  .dg-tabbar { view-transition-name: dg-tabbar; }
+  ::view-transition-group(dg-tabbar) { animation: none !important; }
+  ::view-transition-old(dg-tabbar) { display: none !important; }
+  ::view-transition-new(dg-tabbar) { animation: none !important; }
 }

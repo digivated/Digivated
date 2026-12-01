@@ -109,6 +109,10 @@
     #digivated-root body { padding-bottom: calc(66px + env(safe-area-inset-bottom)) !important; }
     #digivated-root .dg-consent { bottom: calc(74px + env(safe-area-inset-bottom)) !important; }
     #digivated-root body:has(dialog[open]) .dg-tabbar { display: none !important; }
+    /* Steady bar: no tap flash and no gesture delay.
+       */
+    #digivated-root .dg-tabbar { -webkit-tap-highlight-color: transparent !important; touch-action: manipulation !important; transition: none !important; transform: translateZ(0) !important; }
+    #digivated-root .dg-tabbar a { -webkit-touch-callout: none !important; user-select: none !important; -webkit-user-select: none !important; }
 
     /* Comfortable tap targets on phones. */
     #digivated-root :is(.card-icon, .dg-comments, .dg-visit, .dg-watch, .dg-shell-icon, .dg-retry, .reputation-period-tabs button, .dash-start-hide) { min-height: 44px !important; }
