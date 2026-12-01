@@ -19,11 +19,43 @@ const comments = p => Number(p?.comments) || 0;
 const when = p => { const t = Date.parse(p?.publishedAt || p?.date || ''); return Number.isFinite(t) ? t : 0; };
 const byName = (a, b) => String(a.name).localeCompare(String(b.name), 'en', { sensitivity: 'base' });
 
+// Phrase groups share a meaning. "ai writing" should still find a copywriting tool.
+const CONCEPTS = [
+  ['ai writing', 'ai writer', 'copy writing', 'copy writer', 'copywriting', 'copywriter'],
+];
+
+function editDistance(a, b) {
+  if (a === b) return 0;
+  if (Math.abs(a.length - b.length) > 1) return 2;
+  let i = 0, j = 0, edits = 0;
+  while (i < a.length && j < b.length) {
+    if (a[i] === b[j]) { i++; j++; continue; }
+    if (++edits > 1) return 2;
+    if (a.length > b.length) i++;
+    else if (b.length > a.length) j++;
+    else { i++; j++; }
+  }
+  if (i < a.length || j < b.length) edits++;
+  return edits;
+}
+
 export function matchesQuery(project, query) {
-  const words = String(query || '').toLowerCase().split(/\s+/).filter(Boolean);
-  if (!words.length) return true;
+  let q = String(query || '').toLowerCase().replace(/\s+/g, ' ').trim();
+  if (!q) return true;
   const text = `${project.name} ${project.creator || ''} ${project.category || ''} ${project.description || ''}`.toLowerCase();
-  return words.every(word => text.includes(word));
+  for (const phrases of CONCEPTS) {
+    if (!phrases.some(phrase => q.includes(phrase))) continue;
+    if (!phrases.some(phrase => text.includes(phrase))) return false;
+    for (const phrase of [...phrases].sort((a, b) => b.length - a.length)) q = q.split(phrase).join(' ');
+  }
+  const words = q.split(/\s+/).filter(Boolean);
+  if (!words.length) return true;
+  const tokens = text.split(/[^a-z0-9]+/).filter(word => word.length >= 5 && word.length <= 24);
+  return words.every(word => {
+    if (text.includes(word)) return true;
+    if (word.length < 5 || word.length > 24) return false;
+    return tokens.some(token => editDistance(word, token) <= 1);
+  });
 }
 
 export function filterProjects(projects, { query = '', category = '', featured = false } = {}) {

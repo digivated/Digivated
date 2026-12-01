@@ -1,4 +1,5 @@
 import { humanError } from '../lib/human-error.mjs';
+import { celebrate } from './celebrate.js';
 import { accountSession } from './account-session.js';
 import { statsPanel } from './maker-stats-panel.js';
 import { projectStage, trackerElement, badgeSteps, nextStepCopy, badgeLater } from './launch-tracker.js';
@@ -255,6 +256,7 @@ if(state){
    if(!response.ok)throw Error(result.error||'Badge could not be verified. Try again.');
    const updated={...item,status:result.pageUrl?'approved':item.status,...(result.pageUrl?{pageUrl:result.pageUrl}:{}),launch:{...item.launch,scheduledAt:result.scheduledAt||item.launch.scheduledAt,badgeVerifiedAt:new Date().toISOString()}};
    const card=document.getElementById('project-'+item.id),replacement=projectCard(updated);
+   if(result.pageUrl)celebrate('Your project is live');
    const note=document.createElement('p');note.className='fl-status';note.dataset.tone='ok';note.setAttribute('role','status');note.textContent=result.pageUrl?'Badge verified. Your project is live!':'Badge verified. Your launch is scheduled.';
    replacement.querySelector('.fl-tracker').after(note);
    card.replaceWith(replacement);projects.set(updated.id,updated);updateOverview();note.focus?.();

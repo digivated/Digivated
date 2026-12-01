@@ -1,4 +1,6 @@
 import { prepareProjectImage } from './submission-image.js';
+import { celebrate } from './celebrate.js';
+import { rememberForm } from './form-draft.js';
 import { accountConnection } from './account-session.js';
 import { projectStage, trackerElement } from './launch-tracker.js';
 import { badgePicker } from './badge-picker.js';
@@ -6,7 +8,7 @@ import { launchDateParts } from '../lib/launch-date-label.mjs';
 import { startStripeCheckout, CheckoutError } from './stripe-checkout.js';
 const form = document.getElementById('project-form');
 if (form) {
-  let accountClient, accountVerified = false, instantConfig, pendingInstantId, planInfo = null;
+  let accountClient, accountVerified = false, instantConfig, pendingInstantId, planInfo = null, launchDraft;
   const resumePanel = document.getElementById('instant-launch-resume');
   const checkout = document.getElementById('instant-launch-checkout');
   const verify = document.getElementById('instant-launch-verify');
@@ -55,6 +57,7 @@ if (form) {
   const cancelButton = document.getElementById('instant-launch-cancel');
   let checkoutTab = null;
   const showLive = pageUrl => {
+    celebrate('Your project is live');
     stopPolling();
     document.getElementById('instant-launch-title').textContent = 'Your project is live ⚡';
     document.getElementById('instant-launch-copy').textContent = 'Payment received. Your project is published and has an open homepage spot for 7 days.';
@@ -239,7 +242,7 @@ if (form) {
           : `Badge verified. Your launch is scheduled${Number.isFinite(when.getTime()) ? ' for ' + when.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' }) : ''}. Keep the badge on your site.`;
         document.getElementById('submission-badge-title').textContent = result.pageUrl ? 'You’re live.' : 'Badge verified. You’re all set.';
         button.hidden = true; dashboard.classList.add('primary');
-        if (result.pageUrl) { dashboard.href = result.pageUrl; dashboard.textContent = 'View your project →'; }
+        if (result.pageUrl) { celebrate('Your project is live'); dashboard.href = result.pageUrl; dashboard.textContent = 'View your project →'; }
         document.dispatchEvent(new CustomEvent('digivated:notifications-updated'));
       } catch (error) {
         note.dataset.tone = 'error';
@@ -256,6 +259,31 @@ if (form) {
   const imageEmpty = document.getElementById('project-image-empty');
   const imageDrop = document.querySelector('.submission-dropzone');
   let imagePreviewUrl;
+  let preparedImage = '';
+  let preparing = null;
+  const imageError = document.getElementById('project-image-error');
+  const showImageError = message => { if (!imageError) return; imageError.hidden = !message; imageError.textContent = message || ''; };
+  const showPrepared = (data, name) => {
+    preparedImage = data || '';
+    if (imageInput) imageInput.required = !preparedImage;
+    if (imagePreview) imagePreview.hidden = !preparedImage;
+    if (imageEmpty) imageEmpty.hidden = Boolean(preparedImage);
+    if (imagePreviewPicture) { if (preparedImage) imagePreviewPicture.src = preparedImage; else imagePreviewPicture.removeAttribute('src'); }
+    if (imageName) imageName.textContent = preparedImage ? (name || 'Cropped logo, ready to submit') : '';
+  };
+  const acceptLogo = file => {
+    showImageError('');
+    preparing = prepareProjectImage(file).then(data => {
+      showPrepared(data, 'Cropped logo, ready to submit');
+      launchDraft?.save({ image: data });
+    }).catch(error => {
+      preparedImage = '';
+      if (imageInput) imageInput.value = '';
+      updateImagePreview();
+      showImageError(error.message || 'Use a JPG, PNG, or WebP logo.');
+    });
+    return preparing;
+  };
   const updateImagePreview = () => {
     if (imagePreviewUrl) URL.revokeObjectURL(imagePreviewUrl);
     imagePreviewUrl = undefined;
@@ -270,16 +298,22 @@ if (form) {
   function markSteps() {
     const filled = (name) => String(form.elements[name]?.value || '').trim();
     document.getElementById('sub-step-details')?.classList.toggle('is-complete', Boolean(filled('name') && filled('category') && filled('description').length >= 20));
-    document.getElementById('sub-step-logo')?.classList.toggle('is-complete', Boolean(imageInput?.files?.length));
+    document.getElementById('sub-step-logo')?.classList.toggle('is-complete', Boolean(imageInput?.files?.length || preparedImage));
     document.getElementById('sub-step-you')?.classList.toggle('is-complete', Boolean(filled('creator') && filled('email')));
   }
   form.addEventListener('input', markSteps);
   form.addEventListener('change', markSteps);
-  imageInput?.addEventListener('change', () => { updateImagePreview(); markSteps(); });
+  imageInput?.addEventListener('change', () => {
+    const file = imageInput.files?.[0];
+    if (!file) { preparedImage = ''; launchDraft?.save({ image: '' }); updateImagePreview(); markSteps(); return; }
+    acceptLogo(file); markSteps();
+  });
   markSteps();
   document.getElementById('project-image-replace')?.addEventListener('click', () => imageInput?.click());
   document.getElementById('project-image-remove')?.addEventListener('click', () => {
     if (!imageInput) return;
+    preparedImage = '';
+    launchDraft?.save({ image: '' });
     imageInput.value = '';
     imageInput.dispatchEvent(new Event('change', { bubbles: true }));
   });
@@ -290,14 +324,22 @@ if (form) {
     imageDrop.addEventListener('drop', event => {
       event.preventDefault();
       imageDrop.classList.remove('is-dragover');
-      const file = [...(event.dataTransfer?.files || [])].find(item => logoTypes.has(item.type));
-      if (!file) return;
+      const dropped = [...(event.dataTransfer?.files || [])];
+      const file = dropped.find(item => logoTypes.has(item.type));
+      if (!file) { showImageError(dropped.length ? 'Use a JPG, PNG, or WebP logo.' : ''); return; }
       const transfer = new DataTransfer();
       transfer.items.add(file);
       imageInput.files = transfer.files;
       imageInput.dispatchEvent(new Event('change', { bubbles: true }));
     });
   }
+  launchDraft = rememberForm(form, 'digivated:launch-draft:v1', {
+    skip: ['company'],
+    onRestore(extra) {
+      if (typeof extra?.image === 'string' && extra.image.startsWith('data:image/')) showPrepared(extra.image, 'Saved logo, ready to submit');
+      markSteps();
+    },
+  });
   // Upload plans: Free 1 project, Starter 3, Membership unlimited. The server
   // decides; this only shows the plan, the slots left and how to upgrade.
   const PLAN_TIER = { free: 'directory', starter: 'instant', member: 'founding-feature' };
@@ -605,12 +647,9 @@ if (form) {
       payload.emailOutreachConsent = values.get('emailOutreachConsent') === 'on';
       const badgeFirstSubmit = payload.submissionType === 'directory' && reservedBadge;
       if (badgeFirstSubmit) { payload.reservedId = reservedBadge.id; payload.reservedToken = reservedBadge.token; payload.verifyBadge = true; }
-      const file = values.get('image');
-      if (!file?.size) throw new Error('Add your project logo.');
-      if (file?.size) {
-        
-        payload.image = await prepareProjectImage(file);
-      }
+      if (preparing) { try { await preparing; } catch { /* acceptLogo already reported it */ } }
+      if (!preparedImage) throw new Error(imageError?.textContent || 'Add your project logo.');
+      payload.image = preparedImage;
       const {data:{session}}=await accountClient.auth.getSession();
       if(!session?.user?.email_confirmed_at)throw new Error('Your session expired. Sign in again before submitting.');
       const response = await fetch('/api/submissions', {method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json',...(session?.user?.email_confirmed_at?{Authorization:`Bearer ${session.access_token}`}:{})},body:JSON.stringify(payload),signal:AbortSignal.timeout(payload.verifyBadge?45000:20000)});
@@ -619,10 +658,13 @@ if (form) {
       if (!response.ok) throw new Error(data.error || 'Your project could not be submitted. Your details are still here; please try again.');
       document.dispatchEvent(new CustomEvent('digivated:notifications-updated'));
       window.digivatedTrack?.('project_submit', {project_category:payload.category});
+      launchDraft?.clear();
+      preparedImage = '';
       form.reset();form.dispatchEvent(new Event('input'));if(session?.user?.email_confirmed_at)form.elements.email.value=session.user.email;syncIntent();updateImagePreview();
       if (badgeFirstSubmit) { try { localStorage.removeItem(reserveKey()); } catch {} reservedBadge = null; if (badgeFirst) badgeFirst.hidden = true; ensureReservation(); }
       if (planInfo) { planInfo = { ...planInfo, used: (Number(planInfo.used) || 0) + 1, remaining: planInfo.limit ? Math.max(0, planInfo.remaining - 1) : null }; renderPlan(); }
       if (data.status === 'approved' && data.pageUrl) {
+        celebrate('Your project is live');
         status.replaceChildren('Your project is live ⚡ ', Object.assign(document.createElement('a'), { href: data.pageUrl, textContent: 'View it →' }));
         status.focus();
         return;

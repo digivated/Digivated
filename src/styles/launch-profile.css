@@ -147,6 +147,20 @@
   overflow: hidden;
   border-radius: var(--fl-radius);
 }
+.launch-reel {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  gap: 12px;
+  scrollbar-width: none;
+}
+.launch-reel::-webkit-scrollbar { display: none; }
+.launch-reel:focus-visible { outline: 2px solid var(--fl-ink); outline-offset: 3px; }
+.launch-reel .launch-shot { flex: 0 0 100%; scroll-snap-align: start; scroll-snap-stop: always; }
+.launch-dots { display: flex; justify-content: center; gap: 8px; margin: 4px 0 0; }
+.launch-dots button { width: 9px; height: 9px; padding: 0; border: 0 !important; border-radius: 99px; background: #d4d4d8 !important; }
+.launch-dots button[aria-current="true"] { width: 22px; background: #18181b !important; }
+@media (prefers-reduced-motion: reduce) { .launch-reel { scroll-behavior: auto; } }
 .launch-shot img { display: block; width: 100%; height: auto; max-height: 620px; object-fit: contain; }
 .launch-shot :is(figcaption, .launch-shot-unavailable) { margin: 0; padding: 10px 14px; color: var(--fl-muted); font-size: 14px; }
 .launch-facts {
@@ -228,7 +242,7 @@
   #digivated-root body .launch-page .launch-maker-profile:hover .launch-maker-avatar { transform: scale(1.04) !important; }
   #digivated-root body .launch-page .launch-maker-copy { display: grid !important; gap: 2px !important; min-width: 0 !important; }
   #digivated-root body .launch-page .launch-maker-kicker { color: #8a8a93 !important; font: 650 10.5px/1.2 var(--fl-sans, Inter, sans-serif) !important; letter-spacing: .07em !important; text-transform: uppercase !important; }
-  #digivated-root body .launch-page .launch-maker-name { display: flex !important; align-items: center !important; gap: 8px !important; min-width: 0 !important; }
+  #digivated-root body .launch-page .launch-maker-name { display: flex !important; flex-wrap: wrap !important; align-items: center !important; gap: 8px !important; min-width: 0 !important; }
   #digivated-root body .launch-page .launch-maker-name strong {
     overflow: hidden !important; color: #0b0b0c !important; font: 650 15.5px/1.3 var(--fl-sans, Inter, sans-serif) !important; letter-spacing: -.01em !important;
     text-overflow: ellipsis !important; white-space: nowrap !important; text-decoration: none !important;

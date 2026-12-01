@@ -8,6 +8,8 @@ import { categoryFromLink } from '../lib/project-taxonomy.mjs';
 import { DIRECTORY_SORTS, sortKeys, filterProjects, sortProjects, sectionLabel, categoryCounts, directoryBoost } from '../lib/directory-sort.mjs';
 import { projectMarks } from '../lib/project-marks.mjs';
 import { projectLogo } from './project-logo.js';
+import { showToast } from './motion.js';
+import { emptyState } from './empty-state.js';
 
 // /discover: the all-time index. Same rows as the homepage, plus search, sorts,
 // category filters, and a project dialog. Visiting a product
@@ -176,28 +178,44 @@ if (root) {
     button.addEventListener('click', () => toggleVote(p, button));
     return button;
   }
+  function paintVote(p, pop) {
+    const hidden = !!p.fresh;
+    const votes = Number(p.votes?.all) || 0;
+    const on = liked(p);
+    for (const button of document.querySelectorAll(`[data-vote-id="${CSS.escape(p.id)}"]`)) {
+      button.classList.toggle('is-hidden-count', hidden);
+      button.setAttribute('aria-pressed', String(on));
+      button.setAttribute('aria-label', hidden ? `${on ? 'Remove upvote for' : 'Upvote'} ${p.name}` : `${on ? 'Remove upvote for' : 'Upvote'} ${p.name}, ${votes} upvote${votes === 1 ? '' : 's'}`);
+      const strong = button.querySelector('strong');
+      if (strong) strong.textContent = hidden ? '·' : String(votes);
+      if (pop) button.setAttribute('data-vote-changed', '');
+    }
+  }
   async function toggleVote(p, button) {
     if (pending.has(p.id)) return;
-    pending.add(p.id); button.setAttribute('aria-busy', 'true');
-    let failure = '';
+    const wasLiked = liked(p);
+    const nextLiked = !wasLiked;
+    const previous = { liked: p.liked, votes: p.votes, fresh: p.fresh };
+    p.liked = nextLiked;
+    if (!p.fresh && p.votes) p.votes = { ...p.votes, all: Math.max(0, (Number(p.votes.all) || 0) + (nextLiked ? 1 : -1)) };
+    try { localStorage.setItem('digivated:liked:project:' + p.id, nextLiked ? '1' : '0'); } catch { /* optional */ }
+    paintVote(p, true);
+    pending.add(p.id);
     try {
-      const result = await requestCardInteraction('project', p.id, { action: liked(p) ? 'remove-upvote' : 'upvote', includePeriods: true });
+      const result = await requestCardInteraction('project', p.id, { action: wasLiked ? 'remove-upvote' : 'upvote', includePeriods: true });
+      const optimisticAll = Number(p.votes?.all) || 0;
       p.liked = result.liked;
       if (result.fresh) p.fresh = true; else if (result.votes) p.votes = result.votes;
       try { localStorage.setItem('digivated:liked:project:' + p.id, result.liked ? '1' : '0'); } catch { /* optional */ }
-    } catch (error) { failure = error.message || 'Unable to save your upvote. Try again.'; }
-    finally {
-      pending.delete(p.id);
-      const focused = document.activeElement === button;
-      for (const node of document.querySelectorAll(`[data-vote-id="${CSS.escape(p.id)}"]`)) {
-        const replacement = vote(p);
-        if (!failure && node.getAttribute('aria-pressed') !== replacement.getAttribute('aria-pressed')) replacement.setAttribute('data-vote-changed', '');
-        node.replaceWith(replacement);
-      }
-      const next = document.querySelector(`.dg-dir-row[data-project-id="${CSS.escape(p.id)}"] .dg-vote, .wall-focus [data-vote-id="${CSS.escape(p.id)}"]`);
-      if (focused) next?.focus({ preventScroll: true });
-      if (failure) say(failure);
-    }
+      const drifted = result.liked !== nextLiked || !!result.fresh || (result.votes && (Number(result.votes.all) || 0) !== optimisticAll);
+      if (drifted) paintVote(p, false);
+    } catch (error) {
+      p.liked = previous.liked; p.votes = previous.votes; p.fresh = previous.fresh;
+      try { localStorage.setItem('digivated:liked:project:' + p.id, wasLiked ? '1' : '0'); } catch { /* optional */ }
+      paintVote(p, false);
+      showToast(error.message || 'Could not save that upvote.');
+      say(error.message || 'Could not save that upvote.');
+    } finally { pending.delete(p.id); }
   }
   const live = $('[data-dir-live]');
   const say = text => { live.textContent = ''; requestAnimationFrame(() => { live.textContent = text; }); };
@@ -213,12 +231,34 @@ if (root) {
     category.value = state.category;
   }
 
+  function syncChips() {
+    root.querySelectorAll('[data-chip-sort]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.chipSort === state.sort)));
+    const box = root.querySelector('[data-dir-chip-categories]');
+    if (!box) return;
+    box.replaceChildren();
+    for (const option of category.options) {
+      if (!option.value) continue;
+      const button = el('button', option.value, null);
+      button.type = 'button';
+      button.setAttribute('aria-pressed', String(option.value === state.category));
+      button.addEventListener('click', () => { category.value = option.value; category.dispatchEvent(new Event('change')); });
+      box.append(button);
+    }
+  }
+  root.querySelectorAll('[data-chip-sort]').forEach(button => button.addEventListener('click', () => { sort.value = button.dataset.chipSort; sort.dispatchEvent(new Event('change')); }));
+  root.querySelector('[data-chip-clear]')?.addEventListener('click', () => {
+    state.query = ''; search.value = ''; state.category = ''; state.featured = false; state.sort = DEFAULT_SORT; state.limit = PAGE;
+    try { localStorage.setItem('digivated:directory-sort', DEFAULT_SORT); } catch { /* optional */ }
+    syncUrl(); render();
+  });
+
   // ---------- Render ----------
   function render(animate = true) {
     sort.value = state.sort;
     root.querySelectorAll('[data-dir-collection]').forEach(button => button.setAttribute('aria-pressed', String((button.dataset.dirCollection === 'featured') === state.featured)));
     root.dataset.sort = state.sort;
     renderCategories();
+    syncChips();
     $('[data-dir-needs]').hidden = state.sort !== 'needs';
     $('[data-dir-top-note]').hidden = state.sort !== 'top';
     if (!state.loaded) return;
@@ -233,8 +273,11 @@ if (root) {
     });
     if (!items.length) {
       const empty = el('li', null, 'dg-row dg-row-empty');
-      if (state.featured && !state.query && !state.category) empty.textContent = 'No featured projects yet.';
-      else { empty.append('No projects match. '); const reset = el('button', 'Clear filters', 'dg-link-button'); reset.type = 'button'; reset.addEventListener('click', () => { state.query = ''; search.value = ''; state.category = ''; state.featured = false; syncUrl(); render(); }); empty.append(reset); }
+      if (state.featured && !state.query && !state.category) empty.append(emptyState({ kind: 'filter', title: 'No featured projects yet', description: 'Featured projects show up here after they are picked.' }));
+      else {
+        empty.append(emptyState({ kind: 'filter', title: 'No projects match', description: 'Try another word, or clear the filters to see the full directory.' }));
+        const reset = el('button', 'Clear filters', 'dg-link-button'); reset.type = 'button'; reset.addEventListener('click', () => { state.query = ''; search.value = ''; state.category = ''; state.featured = false; syncUrl(); render(); }); empty.append(reset);
+      }
       nodes.push(empty);
     }
     list.classList.toggle('is-entering', animate && !reduced.matches);
@@ -350,7 +393,8 @@ if (root) {
     openFromHash();
   }).catch(() => {
     if (state.loaded) return; // Keep showing the saved copy.
-    list.replaceChildren();
+    list.replaceChildren(el('li', null, 'dg-row dg-row-empty'));
+    list.firstElementChild.append(emptyState({ kind: 'error', title: 'Projects are temporarily unavailable', description: 'The directory could not be loaded. Try again in a moment.', actions: [{ label: 'Try again', href: '/discover', className: 'button' }] }));
     status.hidden = false; status.textContent = 'Projects are temporarily unavailable. ';
     const retry = el('a', 'Try again →'); retry.href = '/discover'; status.append(retry);
   });

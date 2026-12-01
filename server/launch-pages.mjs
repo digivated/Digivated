@@ -28,10 +28,11 @@ export function launchFields(input, previous) {
   if (!Array.isArray(gallery) || gallery.length > 3) throw new AdminError(400, 'Use up to three gallery screenshots.');
   const images = gallery.map(item => ({ image: validateSubmission({ creator:'Image', email:'image@example.com', name:'Image', url:'https://example.com', description:'A screenshot for validation.', category:'Other', consent:true, image:item.image }).image, alt:clean(item.alt || '',240,true) }));
   if (images.some(item => !item.image)) throw new AdminError(400,'Choose a screenshot for each gallery entry.');
+  const keepPublished = input.preservePublication === true;
   const publish = input.pageAction === 'publish';
   const consent = page.consent === true;
-  if (publish && (!consent || !['approved','featured'].includes(input.status) || ((input.image || previous.image) && !input.removeImage && !alt))) throw new AdminError(400, 'Approve the submission, confirm permission for all public page fields, and describe the screenshot before publishing.');
-  return { launchVersion:1, page: { bio, alt, ctaLabel, ctaUrl, consent, gallery:images }, pagePublished:publish };
+  if (!keepPublished && publish && (!consent || !['approved','featured'].includes(input.status) || ((input.image || previous.image) && !input.removeImage && !alt))) throw new AdminError(400, 'Approve the submission, confirm permission for all public page fields, and describe the screenshot before publishing.');
+  return { launchVersion:1, page: { bio, alt, ctaLabel, ctaUrl, consent, gallery:images }, pagePublished: keepPublished ? previous.pagePublished === true : publish };
 }
 export function pageSlug(record) {
   // Full immutable submission ID prevents name collisions without a title-based URL change.
@@ -47,8 +48,8 @@ const escape = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp
 export async function renderLaunch(item, { draft = false, origin = 'https://digivated.com', template } = {}) {
   const e = escape, canonical = new URL(item.path || `/projects/${item.slug}`, origin).href;
   const screenshots = [
-    ...(item.image ? [{ image: item.image, alt: item.alt }] : []),
-    ...item.gallery,
+    ...(item.image ? [{ image: item.image, alt: item.alt, kind: 'primary' }] : []),
+    ...item.gallery.map((shot, index) => ({ image: shot.image, alt: shot.alt, kind: 'gallery', index })),
   ];
   // A primary upload can be a logo. The page editor can identify it as a screenshot.
   const cover = item.hasPrimaryScreenshot ? screenshots[0] : item.gallery[0];
@@ -75,6 +76,8 @@ export async function renderLaunch(item, { draft = false, origin = 'https://digi
   const shareControls = draft ? '' : `<div class="launch-share">
     <button type="button" data-save-type="project" data-save-id="${e(item.id)}">Save</button>
     <button type="button" data-copy-link>Copy link</button>
+    <button type="button" data-copy-badge>Copy embed badge</button>
+    <button type="button" data-share-sheet>Share</button>
     <button type="button" data-native-share hidden>Share</button>
     <p role="status" data-share-status></p>
   </div>`;
@@ -105,7 +108,10 @@ export async function renderLaunch(item, { draft = false, origin = 'https://digi
       </div>` : guestCard;
   const gallery = screenshots.length ? `<section id="gallery" class="launch-panel launch-media" aria-labelledby="launch-gallery-title">
     <h2 id="launch-gallery-title">Gallery</h2>
-    ${screenshots.map(({ image, alt }) => `<figure class="launch-shot"><img src="${e(image)}" alt="${e(alt)}" width="1200" height="750" decoding="async" loading="lazy"><figcaption>${e(alt)}</figcaption></figure>`).join('')}
+    <div class="launch-reel" data-launch-reel tabindex="0" role="region" aria-roledescription="carousel" aria-label="Screenshots">
+      ${screenshots.map(shot => `<figure class="launch-shot" data-shot-kind="${shot.kind}"${shot.kind === 'gallery' ? ` data-gallery-index="${shot.index}"` : ''}><img src="${e(shot.image)}" alt="${e(shot.alt)}" width="1200" height="750" decoding="async" loading="lazy"><figcaption>${e(shot.alt)}</figcaption></figure>`).join('')}
+    </div>
+    ${screenshots.length > 1 ? `<div class="launch-dots" data-launch-dots>${screenshots.map((_, index) => `<button type="button" aria-label="Screenshot ${index + 1}"${index === 0 ? ' aria-current="true"' : ''}></button>`).join('')}</div>` : ''}
   </section>` : '';
   const details = `<section id="details" class="launch-panel" aria-labelledby="launch-details-title">
     <h2 id="launch-details-title">Project details</h2>
@@ -152,7 +158,7 @@ export async function renderLaunch(item, { draft = false, origin = 'https://digi
     </header>
     <nav class="launch-section-nav" aria-label="On this page">${sections.map(([id, label]) => `<a href="#${id}">${label}</a>`).join('')}</nav>
     <section id="overview" class="launch-panel launch-overview" aria-labelledby="launch-about">
-      <h2 id="launch-about">Overview</h2><p>${e(item.description)}</p>
+      <h2 id="launch-about">Overview</h2><p data-launch-description>${e(item.description)}</p>
     </section>
     ${gallery}
     ${details}
