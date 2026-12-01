@@ -18,15 +18,15 @@ export const NEWS_SOURCES=Object.freeze([
  {id:'betakit',name:'BetaKit',feedLimit:2_000_000,feedUrl:'https://betakit.com/feed/',hosts:['betakit.com'],category:'indie-building',sourceType:'independent-reporting'},
  {id:'thenextweb',name:'The Next Web',feedUrl:'https://thenextweb.com/feed',hosts:['thenextweb.com'],category:'indie-building',sourceType:'independent-reporting'},
  {id:'engadget',name:'Engadget',feedUrl:'https://www.engadget.com/rss.xml',hosts:['www.engadget.com'],category:'ai-tech',sourceType:'independent-reporting'},
- {id:'npr-business',name:'NPR Business',feedUrl:'https://feeds.npr.org/1006/rss.xml',hosts:['www.npr.org'],category:'markets',sourceType:'independent-reporting'},
+ {id:'npr-business',name:'NPR Business',feedUrl:'https://feeds.npr.org/1006/rss.xml',hosts:['www.npr.org'],category:'markets',sourceType:'independent-reporting',timeout:20000},
  {id:'techcrunch',name:'TechCrunch',feedUrl:'https://techcrunch.com/feed/',hosts:['techcrunch.com'],category:'ai-tech',sourceType:'independent-reporting'},
  {id:'ars-technica',name:'Ars Technica',feedUrl:'https://feeds.arstechnica.com/arstechnica/technology-lab',hosts:['arstechnica.com'],category:'ai-tech',sourceType:'independent-reporting'},
  {id:'the-verge',name:'The Verge',feedUrl:'https://www.theverge.com/rss/index.xml',hosts:['www.theverge.com'],category:'ai-tech',sourceType:'independent-reporting'},
  {id:'bleepingcomputer',name:'BleepingComputer',feedUrl:'https://www.bleepingcomputer.com/feed/',hosts:['www.bleepingcomputer.com'],category:'security',sourceType:'independent-reporting'},
  {id:'securityweek',name:'SecurityWeek',feedUrl:'https://www.securityweek.com/feed/',hosts:['www.securityweek.com'],category:'security',sourceType:'independent-reporting'},
  {id:'the-register',name:'The Register',feedUrl:'https://api.theregister.com/api/v1/article?orderBy=published&site_id=2&remapper=rss&query=tag:security',hosts:['www.theregister.com'],category:'security',sourceType:'independent-reporting'},
- {id:'marketwatch',name:'MarketWatch',feedUrl:'https://feeds.content.dowjones.io/public/rss/mw_marketpulse',hosts:['www.marketwatch.com'],category:'markets',sourceType:'independent-reporting'},
- {id:'cnbc-finance',name:'CNBC',feedUrl:'https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=10000664',hosts:['www.cnbc.com'],category:'markets',sourceType:'independent-reporting'},
+ {id:'barchart',name:'Barchart',feedUrl:'https://www.barchart.com/news/rss/financials',hosts:['www.barchart.com'],category:'markets',sourceType:'independent-reporting',articleLimit:2_400_000},
+ {id:'cnbc-finance',name:'CNBC',feedUrl:'https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=10000664',hosts:['www.cnbc.com'],category:'markets',sourceType:'independent-reporting',feedTimeIsModified:true},
  {id:'wired-business',name:'WIRED Business',feedUrl:'https://www.wired.com/feed/category/business/latest/rss',hosts:['www.wired.com'],category:'ai-tech',sourceType:'independent-reporting'},
  {id:'mit-tr',name:'MIT Technology Review',feedUrl:'https://www.technologyreview.com/feed/',hosts:['www.technologyreview.com'],category:'ai-tech',sourceType:'independent-reporting'},
  {id:'mozilla',name:'Mozilla',feedUrl:'https://blog.mozilla.org/en/feed/',hosts:['blog.mozilla.org'],category:'ai-tech'},
@@ -38,9 +38,10 @@ export const NEWS_SOURCES=Object.freeze([
  {id:'neon-blog',name:'Neon Blog',feedUrl:'https://neon.com/blog/rss.xml',hosts:['neon.com'],category:'ai-tech'},
  {id:'sentry-changelog',name:'Sentry Changelog',feedUrl:'https://sentry.io/changelog/feed.xml',hosts:['sentry.io'],category:'ai-tech'},
  {id:'the-decoder',name:'The Decoder',feedUrl:'https://the-decoder.com/feed/',hosts:['the-decoder.com'],category:'ai-tech',sourceType:'independent-reporting'},
- {id:'cnbc-tech',name:'CNBC Tech',feedUrl:'https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=19854910',hosts:['www.cnbc.com'],category:'ai-tech',sourceType:'independent-reporting',articleLimit:2_400_000},
+ {id:'cnbc-tech',name:'CNBC Tech',feedUrl:'https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=19854910',hosts:['www.cnbc.com'],category:'ai-tech',sourceType:'independent-reporting',articleLimit:2_400_000,feedTimeIsModified:true},
  {id:'guardian-tech',name:'The Guardian',feedUrl:'https://www.theguardian.com/us/technology/rss',hosts:['www.theguardian.com'],category:'ai-tech',sourceType:'independent-reporting'},
  {id:'reuters-tech',name:'Reuters',hosts:['www.reuters.com'],category:'ai-tech',sourceType:'independent-reporting'},
+ {id:'marketwatch',name:'MarketWatch',paused:true,feedUrl:'https://feeds.content.dowjones.io/public/rss/mw_marketpulse',hosts:['www.marketwatch.com'],category:'markets',sourceType:'independent-reporting'},
  {id:'venturebeat',name:'VentureBeat',paused:true,feedUrl:'https://venturebeat.com/feed',hosts:['venturebeat.com'],category:'ai-tech',sourceType:'independent-reporting'},
  {id:'geekwire',name:'GeekWire',feedUrl:'https://www.geekwire.com/feed/',hosts:['www.geekwire.com'],category:'ai-tech',sourceType:'independent-reporting'},
  {id:'alternativeto',name:'AlternativeTo News',paused:true,feedUrl:'https://alternativeto.net/feeds/news/',hosts:['alternativeto.net'],category:'indie-building',sourceType:'independent-reporting'},
@@ -92,6 +93,7 @@ export function canonicalNewsUrl(value,source){
   if(source.id==='globenewswire'&&!u.pathname.startsWith('/news-release/'))return '';
   if(source.id==='openai'&&!u.pathname.startsWith('/index/'))return '';
   if(source.id==='marketwatch'&&!u.pathname.startsWith('/story/'))return '';
+ if(source.id==='barchart'&&!/^\/story\/news\/\d+\/[a-z0-9-]+\/?$/.test(u.pathname))return '';
   if(['cnbc-finance','cnbc-tech'].includes(source.id)&&!/^\/20\d\d\/\d\d\/\d\d\/[a-z0-9-]+\.html$/.test(u.pathname))return '';
   if(source.id==='the-register'&&!u.pathname.startsWith('/security/'))return '';
   if(source.id==='wired-business'&&!u.pathname.startsWith('/story/'))return '';
@@ -120,7 +122,7 @@ async function getText(url,source,fetcher,limit=LIMIT){
  for(let hop=0;hop<=2;hop++){
   const allowed=target===source.feedUrl||canonicalNewsUrl(target,source);
   if(!allowed)throw new Error('source_url_not_allowed');
-  const response=await fetcher(target,{redirect:'manual',cache:'no-store',headers:{'User-Agent':USER_AGENT,Accept:'application/rss+xml,application/atom+xml,text/xml,text/html;q=0.9'},signal:AbortSignal.timeout(TIMEOUT)});
+  const response=await fetcher(target,{redirect:'manual',cache:'no-store',headers:{'User-Agent':USER_AGENT,Accept:'application/rss+xml,application/atom+xml,text/xml,text/html;q=0.9'},signal:AbortSignal.timeout(source.timeout||TIMEOUT)});
   if(response.status>=300&&response.status<400&&target!==source.feedUrl){
    const next=response.headers?.get?.('location');
    if(!next)throw new Error(`source_http_${response.status}`);
@@ -214,6 +216,14 @@ export function verifyArticle(candidate,html,checkedAt=new Date().toISOString())
  // Article publication metadata is authoritative. Feeds may round or update
  // timestamps; a bounded six-hour discrepancy can still be source-confirmed.
  let matchingDate=original.find(date=>!feedTime||Math.abs(Date.parse(date)-Date.parse(feedTime))<=6*3600000);
+ // CNBC's feeds carry the last-modified time. The article's own original time stands when its
+ // modified time is the feed's time, so an updated story keeps its true publication time.
+ if(!matchingDate&&source.feedTimeIsModified&&feedTime&&original.length){
+  const modified=[...html.matchAll(/["']dateModified["']\s*:\s*["']([^"']+)["']/gi)].map(m=>validTimestamp(m[1]));
+  modified.push(...metas.filter(m=>['article:modified_time','datemodified','modifiedtime'].includes((m.property||m.name||'').toLowerCase())).map(m=>validTimestamp(m.content)));
+  const earliest=[...original].sort()[0];
+  if(modified.some(date=>date&&Math.abs(Date.parse(date)-Date.parse(feedTime))<=6*3600000)&&Date.parse(earliest)<=Date.parse(feedTime))matchingDate=earliest;
+ }
  // Stripe's RSS rounds to midnight UTC; the article's original timestamp is
  // authoritative when it confirms that same publication day.
  if(!matchingDate&&source.id==='stripe'&&feedTime?.endsWith('T00:00:00.000Z'))matchingDate=original.find(date=>date.slice(0,10)===feedTime.slice(0,10));
@@ -249,6 +259,7 @@ export async function collectCandidates({fetcher=fetch,now=Date.now(),knownUrls=
  const articleTask=async task=>{if(active>=12)await new Promise(resolve=>waiting.push(resolve));else active++;try{return await task();}finally{if(waiting.length)waiting.shift()();else active--;}};
  // Paused sources keep their trusted hosts (earlier stories stay valid) but are not fetched.
  // GlobeNewswire and Nasdaq fail at the feed. VentureBeat rate limits production.
+ // MarketWatch's public Dow Jones feeds stopped updating (newest items are from 2025).
  // PR Newswire and AlternativeTo reject article requests from production.
  const publishers=NEWS_SOURCES.filter(source=>!source.paused);
  const discoveryPublishers=publishers.filter(source=>source.category==='ai-tech'&&source.sourceType==='independent-reporting');
