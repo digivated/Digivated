@@ -2,6 +2,7 @@ import { humanError } from '../lib/human-error.mjs';
 import {accountSession} from './account-session.js';
 import {projectFeedbackHref} from '../lib/project-links.mjs';
 import {projectMarks} from '../lib/project-marks.mjs';
+import {paintMakerBadges} from './maker-badges-view.js';
 const status=document.getElementById('creator-public-status'),id=new URLSearchParams(location.search).get('id');
 const safeUrl=value=>{try{const url=new URL(value);return ['https:','http:'].includes(url.protocol)?url.href:null;}catch{return null;}};
 const actionStatus=document.getElementById('creator-action-status');
@@ -57,6 +58,7 @@ else (async()=>{
  // Maker / Browser label next to the name.
  const rolePill=document.getElementById('creator-role');
  if(rolePill){const role=profile.role==='browser'?'browser':'maker';rolePill.textContent=role==='browser'?'Browser':'Maker';rolePill.dataset.role=role;rolePill.title=role==='browser'?'Explores launches, gives feedback and joins discussions':'Builds and launches projects on Digivated';rolePill.hidden=false;}
+ paintMakerBadges(document.querySelector('.creator-name-row'), data.badges);
  const compact=count=>new Intl.NumberFormat('en-US',{notation:'compact'}).format(Math.max(0,Number(count)||0));
  const followerCount=document.getElementById('creator-followers'),followingCount=document.getElementById('creator-stat-following');
  let followers=Number(data.followers)||0,followingTotal=Number(data.followingCount)||0;

@@ -1,4 +1,4 @@
-import { cardFeedback } from './motion.js';
+import { cardFeedback, showToast } from './motion.js';
 import { cardIconMarkup } from '../lib/card-icons.mjs';
 import { projectFeedbackHref } from '../lib/project-links.mjs';
 
@@ -66,18 +66,23 @@ document.addEventListener('click',async event=>{
  if(target.matches('[data-like-id]')){
   const type=target.dataset.likeType,id=target.dataset.likeId,item=key(type,id);
   if(pendingVotes.has(item))return;
+  const wasLiked=localLiked(type,id);
+  const next=!wasLiked;
+  const previousCount=likeCounts.has(item)?likeCounts.get(item):null;
+  const optimistic=typeof previousCount==='number'?Math.max(0,previousCount+(next?1:-1)):previousCount;
   pendingVotes.add(item);
-  const setBusy=busy=>document.querySelectorAll('[data-like-id]').forEach(button=>{
-   if(button.dataset.likeType!==type||button.dataset.likeId!==id)return;
-   if(busy)button.setAttribute('aria-busy','true');else button.removeAttribute('aria-busy');
-  });
-  setBusy(true);
+  markLiked(type,id,next);
+  refreshLikes(type,id,optimistic,next);
+  cardFeedback(target,next?'Upvoted.':'Upvote removed.');
   try{
-   const data=await requestCardInteraction(type,id,{action:localLiked(type,id)?'remove-upvote':'upvote'});
+   const data=await requestCardInteraction(type,id,{action:wasLiked?'remove-upvote':'upvote'});
    markLiked(type,id,data.liked);
    refreshLikes(type,id,data.likes,data.liked);
-   cardFeedback(null,data.liked?'Upvoted.':'Upvote removed.');
-  }catch(error){notice(error.message);}
-  finally{pendingVotes.delete(item);setBusy(false);}
+  }catch(error){
+   markLiked(type,id,wasLiked);
+   refreshLikes(type,id,previousCount,wasLiked);
+   showToast(error.message||'Could not save that upvote.');
+  }
+  finally{pendingVotes.delete(item);}
  }
 });

@@ -1,4 +1,5 @@
 import { accountSession } from './account-session.js';
+import { emptyState } from './empty-state.js';
 import { COMMUNITY_STATUSES, communityProgress } from '../lib/reputation.mjs';
 import { boostProgress } from '../lib/feedback-score.mjs';
 
@@ -226,13 +227,31 @@ if (page && header) {
   document.addEventListener('digivated:points', event => {
     const { total, week } = event.detail || {};
     if (!Number.isFinite(total) || !Number.isFinite(week)) {
-      if (!balanceData) status.textContent = 'Points are temporarily unavailable. Try again shortly.';
+      if (!balanceData) {
+        status.replaceChildren(document.createTextNode('Points are temporarily unavailable. '));
+        const retry = document.createElement('button');
+        retry.type = 'button';
+        retry.className = 'button';
+        retry.textContent = 'Try again';
+        retry.addEventListener('click', () => location.reload());
+        status.append(retry);
+        const slot = find('[data-points-empty]');
+        if (slot) {
+          slot.hidden = false;
+          slot.replaceChildren(emptyState({ kind: 'error', title: 'Points are temporarily unavailable', description: 'Your points are still safe. Try loading them again.', actions: [{ label: 'Try again', className: 'button', onClick: () => location.reload() }] }));
+        }
+      }
       return;
     }
     balanceData = event.detail;
     const progress = boostProgress(week);
     find('[data-points-total]').textContent = format.format(total);
     find('[data-points-recent]').textContent = format.format(week);
+    const slot = find('[data-points-empty]');
+    if (slot) {
+      slot.hidden = total !== 0;
+      if (total === 0) slot.replaceChildren(emptyState({ kind: 'points', title: 'No points yet', description: 'Visit a project, try it, and leave specific feedback to earn your first point.', actions: [{ label: 'Find a project to review', href: '/discover?sort=needs', className: 'button' }] }));
+    }
     if (reputation) {
       find('[data-reputation-projects]').textContent = format.format(event.detail.projects || 0);
       renderAchievements(event.detail);

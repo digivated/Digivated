@@ -23,6 +23,14 @@ import '../styles/all-time-directory.css';
         <label>Category <select data-dir-chips><option value="">All categories</option></select></label>
       </div>
     </div>
+    <div class="dg-dir-chipbar" data-dir-chipbar>
+      <div class="dg-dir-chipbar-scroll">
+        <button type="button" data-chip-sort="top">Top</button>
+        <button type="button" data-chip-sort="new">Newest</button>
+        <div data-dir-chip-categories></div>
+      </div>
+      <button type="button" data-chip-clear>Clear all</button>
+    </div>
 
     <section id="project-wall" aria-labelledby="dg-dir-list-title">
       <h2 id="dg-dir-list-title" class="sr-only">Products</h2>

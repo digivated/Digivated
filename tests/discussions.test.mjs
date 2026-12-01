@@ -20,14 +20,14 @@ test('real Redis: project discussions need an account, name the poster and notif
   assert.equal((await call('POST', '/api/discussions', { action: 'post', id: 'project-one', body: 'Hello there' })).status, 401);
   assert.equal((await call('POST', '/api/discussions', { action: 'post', id: 'project-one', body: 'Hello there' }, { as: 'sam', headers: { origin: 'https://evil.test' } })).status, 403);
 
-  // First post: a display name is required once and saved as a private profile.
+  // First post: a display name is required once and saved as a public profile.
   const needs = await call('POST', '/api/discussions', { action: 'post', id: 'project-one', body: 'Love the onboarding.' }, { as: 'sam' });
   assert.equal(needs.status, 409); assert.equal(needs.data.needsName, true);
   const first = await call('POST', '/api/discussions', { action: 'post', id: 'project-one', body: 'Love the onboarding.', displayName: 'Sam' }, { as: 'sam' });
   assert.equal(first.status, 201);
   const root = first.data.comment;
   assert.deepEqual([root.author.name, root.mine, root.badge], ['Sam', true, undefined]);
-  assert.equal(JSON.parse(await redis(['GET', `digivated:creator:profile:${people.sam.id}`])).public, false);
+  assert.equal(JSON.parse(await redis(['GET', `digivated:creator:profile:${people.sam.id}`])).public, true);
 
   // The maker replies with a Maker badge; Dev replies to the maker.
   const makerReply = (await call('POST', '/api/discussions', { action: 'post', id: 'project-one', parentId: root.id, body: 'Thank you Sam!' }, { as: 'maker' })).data.comment;
@@ -59,7 +59,8 @@ test('real Redis: project discussions need an account, name the poster and notif
   assert.equal(viewed.count, 3);
   assert.equal(viewed.comments.find(c => c.id === root.id).liked, true);
   assert.deepEqual(viewed.viewer, { signedIn: true, name: 'Ana', avatar: '', needsName: false });
-  assert.equal(JSON.stringify(viewed).includes(people.sam.id), false, 'account ids never reach the browser');
+  const visible = JSON.stringify(viewed).replaceAll(`/creator?id=${people.sam.id}`, '').replaceAll(`/api/creator-profile?logo=${people.sam.id}`, '');
+  assert.equal(visible.includes(people.sam.id), false, 'account ids stay inside the public profile link');
 
   // Only the author can delete; replies to a deleted comment disappear with it.
   assert.equal((await call('POST', '/api/discussions', { action: 'delete', id: 'project-one', commentId: root.id }, { as: 'dev' })).status, 403);

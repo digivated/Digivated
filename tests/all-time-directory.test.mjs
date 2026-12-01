@@ -27,6 +27,8 @@ test('every sort orders the whole catalogue without dropping projects', () => {
 test('search, category and featured filters combine', () => {
   assert.deepEqual(ids(filterProjects(projects, { query: 'ada' })), ['beta']);
   assert.deepEqual(ids(filterProjects(projects, { query: 'invoice  helper' })), ['gamma']);
+  assert.deepEqual(ids(filterProjects([p('copy', { description: 'A copywriting desk for founders' }), ...projects], { query: 'ai writing' })), ['copy']);
+  assert.deepEqual(ids(filterProjects(projects, { query: 'invoise helper' })), ['gamma']);
   assert.deepEqual(ids(filterProjects(projects, { category: 'Design' })), ['alpha']);
   assert.deepEqual(ids(filterProjects(projects, { featured: true })), ['beta']);
   assert.deepEqual(ids(filterProjects(projects, { featured: true, category: 'Design' })), []);

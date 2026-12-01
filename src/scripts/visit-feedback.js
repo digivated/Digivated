@@ -1,4 +1,5 @@
 import { REVIEW_MIN_SECONDS } from '../lib/feedback-score.mjs';
+import { celebrate } from './celebrate.js';
 import { COMMENT_MAX } from '../data/forums.mjs';
 import { api, session, signInPrompt } from './discussion.js';
 
@@ -81,6 +82,7 @@ function done(data) {
       box.append(el('p', `${data.upgrade.emblem} You reached ${data.upgrade.status}.`, 'dg-award-copy'));
     }
     document.dispatchEvent(new CustomEvent('digivated:points-awarded', { detail: { points: data.points, total: data.total } }));
+    if (Number(data.total) === Number(data.points)) celebrate('First feedback point');
   }
   box.append(el('p', 'Comment posted. The maker has been notified.', 'dg-award-copy'));
   const view = el('a', 'View in the discussion →', 'dg-btn'); view.href = data.href;

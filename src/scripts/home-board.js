@@ -8,6 +8,7 @@ import { cardIconMarkup } from '../lib/card-icons.mjs';
 import { projectMarks } from '../lib/project-marks.mjs';
 import { projectLogo } from './project-logo.js';
 import { matchesQuery } from '../lib/directory-sort.mjs';
+import { showToast } from './motion.js';
 
 const board = document.querySelector('[data-board]');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -193,33 +194,48 @@ async function toggleWatch(item, button) {
 
 async function toggleVote(p, button, li) {
   if (pendingVotes.has(p.id)) return;
-  pendingVotes.add(p.id); button.setAttribute('aria-busy', 'true');
   const section = li.closest('[data-board-section]');
-  let failure = '';
+  const wasLiked = liked(p);
+  const nextLiked = !wasLiked;
+  const targets = new Set([p, state.projects.find(item => item.id === p.id)].filter(Boolean));
+  const snapshots = [...targets].map(target => ({ target, liked: target.liked, votes: target.votes, score: target.score, fresh: target.fresh }));
+  for (const target of targets) {
+    target.liked = nextLiked;
+    if (!target.fresh && target.votes) target.votes = { ...target.votes, all: Math.max(0, (Number(target.votes.all) || 0) + (nextLiked ? 1 : -1)) };
+  }
+  try { localStorage.setItem('digivated:liked:project:' + p.id, nextLiked ? '1' : '0'); } catch { /* optional */ }
+  const wasFocused = document.activeElement === button;
+  const focusVote = () => {
+    const next = section.querySelector(`[data-launch-id="${CSS.escape(p.id)}"] .dg-vote`);
+    next?.setAttribute('data-vote-changed', '');
+    if (wasFocused) next?.focus({ preventScroll: true });
+  };
+  render();
+  focusVote();
+  pendingVotes.add(p.id);
   try {
-    const result = await requestCardInteraction('project', p.id, { action: liked(p) ? 'remove-upvote' : 'upvote', includePeriods: true });
-    // A background refresh may have replaced this row's data while the vote was saving.
-    const targets = new Set([p, state.projects.find(item => item.id === p.id)].filter(Boolean));
+    const result = await requestCardInteraction('project', p.id, { action: wasLiked ? 'remove-upvote' : 'upvote', includePeriods: true });
+    let drifted = result.liked !== nextLiked;
     for (const target of targets) {
+      const optimisticAll = Number(target.votes?.all) || 0;
       target.liked = result.liked;
-      if (result.fresh) target.fresh = true;
+      if (result.fresh) { target.fresh = true; drifted = true; }
       else if (result.votes) {
-        // Keep this week's launch score in step without waiting for a reload.
         if (Number.isFinite(Number(target.score))) target.score = Math.max(0, Number(target.score) + (Number(result.votes.weekly) || 0) - (Number(target.votes?.weekly) || 0));
+        if ((Number(result.votes.all) || 0) !== optimisticAll) drifted = true;
         target.votes = result.votes;
       }
     }
     try { localStorage.setItem('digivated:liked:project:' + p.id, result.liked ? '1' : '0'); } catch { /* optional */ }
+    if (drifted) { render(); focusVote(); }
   } catch (error) {
-    failure = error.message || 'Unable to save your upvote. Try again.';
+    for (const snap of snapshots) Object.assign(snap.target, { liked: snap.liked, votes: snap.votes, score: snap.score, fresh: snap.fresh });
+    try { localStorage.setItem('digivated:liked:project:' + p.id, wasLiked ? '1' : '0'); } catch { /* optional */ }
+    render();
+    focusVote();
+    showToast(error.message || 'Could not save that upvote.');
   } finally {
     pendingVotes.delete(p.id);
-    const focused = document.activeElement === button;
-    render();
-    if (failure) section.querySelector('[data-section-note]').textContent = failure;
-    const next = section.querySelector(`[data-launch-id="${CSS.escape(p.id)}"] .dg-vote`);
-    if (focused) next?.focus({ preventScroll: true });
-    if (!failure && button.getAttribute('aria-pressed') !== next?.getAttribute('aria-pressed')) next?.setAttribute('data-vote-changed', '');
   }
 }
 

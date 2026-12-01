@@ -1,7 +1,9 @@
 import { freeLaunchSchedule } from '../src/lib/launch-calendar.mjs';
 import { handleSignup } from './signup-code.mjs';
 import { badgeSnippet } from './launch-queue.mjs';
+import { AdminError } from './admin-auth.mjs';
 import { projectPublic } from './admin-store.mjs';
+import { allowsListingEdit, editOwnedListing } from './listing-edit.mjs';
 import { createHmac } from 'node:crypto';
 import { claimGuestMaker, guestLinkKey } from './guest-makers.mjs';
 import { createClient } from '@supabase/supabase-js';
@@ -175,6 +177,33 @@ export function makeProjectAccountHandler(deps={}) {
         const result=await deleteOwnedProject(redis,account,row,env.SUBMISSIONS_REDIS_REST_TOKEN);
         if(result===-1)return send(409,{error:'This project changed while deleting. Reload the page and try again.'});
         return send(200,{deleted:true,id});
+      }
+      if(req.method==='POST'&&url.searchParams.get('action')==='edit-listing'){
+        if(!env.SUBMISSIONS_REDIS_REST_TOKEN)return send(503,{error:'Editing is temporarily unavailable. Please try again later.'});
+        if(!allowsListingEdit(req,env))return send(403,{error:'Open your launch on Digivated to edit it.'});
+        let body;
+        try {
+          if(typeof req.body==='string'&&req.body.length>2_500_000)return send(413,{error:'That upload is too large.'});
+          body=typeof req.body==='string'?JSON.parse(req.body):req.body;
+        } catch { return send(400,{error:'Invalid request.'}); }
+        const id=typeof body?.id==='string'?body.id:'';
+        if(!/^[a-z0-9][a-z0-9-]{0,99}$/.test(id))return send(400,{error:'Choose a project to edit.'});
+        const account=await (deps.verifyAccount||verifiedAccount)(req,env,deps.fetcher||fetch);
+        if(!account)return send(401,{error:'Sign in again, then edit your launch.'});
+        const redis=deps.redis||redisClient(env);
+        const row=(await ownedSubmissions(redis,account,env.SUBMISSIONS_REDIS_REST_TOKEN)).find(item=>item.id===id);
+        if(!row)return send(404,{error:'That project is not in your account.'});
+        const patch={};
+        if(typeof body.description==='string')patch.description=body.description;
+        if(Array.isArray(body.gallery))patch.gallery=body.gallery;
+        if(!Object.keys(patch).length)return send(400,{error:'Nothing to update.'});
+        try {
+          const saved=await editOwnedListing(redis,row,patch);
+          return send(200,{ok:true,description:saved.description,revision:saved.revision});
+        } catch(error) {
+          if(error instanceof AdminError)return send(error.status,{error:error.message});
+          return send(503,{error:'Could not save those changes. Try again.'});
+        }
       }
       if(req.method!=='GET'){res.setHeader('Allow','GET, POST');return send(405,{error:'Method not allowed.'});}
       if(url.searchParams.get('action')==='config')return send(200,{ready:!!cfg,...(cfg?{url:cfg.url,key:cfg.key,...(env.COMMUNITY_GOOGLE_ENABLED==='true'?{google:true}:{})}:{})});

@@ -59,7 +59,8 @@ function render() {
     else { title.textContent = 'You’re all caught up.'; copy.textContent = preferences.enabled ? 'New activity and project updates will appear here.' : 'Activity alerts are paused. Updates for your own projects will still appear here.'; }
     empty.append(title,copy); list.append(empty); return;
   }
-  const groups = filter === 'unread' ? [['', shown]] : [['New', shown.filter(item => item.unread)], ['Earlier', shown.filter(item => !item.unread)]];
+  const kind = item => item.type === 'feedback' || item.type === 'reply' ? 'feedback' : item.type === 'upvote' ? 'votes' : 'system';
+  const groups = filter === 'unread' ? [['', shown]] : [['Feedback', shown.filter(item => kind(item) === 'feedback')], ['Votes', shown.filter(item => kind(item) === 'votes')], ['System', shown.filter(item => kind(item) === 'system')]];
   for (const [heading, group] of groups) {
     if (!group.length) continue;
     if (heading && groups.some(([, other]) => other !== group && other.length)) { const h = document.createElement('h3'); h.className = 'notifications-group'; h.textContent = heading; list.append(h); }

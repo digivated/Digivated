@@ -97,7 +97,8 @@ const pricingBlurbs = {
                   <strong>Upload a logo</strong>
                   <span class="field-help" id="project-image-help">Square PNG, JPG, or WebP. Up to 10 MB.</span>
                 </span>
-                <input class="submission-file" name="image" id="project-image" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="project-image-help" required/>
+                <input class="submission-file" name="image" id="project-image" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="project-image-help project-image-error" required/>
+                <p id="project-image-error" class="submission-image-error" role="alert" hidden></p>
               </label>
               <div id="project-image-preview" class="submission-image-preview" hidden>
                 <img alt="Selected project logo preview"/>

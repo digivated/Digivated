@@ -5,6 +5,8 @@ import { discussPath, launchFromToday, starterPath, storyFromToday } from '../li
 import { api, avatar, mountDiscussion, personName, session, signInPrompt, timeAgo } from './discussion.js';
 import { cardIconMarkup } from '../lib/card-icons.mjs';
 import { followButton } from './follow-controls.js';
+import { emptyState } from './empty-state.js';
+import { rememberForm } from './form-draft.js';
 
 const page = document.querySelector('[data-threads-page]')?.dataset.threadsPage;
 const el = (tag, text, className) => { const node = document.createElement(tag); if (text != null) node.textContent = text; if (className) node.className = className; return node; };
@@ -161,7 +163,7 @@ async function listPage() {
   function showStarters() {
     if (!empty) return;
     empty.hidden = false;
-    empty.replaceChildren(el('p', 'Starter prompts', 'dg-starters-label'), el('p', 'Nothing is posted until you submit one.', 'dg-starters-note'));
+    empty.replaceChildren(emptyState({ kind: 'threads', title: 'No threads in here yet', description: 'Pick a starter prompt. Nothing is posted until you submit it.' }), el('p', 'Starter prompts', 'dg-starters-label'), el('p', 'Nothing is posted until you submit one.', 'dg-starters-note'));
     const choices = el('div', null, 'dg-starter-list');
     for (const starter of starters) {
       const link = el('a', null, 'dg-starter');
@@ -262,7 +264,10 @@ async function listPage() {
         if (query) {
           status.hidden = false;
           status.textContent = 'No threads match that search.';
-          if (empty) empty.hidden = true;
+          if (empty) {
+            empty.hidden = false;
+            empty.replaceChildren(emptyState({ kind: 'filter', title: 'No threads match', description: 'Try a different word, or start the conversation yourself.', actions: [{ label: 'Start a thread', href: '/threads/new', className: 'button' }] }));
+          }
         } else {
           status.hidden = true;
           showStarters();
@@ -275,9 +280,12 @@ async function listPage() {
       if (version !== requestVersion) return;
       setSkeleton(false);
       mainArea?.removeAttribute('aria-busy');
-      status.hidden = false; status.textContent = humanError(error);
+      status.hidden = false; status.replaceChildren(document.createTextNode(`${humanError(error)} `), retryButton(() => load(false)));
+      if (!append && empty && !list.children.length) {
+        empty.hidden = false;
+        empty.replaceChildren(emptyState({ kind: 'error', title: 'Threads did not load', description: 'Your connection may have dropped. Try again in a moment.' }));
+      }
       if (append) more.hidden = false;
-      else status.append(' ', retryButton(() => load(false)));
     }
   }
   more.addEventListener('click', () => load(true));
@@ -429,6 +437,7 @@ async function newPage() {
   gate.hidden = true; form.hidden = false;
   applyHints(form);
   form.querySelectorAll('[data-count-for]').forEach(counter => { const field = form.elements[counter.dataset.countFor]; const max = field.maxLength; const sync = () => { counter.textContent = `${field.value.length} / ${max}`; counter.classList.toggle('is-near', field.value.length > max * 0.9); }; field.addEventListener('input', sync); sync(); });
+  const threadDraft = rememberForm(form, 'digivated:thread-draft:v1', { skip: ['company', 'newsId'] });
   form.elements.forum.forEach?.(radio => radio.addEventListener('change', () => applyHints(form)));
   [...form.querySelectorAll('input[name=forum], input[name=kind]')].forEach(radio => radio.addEventListener('change', () => applyHints(form)));
   const focus = form.elements.title;
@@ -441,6 +450,7 @@ async function newPage() {
       const nameField = form.querySelector('[data-new-name]');
       const kind = form.elements.kind.value;
       const { thread } = await api('/api/threads', { action: 'create', forum: form.elements.forum.value, title: form.elements.title.value, body: form.elements.body.value, company: form.elements.company.value, ...(kind === 'ask' || kind === 'show' ? { kind } : {}), ...(form.elements.newsId.value ? { newsId: form.elements.newsId.value } : {}), ...(!nameField.hidden ? { displayName: form.elements.displayName.value } : {}) });
+      threadDraft.clear();
       location.href = `/threads/${thread.slug}`;
     } catch (error) {
       if (error.data?.needsName) { form.querySelector('[data-new-name]').hidden = false; form.elements.displayName.focus(); }

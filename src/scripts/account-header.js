@@ -16,6 +16,8 @@ const label=value=>value>9?'9+':String(value);
 const showCounts=()=>{
  if(panelNotifications){panelNotifications.textContent=label(notificationCount);panelNotifications.hidden=!notificationCount;}
  if(dot){dot.textContent=label(notificationCount);dot.hidden=!notificationCount;}
+ const tab=document.querySelector('[data-account-unread]');
+ if(tab){tab.textContent=label(notificationCount);tab.hidden=!notificationCount;}
 };
 
 const avatarCacheKey = 'digivated:header-avatar';

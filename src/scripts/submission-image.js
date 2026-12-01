@@ -35,3 +35,22 @@ export async function prepareProjectImage(file){
   throw Error('This logo could not be optimized. Try a smaller PNG or WebP.');
  }finally{URL.revokeObjectURL(url);}
 }
+export async function prepareScreenshot(file){
+ if(!file||!['image/jpeg','image/png','image/webp'].includes(file.type))throw Error('Use a JPG, PNG, or WebP screenshot.');
+ if(file.size>12*1024*1024)throw Error('Choose a screenshot smaller than 12 MB.');
+ const url=URL.createObjectURL(file);
+ try{
+  const image=await new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(Error('This screenshot could not be opened. Choose another file.'));img.src=url;});
+  const canvas=document.createElement('canvas');canvas.width=1200;canvas.height=750;
+  const ctx=canvas.getContext('2d');if(!ctx)throw Error('Screenshot processing is unavailable. Please try another browser.');
+  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+  const scale=Math.max(1200/image.naturalWidth,750/image.naturalHeight);
+  const w=image.naturalWidth*scale,h=image.naturalHeight*scale;
+  ctx.drawImage(image,(1200-w)/2,(750-h)/2,w,h);
+  const fits=result=>Math.ceil((result.length-result.indexOf(',')-1)*3/4)<=500*1024;
+  const png=canvas.toDataURL('image/png');if(fits(png))return png;
+  for(const quality of [.9,.82,.72,.62,.5]){const result=canvas.toDataURL('image/webp',quality);if(fits(result))return result;}
+  for(const quality of [.86,.74,.62]){const result=canvas.toDataURL('image/jpeg',quality);if(fits(result))return result;}
+  throw Error('This screenshot is still too large after cropping. Try a simpler image.');
+ }finally{URL.revokeObjectURL(url);}
+}

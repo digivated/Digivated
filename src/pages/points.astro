@@ -76,6 +76,7 @@ const sections = [
           </div>
         </div>
       </div>
+      <div data-points-empty hidden></div>
     </section>
 
     {reputation ? <>
@@ -133,9 +134,10 @@ const sections = [
           <div class="reputation-heading"><span class="reputation-icon"><ReputationMark award="challenge" size={22}/></span><div>
             <h2 id="reputation-activity">Activity</h2><p>Points, status upgrades, and unlocks.</p>
           </div></div>
-          <div class="reputation-empty" data-reputation-activity-empty>
-            <span class="reputation-icon"><ReputationMark award="detailed" size={22}/></span>
+          <div class="reputation-empty dg-empty" data-reputation-activity-empty>
+            <div class="dg-empty-art" aria-hidden="true"><svg viewBox="0 0 80 64" width="80" height="64" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="40" cy="32" r="16"/><path d="M40 22 v20 M32 32 h16"/></svg></div>
             <p data-reputation-activity-state>Sign in to see your recent Feedback Points.</p>
+            <a class="button" href="/discover?sort=needs">Find a project to review</a>
           </div>
           <ul class="reputation-feed" data-reputation-activity></ul>
         </section>
@@ -144,8 +146,8 @@ const sections = [
             <h2 id="reputation-contributors">Top contributors</h2><p>Ranked by Feedback Points earned.</p>
           </div></div>
           <div class="reputation-period-tabs" role="group" aria-label="Period" data-period-tabs><button type="button" data-period="weekly" aria-pressed="true">This week</button><button type="button" data-period="monthly" aria-pressed="false">This month</button><button type="button" data-period="all" aria-pressed="false">All time</button></div><label class="reputation-period" hidden><span>Period</span><select data-reputation-period><option value="weekly">This week</option><option value="monthly">This month</option><option value="all">All time</option></select></label>
-          <div class="reputation-empty" data-reputation-board-empty>
-            <span class="reputation-icon"><ReputationMark tier={5} size={22}/></span>
+          <div class="reputation-empty dg-empty" data-reputation-board-empty>
+            <div class="dg-empty-art" aria-hidden="true"><svg viewBox="0 0 80 64" width="80" height="64" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="28" cy="24" r="8"/><circle cx="52" cy="24" r="8"/><path d="M16 48c2-8 8-12 12-12s10 4 12 12 M40 48c2-8 8-12 12-12s10 4 12 12"/></svg></div>
             <p data-reputation-board-state role="status">Loading contributors…</p>
           </div>
           <ol class="reputation-feed" data-reputation-board></ol>
