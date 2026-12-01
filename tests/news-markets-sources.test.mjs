@@ -9,10 +9,11 @@ const description='The S&amp;P 500 Index ($SPX ) (SPY ) closed up +0.65% on Mond
 const barchartFeed=`<rss><channel><item><guid isPermaLink="true">${barchartUrl}</guid><pubDate>Mon, 30 Nov 2026 21:37:15 +0000</pubDate><title>Stock Indices Settle Higher on Tech Stock Strength</title><description>${description}</description><link>${barchartUrl}</link><author>Rich Asplund</author></item></channel></rss>`;
 const barchartPage=`<html><head><title>Stock Indices Settle Higher on Tech Stock Strength</title><meta property="og:title" content="Stock Indices Settle Higher on Tech Stock Strength"><meta name="description" content="${description.replace('December E-mini Nasdaq futures...','').trim()}..."><meta name="datePublished" content="2026-11-30T15:37:15-06:00"><meta name="dateModified" content="2026-11-30T15:37:15-06:00"></head><body><div>Stock Indices Settle Higher on Tech Stock Strength</div></body></html>`;
 
-test('Barchart is an active Markets source with a strict story address',()=>{
+test('Barchart stays trusted with a strict story address but is paused',()=>{
  const barchart=src('barchart');
  assert.equal(barchart.category,'markets');
- assert.ok(!barchart.paused);
+ // Its article pages did not verify from production, so it is not fetched.
+ assert.ok(barchart.paused);
  assert.ok(canonicalNewsUrl(barchartUrl,barchart));
  assert.equal(canonicalNewsUrl('https://www.barchart.com/news/authors/19/Bill%20Baruch',barchart),'');
  assert.equal(canonicalNewsUrl('https://www.barchart.com/stocks/quotes/$SPX',barchart),'');
@@ -80,19 +81,8 @@ test('MarketWatch stays trusted for earlier stories but is not fetched',async()=
  const fetcher=async url=>{asked.push(url);return {ok:false,status:404,headers:{get:()=>null}};};
  await collectCandidates({fetcher,now:Date.parse('2026-11-30T22:00:00Z')});
  assert.ok(!asked.some(url=>url.includes('dowjones.io')));
- assert.ok(asked.some(url=>url.includes('barchart.com/news/rss/financials')));
-});
-
-test('Barchart is collected end to end alongside the other Markets feeds',async()=>{
- const fetcher=async url=>{
-  if(url.includes('barchart.com/news/rss'))return {ok:true,status:200,headers:{get:()=>null},text:async()=>barchartFeed};
-  if(url===barchartUrl)return {ok:true,status:200,headers:{get:()=>null},text:async()=>barchartPage};
-  return {ok:false,status:404,headers:{get:()=>null}};
- };
- const result=await collectCandidates({fetcher,now:Date.parse('2026-11-30T22:00:00Z')});
- const mine=result.candidates.find(c=>c.sourceId==='barchart');
- assert.ok(mine&&mine.evidence.verified);
- assert.equal(result.sources.find(s=>s.id==='barchart').status,'ok');
+ assert.ok(!asked.some(url=>url.includes('barchart.com')));
+ assert.ok(asked.some(url=>url.includes('id=20910258')));
 });
 
 test('NPR Business gets a longer article timeout and nothing else changes',()=>{
@@ -140,5 +130,5 @@ test('every source id is unique and each active source points at its own allowed
  assert.equal(new Set(ids).size,ids.length);
  for(const source of NEWS_SOURCES.filter(s=>s.feedUrl))assert.ok(source.hosts.length>0&&source.feedUrl.startsWith('https://'),source.id);
  const activeMarkets=NEWS_SOURCES.filter(s=>s.category==='markets'&&!s.paused&&s.feedUrl).map(s=>s.id).sort();
- assert.deepEqual(activeMarkets,['barchart','cnbc-earnings','cnbc-economy','cnbc-finance','fed','guardian-markets','npr-business','sec']);
+ assert.deepEqual(activeMarkets,['cnbc-earnings','cnbc-economy','cnbc-finance','fed','guardian-markets','npr-business','sec']);
 });
