@@ -631,3 +631,127 @@
     padding:clamp(10px,2vw,18px) !important;
   }
 }
+
+/* Product directory filters: one tidy card. Search leads, All/Featured is a segmented control,
+   Surprise me is a real button, and the two selects sit side by side with small caps labels. */
+@layer workspace-preview {
+  .dg-workspace .dg-dir .dg-dir-controls {
+    display: grid !important;
+    gap: 14px !important;
+    padding: clamp(14px, 2.2vw, 20px) !important;
+    border-radius: 20px !important;
+  }
+  .dg-workspace .dg-dir .dg-dir-searchrow {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 10px;
+  }
+  .dg-workspace .dg-dir .dg-dir-search { grid-column: 1; max-width: none !important; margin: 0 !important; }
+  .dg-workspace .dg-dir .dg-dir-search input {
+    min-height: 48px !important;
+    border-radius: 14px !important;
+    border: 1px solid var(--fl-line) !important;
+    background: var(--fl-bg) !important;
+    box-shadow: none !important;
+    transition: border-color .15s ease, background-color .15s ease, box-shadow .15s ease;
+  }
+  .dg-workspace .dg-dir .dg-dir-search input:focus {
+    border-color: var(--fl-accent) !important;
+    background: var(--fl-surface) !important;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--fl-accent) 14%, transparent) !important;
+    outline: none !important;
+  }
+  .dg-workspace .dg-dir .dg-dir-collection {
+    display: inline-grid !important;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    gap: 3px;
+    padding: 3px;
+    border: 1px solid var(--fl-line) !important;
+    border-radius: 14px;
+    background: var(--fl-bg);
+  }
+  .dg-workspace .dg-dir .dg-dir-collection button {
+    min-height: 40px !important;
+    padding: 0 18px !important;
+    border: 0 !important;
+    border-radius: 11px !important;
+    background: transparent !important;
+    color: var(--fl-copy) !important;
+    font-size: 14px !important;
+    font-weight: 600 !important;
+    white-space: nowrap;
+  }
+  .dg-workspace .dg-dir .dg-dir-collection button[aria-pressed="true"] {
+    background: var(--fl-accent) !important;
+    color: #fff !important;
+    box-shadow: 0 1px 2px #11111140;
+  }
+  .dg-workspace .dg-dir .dg-dir-collection button:not([aria-pressed="true"]):is(:hover,:focus-visible) { background: var(--daylight-hover, var(--fl-raised)) !important; }
+  .dg-workspace #main .dg-dir .dg-dir-surprise {
+    min-height: 48px;
+    padding: 0 18px !important;
+    border: 1px solid var(--fl-line) !important;
+    border-radius: 14px !important;
+    background: var(--fl-surface) !important;
+    box-shadow: var(--glass-edge) !important;
+    color: var(--fl-ink) !important;
+    font-weight: 600;
+    text-decoration: none !important;
+    white-space: nowrap;
+  }
+  .dg-workspace #main .dg-dir .dg-dir-surprise::before { content: "\2728"; margin-inline-end: 8px; font-size: 14px; filter: grayscale(1); }
+  .dg-workspace #main .dg-dir .dg-dir-surprise:is(:hover,:focus-visible) {
+    border-color: var(--fl-line-hi) !important;
+    background: var(--daylight-hover, var(--fl-raised)) !important;
+    text-decoration: none !important;
+  }
+  .dg-workspace .dg-dir .dg-dir-filters {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    padding-block-start: 14px;
+    border-block-start: 1px solid var(--fl-line);
+  }
+  .dg-workspace .dg-dir .dg-dir-filters label {
+    gap: 6px;
+    color: var(--fl-muted);
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+  }
+  .dg-workspace .dg-dir .dg-dir-filters select {
+    min-height: 46px !important;
+    width: 100%;
+    min-width: 0;
+    padding-inline: 14px !important;
+    border: 1px solid var(--fl-line) !important;
+    border-radius: 14px !important;
+    background-color: var(--fl-bg) !important;
+    color: var(--fl-ink) !important;
+    font-size: 15px !important;
+    font-weight: 600 !important;
+    letter-spacing: 0;
+    text-transform: none;
+    text-overflow: ellipsis;
+  }
+  .dg-workspace .dg-dir .dg-dir-filters select:focus-visible {
+    border-color: var(--fl-accent) !important;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--fl-accent) 14%, transparent) !important;
+  }
+  @media (max-width: 640px) {
+    .dg-workspace .dg-dir .dg-dir-searchrow { grid-template-columns: minmax(0, 1fr) auto; }
+    .dg-workspace .dg-dir .dg-dir-search { grid-column: 1 / -1; }
+    .dg-workspace .dg-dir .dg-dir-collection button { padding: 0 14px !important; }
+    .dg-workspace #main .dg-dir .dg-dir-surprise { padding: 0 14px !important; }
+    .dg-workspace .dg-dir .dg-dir-filters { gap: 10px; }
+    .dg-workspace .dg-dir .dg-dir-filters select { padding-inline: 12px !important; font-size: 14px !important; }
+  }
+  @media (max-width: 380px) {
+    .dg-workspace .dg-dir .dg-dir-searchrow { grid-template-columns: 1fr; }
+    .dg-workspace .dg-dir .dg-dir-collection { width: 100%; }
+    .dg-workspace .dg-dir .dg-dir-filters { grid-template-columns: 1fr; }
+  }
+}
