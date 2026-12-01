@@ -19,6 +19,9 @@ export function resolveProjectLogo(art) {
   }
 }
 
+// A steady soft tone per name, so letter tiles look intentional rather than empty.
+export const monogramTone = name => { let h = 0; for (const c of String(name || '?')) h = (h * 31 + c.codePointAt(0)) >>> 0; return String(h % 6); };
+
 export function projectLogo(project, className) {
   const wrap = document.createElement('span');
   wrap.className = className + ' dg-project-art';
@@ -27,6 +30,7 @@ export function projectLogo(project, className) {
   const initials = document.createElement('span');
   initials.className = 'dg-monogram';
   initials.textContent = (project.name || '?').slice(0, 2).toUpperCase();
+  initials.dataset.tone = monogramTone(project.name);
   wrap.append(initials);
 
   const src = safeSearchHref(project.image);

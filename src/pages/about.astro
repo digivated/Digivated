@@ -10,7 +10,7 @@ import '../styles/about.css';
       <p>A launch board and directory for products made by independent builders.</p>
     </header>
 
-    <dl class="about-facts" data-about-totals aria-label="Launch board at a glance">
+    <dl data-loading class="about-facts" data-about-totals aria-label="Launch board at a glance">
       <div><dt>Launches</dt><dd data-total="launches">—</dd></div>
       <div><dt>Makers</dt><dd data-total="makers">—</dd></div>
       <div><dt>Upvotes</dt><dd data-total="upvotes">—</dd></div>
@@ -62,6 +62,7 @@ import '../styles/about.css';
         if (values.some(value => !Number.isSafeInteger(value) || value < 0)) throw new Error('Invalid launch totals');
         counters.forEach((counter, index) => { counter.textContent = formatter.format(values[index]); });
       })
-      .catch(() => { stats.setAttribute('aria-label', 'Launch board totals temporarily unavailable'); });
+      .catch(() => { stats.setAttribute('aria-label', 'Launch board totals temporarily unavailable'); })
+      .finally(() => stats.removeAttribute('data-loading'));
   }
 </script>

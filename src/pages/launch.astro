@@ -44,6 +44,12 @@ const pricingBlurbs = {
           <p id="project-import-status" class="dg-import-status" role="status" aria-live="polite" hidden></p>
         </fieldset>
         <div id="launch-editor" hidden>
+        <ol class="launch-progress" aria-label="Launch form sections" data-launch-progress>
+          <li><button type="button" data-progress-for="sub-step-details"><span class="launch-progress-dot" aria-hidden="true"></span>Details</button></li>
+          <li><button type="button" data-progress-for="sub-step-logo"><span class="launch-progress-dot" aria-hidden="true"></span>Logo</button></li>
+          <li><button type="button" data-progress-for="sub-step-you"><span class="launch-progress-dot" aria-hidden="true"></span>About you</button></li>
+          <li><button type="button" data-progress-for="sub-step-launch"><span class="launch-progress-dot" aria-hidden="true"></span>Launch</button></li>
+        </ol>
         <div class="submission-project-fields">
           <fieldset id="sub-step-details">
             <legend>Project details</legend>
@@ -210,5 +216,5 @@ const pricingBlurbs = {
     </details>
     </aside>
   </div>
-  <script>import '../scripts/submission.js'; import '../scripts/submission-preview.js';</script>
+  <script>import '../scripts/submission.js'; import '../scripts/submission-preview.js'; import '../scripts/launch-progress.js';</script>
 </Platform>

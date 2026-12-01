@@ -16,9 +16,9 @@ const asOfLabel = asOf.toLocaleDateString('en-US', { month: 'short', day: 'numer
   <section class="dg-hero-panel" aria-label="Launch schedule and site activity">
     <dl class="dg-hero-stats">
       <div class="dg-hero-stat is-countdown"><dt>Next free launch</dt><dd><span data-countdown-fallback>Mondays, 9 AM ET</span><time id="queue-countdown" role="timer" aria-live="off" hidden></time></dd></div>
-      <div class="dg-hero-stat"><dt>Products</dt><dd><span data-stat-products data-home-metric role="img" aria-label="Products loading">—</span></dd></div>
-      <div class="dg-hero-stat"><dt>Browsing now</dt><dd><span data-site-online data-home-metric role="img" aria-label="Browsing count loading">—</span></dd></div>
-      <div class="dg-hero-stat"><dt>Site visits</dt><dd><span data-site-visits data-home-metric role="img" aria-label="Site visits loading">—</span></dd></div>
+      <div class="dg-hero-stat"><dt>Products</dt><dd><span data-stat-products data-home-metric data-loading role="img" aria-label="Products loading">—</span></dd></div>
+      <div class="dg-hero-stat"><dt>Browsing now</dt><dd><span data-site-online data-home-metric data-loading role="img" aria-label="Browsing count loading">—</span></dd></div>
+      <div class="dg-hero-stat"><dt>Site visits</dt><dd><span data-site-visits data-home-metric data-loading role="img" aria-label="Site visits loading">—</span></dd></div>
     </dl>
     <p class="dg-hero-stats-source">Live counts measured by Digivated, <time datetime={asOfIso} data-stats-asof>{asOfLabel}</time> · <a href="/privacy#privacy-analytics">How we count</a></p>
   </section>

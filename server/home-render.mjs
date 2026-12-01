@@ -44,7 +44,8 @@ const MARK = {
 };
 
 function logo(p, eager) {
-  const initials = `<span class="dg-monogram"${local(p.image) ? ' hidden' : ''}>${esc(String(p.name || '?').slice(0, 2).toUpperCase())}</span>`;
+  let tone = 0; for (const c of String(p.name || '?')) tone = (tone * 31 + c.codePointAt(0)) >>> 0;
+  const initials = `<span class="dg-monogram" data-tone="${tone % 6}"${local(p.image) ? ' hidden' : ''}>${esc(String(p.name || '?').slice(0, 2).toUpperCase())}</span>`;
   const image = local(p.image) ? `<img alt="" width="44" height="44" loading="${eager ? 'eager' : 'lazy'}" decoding="async" src="${esc(local(p.image))}">` : '';
   return `<span class="dg-logo dg-project-art" aria-hidden="true">${initials}${image}</span>`;
 }

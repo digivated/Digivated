@@ -97,6 +97,13 @@ function reactionRow(thread) {
   }));
 }
 
+function retryButton(action) {
+  const button = el('button', 'Try again', 'dg-retry');
+  button.type = 'button';
+  button.addEventListener('click', () => { button.disabled = true; action(); }, { once: true });
+  return button;
+}
+
 /* ---------- List ---------- */
 async function listPage() {
   const params = new URLSearchParams(location.search);
@@ -142,7 +149,7 @@ async function listPage() {
         const body = el('a', c.body, 'dg-recent-body'); body.href = c.subject.href;
         li.append(meta, body); return li;
       }));
-    } catch (error) { setSkeleton(false); status.textContent = humanError(error); }
+    } catch (error) { setSkeleton(false); status.textContent = humanError(error); status.append(' ', retryButton(() => location.reload())); }
     return;
   }
 
@@ -270,6 +277,7 @@ async function listPage() {
       mainArea?.removeAttribute('aria-busy');
       status.hidden = false; status.textContent = humanError(error);
       if (append) more.hidden = false;
+      else status.append(' ', retryButton(() => load(false)));
     }
   }
   more.addEventListener('click', () => load(true));
