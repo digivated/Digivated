@@ -165,8 +165,32 @@
       border-color: #b5acc9 !important;
     }
   }
+  .points-statuses {
+    list-style: none !important;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin: 14px 0 0 !important;
+    padding: 0 !important;
+  }
+  #digivated-root .points-statuses li {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    column-gap: 10px;
+    align-items: center;
+    margin: 0 !important;
+    padding: 10px 12px !important;
+    border: 1px solid var(--fl-line) !important;
+    border-radius: 14px !important;
+    background: linear-gradient(180deg, #fff, #f6f6fa) !important;
+  }
+  .points-statuses svg { grid-row: 1 / span 2; }
+  .points-statuses strong { font-size: .9rem; }
+  .points-statuses span { color: var(--fl-muted) !important; font-size: .75rem; }
+
   @media (max-width: 620px) {
-    .points-steps, .points-example { grid-template-columns: 1fr; }
+    .points-steps, .points-example, .points-statuses { grid-template-columns: 1fr; }
   }
   @media (prefers-reduced-motion: reduce) {
     .points-balance:not([hidden]) { animation: none; }

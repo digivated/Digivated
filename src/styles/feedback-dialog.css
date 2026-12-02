@@ -102,3 +102,71 @@ html#digivated-root[data-theme="daylight"] body .dg-award>span:not(.dg-sparks){c
     }
   }
 }
+
+@layer icon-polish {
+  .dg-award { position: relative; }
+  .dg-points-floater,
+  .reputation-plus {
+    position: absolute;
+    z-index: 2;
+    color: #1f6b52 !important;
+    font-size: 13px;
+    font-weight: 750;
+    pointer-events: none;
+    opacity: 0;
+  }
+  .level-up {
+    width: min(420px, calc(100vw - 28px));
+    margin: auto;
+    padding: 28px 22px 20px;
+    border: 0;
+    border-radius: 22px;
+    background: linear-gradient(180deg, #fff, #f4f6f8);
+    color: #17171c;
+    text-align: center;
+    box-shadow: 0 24px 70px #12141a33;
+  }
+  .level-up::backdrop { background: #12141a55; }
+  .level-up-kicker { margin: 0 0 8px; color: #5c5c66; font-size: 13px; font-weight: 650; letter-spacing: .04em; text-transform: uppercase; }
+  .level-up h2 { margin: 8px 0 12px; font-size: 1.7rem; }
+  .level-up-medal { display: inline-grid; place-items: center; }
+  .level-up ul { margin: 0 0 16px; padding: 0; list-style: none; color: #3a3a42; font-size: .92rem; }
+  .level-up-actions { display: flex; gap: 8px; justify-content: center; }
+  .level-up-burst {
+    position: absolute;
+    left: 50%;
+    top: 42%;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    pointer-events: none;
+    opacity: 0;
+    box-shadow: 0 0 0 0 #e0b03a;
+  }
+  @media (max-width: 640px) {
+    .level-up { margin-bottom: calc(78px + env(safe-area-inset-bottom)); }
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dg-points-floater, .reputation-plus { animation: points-float .8s cubic-bezier(.2,.8,.2,1) both; }
+  .level-up-medal.is-arriving { animation: medal-arrive .7s cubic-bezier(.2,.8,.2,1) both; }
+  .level-up-burst { animation: level-burst .8s ease-out both; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .level-up { animation: level-fade .2s ease both; }
+}
+@keyframes points-float {
+  from { opacity: 0; transform: translateY(8px); }
+  35% { opacity: 1; }
+  to { opacity: 0; transform: translateY(-22px); }
+}
+@keyframes medal-arrive {
+  from { opacity: 0; transform: scale(.72); }
+  60% { opacity: 1; transform: scale(1.08); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes level-burst {
+  0% { opacity: .9; transform: translate(-50%, -50%) scale(.4); box-shadow: 0 0 0 0 #e0b03a88; }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1); box-shadow: 0 0 0 46px #e0b03a00; }
+}
+@keyframes level-fade { from { opacity: 0; } to { opacity: 1; } }

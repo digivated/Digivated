@@ -142,8 +142,8 @@ test('verified account keeps notifications, menu, welcome, and sign-out usable a
   await expect(points.locator('[data-points-recent]')).toHaveText('4');
   await expect(points.getByRole('link', { name: 'Find projects to review' })).toHaveAttribute('href', '/discover?sort=needs');
   if (process.env.DIGIVATED_REPUTATION === '1') {
-    await expect(points.locator('[data-points-boost]')).toHaveText('Newcomer');
-    await expect(points.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '12');
+    await expect(points.locator('[data-points-boost]')).toHaveText('Contributor');
+    await expect(points.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '10');
     await expect(points.getByRole('heading', { name: 'Achievements' })).toBeVisible();
   } else {
     await expect(points.locator('[data-points-boost]')).toHaveText('+0');

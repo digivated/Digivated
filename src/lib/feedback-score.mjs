@@ -1,9 +1,22 @@
+import { COMMUNITY_STATUSES } from './reputation.mjs';
+
 // Shared by the visit prompt and the server (which decides). A comment left after
 // visiting a product earns points when it is specific and the visitor spent real
 // time on the product. Points earned this week lift the commenter's own launch.
 export const REVIEW_MIN_SECONDS = 20;
 export const DAILY_POINT_CAP = 60;
 export const BOOST_POINTS_PER_VOTE = 10;
+export const CONTRIBUTOR_MINIMUM = COMMUNITY_STATUSES.find(status => status.name === 'Contributor').minimum;
+
+// Top-up so the first qualifying award can reach Contributor. Zero once the
+// member is already there. The award script grants this at most once per account
+// and trims it to the daily cap.
+export function firstFeedbackBonus(lifetime, basePoints, goal = CONTRIBUTOR_MINIMUM) {
+  const total = Number(lifetime) || 0;
+  const base = Number(basePoints) || 0;
+  if (base <= 0 || total >= goal) return 0;
+  return Math.max(0, goal - (total + base));
+}
 
 const words = value => String(value || '').toLowerCase().match(/[\p{L}\p{N}']+/gu) || [];
 

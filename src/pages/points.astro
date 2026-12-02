@@ -8,18 +8,24 @@ import '../styles/reputation.css';
 import { COMMUNITY_STATUSES, REPUTATION_AWARDS, REPUTATION_ACHIEVEMENTS } from '../lib/reputation.mjs';
 const reputation = process.env.DIGIVATED_REPUTATION === '1';
 const discovery = process.env.DIGIVATED_REPUTATION_DISCOVERY === '1';
+const firstGoal = COMMUNITY_STATUSES[1];
+const questStops = [
+  [6, 64], [20, 18], [36, 70], [52, 16], [68, 68], [84, 20], [96, 52],
+];
 const sections = [
   ['reputation-overview', 'Points', 0], ['reputation-statuses', 'Statuses', 2],
   ['reputation-achievements', 'Achievements', 3], ['reputation-activity', 'Activity', 4],
 ];
 ---
 <Platform title="Feedback Points" description="Give makers useful feedback, earn Feedback Points, and give your own product a boost in the Digivated directory.">
-  <article class="points-page" data-feedback-points data-reputation={reputation ? "enabled" : undefined}>
+  <article class="points-page" data-feedback-points data-reputation={reputation ? "enabled" : undefined} data-discovery={discovery ? "on" : undefined}>
     {reputation ? <>
       <header class="reputation-hero">
+        <div class="reputation-hero-depth" aria-hidden="true"><span></span><span></span><span></span></div>
         <div class="reputation-hero-copy">
           <h1>Feedback Points</h1>
           <p>Try a project and share what worked or what could be better. Useful feedback earns points and builds your community status.</p>
+          <p class="reputation-next-goal" data-next-goal>{firstGoal.minimum} points to {firstGoal.name}</p>
           <div class="points-actions">
             <a class="button primary" href="/discover?sort=needs">Find projects to review <span class="reputation-cta-arrow"><UiIcon name="arrow" size={17}/></span></a>
             <a class="button" href="/login?next=%2Fpoints" data-points-signin>Sign in to track points</a>
@@ -70,9 +76,17 @@ const sections = [
           <div><dt>{reputation ? "Community status" : "Directory boost"}</dt><dd data-points-boost></dd></div>
         </dl>
         <div class="points-meter">
-          <span data-points-progress-label>Progress to your next boost</span>
-          <div class="points-track" role="progressbar" aria-label="Progress to your next boost" aria-valuemin="0" aria-valuemax={reputation ? 100 : BOOST_POINTS_PER_VOTE} aria-valuenow="0">
-            <span data-points-fill></span>
+          {reputation && <div class="points-ring" data-points-ring aria-hidden="true">
+            <svg viewBox="0 0 36 36">
+              <circle class="points-ring-track" cx="18" cy="18" r="15.5"/>
+              <circle class="points-ring-value" cx="18" cy="18" r="15.5"/>
+            </svg>
+          </div>}
+          <div class="points-meter-copy">
+            <span data-points-progress-label>Progress to your next boost</span>
+            <div class="points-track" role="progressbar" aria-label="Progress to your next boost" aria-valuemin="0" aria-valuemax={reputation ? 100 : BOOST_POINTS_PER_VOTE} aria-valuenow="0">
+              <span data-points-fill></span>
+            </div>
           </div>
         </div>
       </div>
@@ -83,7 +97,7 @@ const sections = [
       <section class="reputation-section" aria-labelledby="reputation-earning">
         <div class="reputation-heading"><span class="reputation-icon"><ReputationMark award="meaningful" size={22}/></span><div>
           <h2 id="reputation-earning">Ways to earn</h2>
-          <p>Try a project and share specific feedback. Earn up to {DAILY_POINT_CAP} FP per day.</p>
+          <p>Try a project and share specific feedback. Earn up to {DAILY_POINT_CAP} points per day. The first time you earn points, a one-time bonus fills the gap to {firstGoal.name}.</p>
         </div></div>
         <dl class="reputation-awards">
           {Object.entries(REPUTATION_AWARDS).map(([id, award]) => <div data-reputation-award={award.label}>
@@ -91,6 +105,19 @@ const sections = [
             <dd>+{award.points} <span>FP</span></dd>
           </div>)}
         </dl>
+        <article class="quest-card" data-weekly-quest>
+          <div class="quest-card-head">
+            <span class="reputation-icon"><ReputationMark award="challenge" size={28}/></span>
+            <div>
+              <h3>Weekly quest</h3>
+              <p>Leave useful feedback on 3 different projects this week.</p>
+            </div>
+          </div>
+          <p class="quest-reward">Reward preview <strong>+{REPUTATION_AWARDS.challenge.points} points</strong></p>
+          <p data-quest-count>0/3 projects</p>
+          <div class="quest-meter" aria-hidden="true"><span data-quest-fill></span></div>
+          <p data-quest-countdown>This week</p>
+        </article>
         <p class="points-fine reputation-note"><ReputationMark tier={2} size={16}/><span>An owner verifies higher-value contributions. The weekly challenge requires qualifying feedback on three different projects in the same week.</span></p>
       </section>
       <section class="reputation-section" aria-labelledby="reputation-statuses">
@@ -98,8 +125,21 @@ const sections = [
           <h2 id="reputation-statuses">Community statuses</h2>
           <p>Your lifetime Feedback Points determine your status.</p>
         </div></div>
+        <div class="quest-path" data-quest-path>
+          <svg class="quest-path-art" viewBox="0 0 700 160" aria-hidden="true">
+            <path class="quest-path-track" pathLength="1" d="M28 108C78 108 86 36 146 36C206 36 206 124 270 124C334 124 334 32 400 32C466 32 466 122 528 122C590 122 600 40 672 96"/>
+            <path class="quest-path-trail" pathLength="1" d="M28 108C78 108 86 36 146 36C206 36 206 124 270 124C334 124 334 32 400 32C466 32 466 122 528 122C590 122 600 40 672 96"/>
+          </svg>
+          <ol>
+            {COMMUNITY_STATUSES.map((tier, index) => <li data-quest-node={index} data-quest-locked={index ? '' : undefined} style={`--node-x:${questStops[index][0]}%;--node-y:${questStops[index][1]}%`}>
+              <span class="reputation-medallion"><ReputationMark tier={index} size={28}/></span>
+              {index > 0 && <span class="quest-lock"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="11" width="12" height="8" rx="2"/><path d="M8.5 11V8.5a3.5 3.5 0 0 1 7 0V11"/></svg><span class="sr-only">Locked</span></span>}
+              <small>{tier.name}</small>
+            </li>)}
+          </ol>
+        </div>
         <ol class="reputation-milestones">
-          {COMMUNITY_STATUSES.map((tier, index) => <li data-reputation-milestone={tier.name} data-tier-style={index}>
+          {COMMUNITY_STATUSES.map((tier, index) => <li data-reputation-milestone={tier.name} data-tier-style={index} data-tier-locked={index ? '' : undefined}>
             <span class="reputation-icon"><ReputationMark tier={index} size={22}/></span>
             <div><strong>{tier.name}</strong><small>{tier.minimum.toLocaleString('en-US')} lifetime FP</small></div>
             {discovery && <span class="reputation-boost-tag">{tier.boost ? `+${tier.boost}% discovery` : 'Standard discovery'}</span>}
@@ -116,7 +156,7 @@ const sections = [
           {REPUTATION_ACHIEVEMENTS.map(item => <li data-achievement={item.id} data-target={item.target}>
             <div class="reputation-achievement-top">
               <span class="reputation-icon"><ReputationMark achievement={item.id} size={23}/></span>
-              <span class="reputation-lock" data-achievement-lock><UiIcon name="lock" size={15}/><span class="sr-only">Locked</span></span>
+              <span class="reputation-lock" data-achievement-lock><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="11" width="12" height="8" rx="2"/><path d="M8.5 11V8.5a3.5 3.5 0 0 1 7 0V11"/></svg><span class="sr-only">Locked</span></span>
             </div>
             <h3>{item.name}</h3>
             <p>{item.description}</p>
@@ -135,7 +175,7 @@ const sections = [
             <h2 id="reputation-activity">Activity</h2><p>Points, status upgrades, and unlocks.</p>
           </div></div>
           <div class="reputation-empty dg-empty" data-reputation-activity-empty>
-            <div class="dg-empty-art" aria-hidden="true"><svg viewBox="0 0 80 64" width="80" height="64" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="40" cy="32" r="16"/><path d="M40 22 v20 M32 32 h16"/></svg></div>
+            <div class="dg-empty-art" aria-hidden="true"><svg class="points-mascot" viewBox="0 0 64 64" width="54" height="54"><circle cx="32" cy="32" r="22" fill="#2f8f86"/><circle cx="32" cy="32" r="22" fill="none" stroke="#fff" stroke-width="2"/><circle cx="24" cy="28" r="2.4" fill="#fff"/><circle cx="40" cy="28" r="2.4" fill="#fff"/><path d="M24 38c2.4 3 6 4.4 8 4.4s5.6-1.4 8-4.4" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg></div>
             <p data-reputation-activity-state>Sign in to see your recent Feedback Points.</p>
             <a class="button" href="/discover?sort=needs">Find a project to review</a>
           </div>
@@ -147,7 +187,7 @@ const sections = [
           </div></div>
           <div class="reputation-period-tabs" role="group" aria-label="Period" data-period-tabs><button type="button" data-period="weekly" aria-pressed="true">This week</button><button type="button" data-period="monthly" aria-pressed="false">This month</button><button type="button" data-period="all" aria-pressed="false">All time</button></div><label class="reputation-period" hidden><span>Period</span><select data-reputation-period><option value="weekly">This week</option><option value="monthly">This month</option><option value="all">All time</option></select></label>
           <div class="reputation-empty dg-empty" data-reputation-board-empty>
-            <div class="dg-empty-art" aria-hidden="true"><svg viewBox="0 0 80 64" width="80" height="64" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="28" cy="24" r="8"/><circle cx="52" cy="24" r="8"/><path d="M16 48c2-8 8-12 12-12s10 4 12 12 M40 48c2-8 8-12 12-12s10 4 12 12"/></svg></div>
+            <div class="dg-empty-art" aria-hidden="true"><svg class="points-mascot" viewBox="0 0 64 64" width="54" height="54"><circle cx="32" cy="32" r="22" fill="#e0b03a"/><circle cx="32" cy="32" r="22" fill="none" stroke="#fff" stroke-width="2"/><circle cx="24" cy="28" r="2.4" fill="#fff"/><circle cx="40" cy="28" r="2.4" fill="#fff"/><path d="M24 38c2.4 3 6 4.4 8 4.4s5.6-1.4 8-4.4" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg></div>
             <p data-reputation-board-state role="status">Loading contributors…</p>
           </div>
           <ol class="reputation-feed" data-reputation-board></ol>
@@ -161,7 +201,15 @@ const sections = [
         <li><span class="points-icon"><UiIcon name="comment" size={18}/></span><h3>Share something useful</h3><p>Return and leave specific feedback for 5 points. A detailed review can earn 10.</p></li>
         <li><span class="points-icon"><UiIcon name="sparkle" size={18}/></span><h3>Move up in Top</h3><p>Every {BOOST_POINTS_PER_VOTE} points earned in the past seven days adds 1 to your published projects’ directory score.</p></li>
       </ol>
-      <p class="points-fine">Earn points once per project, up to {DAILY_POINT_CAP} per day. Reviews of your own projects, spam, and comments with links earn no points.</p>
+      <p class="points-fine">Earn points once per project, up to {DAILY_POINT_CAP} per day. Your first useful comment includes a one-time bonus that fills the gap to {firstGoal.name} ({firstGoal.minimum} points). Reviews of your own projects, spam, and short comments earn no points.</p>
+      <h2>Community statuses</h2>
+      <ol class="points-statuses">
+        {COMMUNITY_STATUSES.filter(tier => tier.minimum > 0).map((tier, index) => <li>
+          <ReputationMark tier={index + 1} size={22}/>
+          <strong>{tier.name}</strong>
+          <span>{tier.minimum.toLocaleString('en-US')} points{tier.boost ? ` · +${tier.boost}%` : ''}</span>
+        </li>)}
+      </ol>
     </section>
 
     <section class="points-example" aria-labelledby="points-example-title" data-points-example>

@@ -1,12 +1,22 @@
 export const COMMUNITY_STATUSES = [
   { name: 'Newcomer', minimum: 0, boost: 0, emblem: '○' },
-  { name: 'Contributor', minimum: 100, boost: 5, emblem: '△' },
-  { name: 'Trusted Contributor', minimum: 300, boost: 10, emblem: '◇' },
-  { name: 'Community Expert', minimum: 750, boost: 15, emblem: '✦' },
-  { name: 'Community Leader', minimum: 1500, boost: 20, emblem: '⬡' },
-  { name: 'Digivated Elite', minimum: 3000, boost: 25, emblem: '✧' },
-  { name: 'Digivated Legend', minimum: 5000, boost: 30, emblem: '♕' },
+  { name: 'Contributor', minimum: 10, boost: 5, emblem: '△' },
+  { name: 'Trusted Contributor', minimum: 30, boost: 10, emblem: '◇' },
+  { name: 'Community Expert', minimum: 75, boost: 15, emblem: '✦' },
+  { name: 'Community Leader', minimum: 150, boost: 20, emblem: '⬡' },
+  { name: 'Digivated Elite', minimum: 300, boost: 25, emblem: '✧' },
+  { name: 'Digivated Legend', minimum: 500, boost: 30, emblem: '♕' },
 ];
+
+const DAY_MS = 86_400_000;
+const WEEK_MS = 7 * DAY_MS;
+
+// Same week index the reputation ledger uses (Monday-aligned via the +3 day offset).
+export function communityWeek(now = Date.now()) {
+  const index = Math.floor((now + 3 * DAY_MS) / WEEK_MS);
+  const start = index * WEEK_MS - 3 * DAY_MS;
+  return { index, start, end: start + WEEK_MS };
+}
 
 export const REPUTATION_AWARDS = {
   meaningful: { label: 'Meaningful feedback', points: 10 },

@@ -353,3 +353,220 @@
     color: #b7ddd0 !important;
   }
 }
+
+@layer icon-polish {
+  .points-page[data-reputation] {
+    --rep-ink: #1c1c22;
+  }
+  .reputation-hero { position: relative; }
+  .reputation-hero-copy, .reputation-explorer { position: relative; z-index: 1; }
+  .reputation-hero-depth {
+    position: absolute;
+    inset: -12px 0 auto;
+    height: 180px;
+    pointer-events: none;
+    z-index: 0;
+  }
+  .reputation-hero-depth span {
+    position: absolute;
+    border-radius: 50%;
+    opacity: .55;
+    filter: blur(2px);
+  }
+  .reputation-hero-depth span:nth-child(1) {
+    width: 140px; height: 140px; left: 8%; top: 10px;
+    background: radial-gradient(circle, #d7f3ec, #d7f3ec00 70%);
+    transform: translate3d(calc(var(--hx, 0) * 16px), calc(var(--hy, 0) * 10px + var(--hs, 0) * -14px), 0);
+  }
+  .reputation-hero-depth span:nth-child(2) {
+    width: 180px; height: 120px; right: 6%; top: 24px;
+    background: radial-gradient(circle, #efe4fb, #efe4fb00 70%);
+    transform: translate3d(calc(var(--hx, 0) * -22px), calc(var(--hy, 0) * 12px + var(--hs, 0) * -20px), 0);
+  }
+  .reputation-hero-depth span:nth-child(3) {
+    width: 90px; height: 90px; left: 42%; top: 0;
+    background: radial-gradient(circle, #fff1c9, #fff1c900 70%);
+    transform: translate3d(calc(var(--hx, 0) * 10px), calc(var(--hy, 0) * -8px + var(--hs, 0) * -10px), 0);
+  }
+  .reputation-next-goal {
+    margin: 12px 0 0 !important;
+    color: #1c1c22 !important;
+    font-size: 1.05rem !important;
+    font-weight: 720 !important;
+  }
+  .points-page[data-reputation] .reputation-section,
+  .points-page[data-reputation] .points-balance,
+  .points-page[data-reputation] .quest-card {
+    background: linear-gradient(180deg, #fff 0%, #f6f7fb 100%) !important;
+  }
+  .points-meter { grid-template-columns: auto minmax(0, 1fr); align-items: center; }
+  .points-ring { width: 54px; height: 54px; }
+  .points-ring svg { width: 54px; height: 54px; transform: rotate(-90deg); }
+  .points-ring-track { fill: none; stroke: #e6e6ee; stroke-width: 3.2; }
+  .points-ring-value {
+    fill: none;
+    stroke: #2f8f86;
+    stroke-width: 3.2;
+    stroke-linecap: round;
+    stroke-dasharray: 97.4;
+    stroke-dashoffset: calc(97.4 * (1 - var(--points-progress, 0)));
+  }
+  .quest-card {
+    display: grid;
+    gap: 8px;
+    margin-top: 14px;
+    padding: 14px;
+    border: 1px solid #e2e2e7 !important;
+    border-radius: 16px !important;
+  }
+  .quest-card-head, .quest-card h3 { display: flex; gap: 10px; align-items: center; }
+  .quest-card h3 { margin: 0 !important; font-size: 1rem !important; }
+  .quest-card p { margin: 0; }
+  .quest-reward strong { color: #1f6b52; }
+  .quest-meter { height: 6px; border-radius: 99px; background: #e6e6ee; overflow: hidden; }
+  .quest-meter span {
+    display: block;
+    height: 100%;
+    background: #2f8f86;
+    transform: scaleX(var(--quest-fill, 0));
+    transform-origin: left;
+  }
+  .quest-path { position: relative; min-height: 168px; margin: 0 0 16px; }
+  .quest-path-art { width: 100%; height: 150px; display: block; }
+  .quest-path-track, .quest-path-trail { fill: none; stroke-linecap: round; stroke-width: 3; }
+  .quest-path-track { stroke: #e1e1e8; }
+  .quest-path-trail {
+    stroke: #2f8f86;
+    stroke-dasharray: 1;
+    stroke-dashoffset: calc(1 - var(--quest-step, 0) / 6);
+  }
+  .quest-path ol {
+    position: absolute;
+    inset: 0;
+    margin: 0 !important;
+    padding: 0 !important;
+    list-style: none !important;
+  }
+  .quest-path li {
+    position: absolute;
+    left: var(--node-x);
+    top: var(--node-y);
+    transform: translate(-50%, -16px);
+    display: grid;
+    justify-items: center;
+    gap: 2px;
+    width: 92px;
+    text-align: center;
+  }
+  .quest-path .reputation-medallion { position: relative; width: 32px !important; height: 32px !important; }
+  .quest-path small { color: #3f3f48; font-size: .68rem; font-weight: 650; line-height: 1.15; }
+  .quest-lock {
+    position: absolute;
+    top: -5px;
+    right: -7px;
+    color: #5c4d3d;
+  }
+  .points-page[data-reputation] .reputation-medal {
+    filter: drop-shadow(0 1.5px 1.5px #22242b33) !important;
+  }
+  .points-page[data-reputation] [data-quest-locked] .reputation-medal,
+  .points-page[data-reputation] [data-tier-locked] .reputation-medal {
+    filter: grayscale(1) brightness(.78) !important;
+    opacity: .62;
+  }
+  .points-page[data-reputation] [data-quest-next] .reputation-medal,
+  .points-page[data-reputation] [data-tier-current] .reputation-medal {
+    filter: drop-shadow(0 2px 2px #22242b2e) drop-shadow(0 0 7px #2f8f8666) !important;
+  }
+  .points-page[data-reputation] .reputation-medal.is-legend,
+  .points-page[data-reputation] [data-tier-current] .reputation-medal.is-legend,
+  .points-page[data-reputation] [data-quest-current] .reputation-medal.is-legend {
+    filter: drop-shadow(0 2px 2px #8a641055) drop-shadow(0 0 9px #e0b03acc) !important;
+  }
+  .reputation-achievements > li { overflow: visible !important; }
+  .reputation-medal { overflow: visible; }
+  .points-mascot { width: 54px; height: 54px; }
+  .reputation-feed > li, .points-stats > div, .quest-card { position: relative; }
+  .reputation-achievements > li { transform-style: preserve-3d; }
+  @media (max-width: 700px) {
+    .quest-path { min-height: 0; }
+    .quest-path-art { display: none; }
+    .quest-path ol {
+      position: static;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px 6px;
+    }
+    .quest-path li {
+      position: static;
+      transform: none;
+      width: auto;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .points-ring-value, .quest-meter span { transition: stroke-dashoffset .7s cubic-bezier(.2,.8,.2,1), transform .7s cubic-bezier(.2,.8,.2,1); }
+    .points-page[data-reputation] .is-revealed { animation: reputation-arrive .55s cubic-bezier(.2,.75,.25,1) both; }
+    .is-inview :is(.reputation-medallion, .reputation-icon:has(.reputation-medal)) { animation: medal-float 1s ease-in-out infinite; }
+    .is-inview .medal-shine { animation: medal-shine 1s ease-in-out infinite; }
+    .is-inview .points-mascot { animation: medal-float 1s ease-in-out infinite; }
+    .is-inview .rm-bug { animation: bug-scuttle .8s ease-in-out infinite; }
+    .is-inview .rm-heart { animation: heart-pulse .9s ease-in-out infinite; }
+    .is-inview .rm-flame, .points-page[data-reputation] [data-streak-live] .rm-flame { animation: flame-flicker .7s ease-in-out infinite; }
+    .is-inview .rm-star { animation: star-twinkle .9s ease-in-out infinite; }
+    .is-inview .rm-draw path { stroke-dasharray: 28; animation: draw-stroke .95s ease-in-out infinite; }
+    .is-inview .rm-check path:last-child { stroke-dasharray: 16; animation: draw-stroke .9s ease-in-out infinite; }
+    .reputation-feed > li.is-fresh { animation: reputation-arrive .45s cubic-bezier(.2,.8,.2,1) both; }
+    .reputation-achievements > li.is-flipping { animation: card-flip .7s cubic-bezier(.2,.8,.2,1) both; }
+    .is-unlocking .quest-lock, .is-unlocking .reputation-lock { animation: lock-pop .7s ease both; }
+    :is(a, button, li):is(:hover, :focus-visible) :is(.reputation-medallion, .reputation-icon:has(.reputation-medal)) { animation: medal-tilt .45s cubic-bezier(.2,.8,.2,1) both; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .points-page[data-reputation] .is-revealed { animation: level-fade .2s ease both; }
+    .points-ring-value, .quest-meter span, .reputation-medal, .reputation-medallion, .reputation-icon:has(.reputation-medal), .rm-bug, .rm-heart, .rm-flame, .rm-star, .rm-draw path, .rm-check path, .points-mascot { animation: none !important; transition: none !important; }
+  }
+}
+@keyframes medal-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-2px); }
+}
+@keyframes medal-shine {
+  0%, 100% { opacity: .55; }
+  50% { opacity: 1; }
+}
+@keyframes medal-tilt {
+  0% { transform: rotate(0) scale(1); }
+  50% { transform: rotate(-6deg) scale(1.06); }
+  100% { transform: rotate(0) scale(1); }
+}
+@keyframes bug-scuttle {
+  0%, 100% { transform: translateX(0); }
+  30% { transform: translateX(-1.5px); }
+  70% { transform: translateX(1.5px); }
+}
+@keyframes heart-pulse {
+  0%, 100% { transform: scale(1); }
+  45% { transform: scale(1.1); }
+}
+@keyframes flame-flicker {
+  0%, 100% { transform: scaleY(1) rotate(0); }
+  40% { transform: scaleY(1.06) rotate(-3deg); }
+  70% { transform: scaleY(.96) rotate(3deg); }
+}
+@keyframes star-twinkle {
+  0%, 100% { opacity: .72; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.08); }
+}
+@keyframes draw-stroke {
+  0% { stroke-dashoffset: 28; }
+  40%, 100% { stroke-dashoffset: 0; }
+}
+@keyframes card-flip {
+  0% { transform: rotateY(0); }
+  45% { transform: rotateY(90deg); }
+  100% { transform: rotateY(0); }
+}
+@keyframes lock-pop {
+  0% { opacity: 1; transform: scale(1); }
+  40% { opacity: 1; transform: scale(1.2) rotate(-8deg); }
+  100% { opacity: 0; transform: translateY(-8px) scale(1.3); }
+}

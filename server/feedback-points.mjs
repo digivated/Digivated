@@ -2,7 +2,7 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 import { redisClient } from './submissions.mjs';
 import { validId } from './admin-store.mjs';
 import { verifiedAccount } from './project-account.mjs';
-import { DAILY_POINT_CAP, boostVotes, scoreReview } from '../src/lib/feedback-score.mjs';
+import { CONTRIBUTOR_MINIMUM, DAILY_POINT_CAP, boostVotes, scoreReview } from '../src/lib/feedback-score.mjs';
 import { DiscussionError, ensureIdentity, guardPost, postComment, readJson, resolveSubject } from './discussions.mjs';
 import { inLaunchBatch } from '../src/lib/launch-calendar.mjs';
 import { COMMUNITY_STATUSES, communityProgress, publicReputation } from '../src/lib/reputation.mjs';
@@ -19,19 +19,34 @@ const WEEK = 7 * 86_400_000;
 const TOKEN_MAX_AGE = 6 * 3_600_000;
 export { pointsTotalKey, pointsLedgerKey };
 
-// KEYS: award marker, daily counter, ledger, total. ARGV: points, now, member, cap.
-// Returns {awarded, total}; awarded 0 = already rewarded for this project, -1 = daily cap.
+// KEYS: award marker, daily counter, ledger, total, first-feedback marker.
+// ARGV: points, now, member, cap, contributor minimum.
+// Returns {awarded, total, bonus}. awarded 0 = already rewarded, -1 = daily cap.
+// The bonus is granted once per account, only while lifetime points are still
+// under Contributor, and only with room left in the daily cap.
 export const AWARD = `
-if redis.call('EXISTS',KEYS[1])==1 then return {0,tonumber(redis.call('GET',KEYS[4]) or '0')} end
+if redis.call('EXISTS',KEYS[1])==1 then return {0,tonumber(redis.call('GET',KEYS[4]) or '0'),0} end
 local used=tonumber(redis.call('GET',KEYS[2]) or '0')
-local points=math.min(tonumber(ARGV[1]),tonumber(ARGV[4])-used)
-if points<=0 then return {-1,tonumber(redis.call('GET',KEYS[4]) or '0')} end
+local base=tonumber(ARGV[1])
+local total0=tonumber(redis.call('GET',KEYS[4]) or '0')
+local goal=tonumber(ARGV[5])
+local room=tonumber(ARGV[4])-used
+local baseAward=math.min(base,math.max(room,0))
+if baseAward<=0 then return {-1,total0,0} end
+local bonus=0
+if redis.call('EXISTS',KEYS[5])~=1 and total0<goal then
+  bonus=math.min(math.max(0,goal-(total0+baseAward)),room-baseAward)
+end
+if bonus>0 then
+  if not redis.call('SET',KEYS[5],'1','NX') then bonus=0 end
+elseif total0+baseAward>=goal then redis.call('SET',KEYS[5],'1','NX') end
+local points=baseAward+bonus
 redis.call('SET',KEYS[1],ARGV[2])
 redis.call('INCRBY',KEYS[2],points); redis.call('EXPIRE',KEYS[2],172800)
 redis.call('ZADD',KEYS[3],ARGV[2],ARGV[3]..':'..points)
 redis.call('ZREMRANGEBYSCORE',KEYS[3],'-inf',tonumber(ARGV[2])-31536000000)
 local total=redis.call('INCRBY',KEYS[4],points)
-return {points,total}`;
+return {points,total,bonus}`;
 
 const sign = (secret, value) => createHmac('sha256', secret).update(value).digest('base64url');
 export function visitToken(secret, project, visitor, now = Date.now()) {
@@ -185,7 +200,7 @@ export function makeFeedbackPointsHandler(deps = {}) {
       if (!score.visited) return send(201, { ...result, reason: 'short-visit' });
       const day = new Date(now).toISOString().slice(0, 10);
       const keys = [`digivated:points:award:${account.id}:${id}`, `digivated:points:day:${account.id}:${day}`,
-        pointsLedgerKey(account.id), pointsTotalKey(account.id)];
+        pointsLedgerKey(account.id), pointsTotalKey(account.id), `digivated:points:first:${account.id}`];
       let award;
       if (env.DIGIVATED_REPUTATION === '1') {
         const reason = 'meaningful';
@@ -197,15 +212,16 @@ export function makeFeedbackPointsHandler(deps = {}) {
           networkBucket: sign(secret, `reputation:${ip || 'fixture'}`),
         });
       } else {
-        award = await redis(['EVAL', AWARD, 4, ...keys, score.points, now, `${id}:${entry.id}`, DAILY_POINT_CAP]);
+        award = await redis(['EVAL', AWARD, 5, ...keys, score.points, now, `${id}:${entry.id}`, DAILY_POINT_CAP, CONTRIBUTOR_MINIMUM]);
       }
-      const [awarded, total] = award;
+      const [awarded, total, bonusAwarded] = award;
       const points = Math.max(0, Number(awarded) || 0);
+      const bonus = Math.max(0, Number(bonusAwarded) || 0);
       const updated = Number(total) || 0;
       const previous = communityProgress(updated - points).current;
       const current = communityProgress(updated).current;
       const upgrade = env.DIGIVATED_REPUTATION === '1' && current !== previous ? publicReputation(updated) : null;
-      return send(201, { ...result, points, total: updated, ...(upgrade ? { upgrade } : {}), reason: points ? 'awarded' : Number(awarded) < 0 ? 'daily-cap' : 'already-rewarded' });
+      return send(201, { ...result, points, total: updated, ...(bonus ? { bonus } : {}), ...(upgrade ? { upgrade } : {}), reason: points ? 'awarded' : Number(awarded) < 0 ? 'daily-cap' : 'already-rewarded' });
     } catch (error) {
       if (error instanceof DiscussionError) return send(error.status, { error: error.message, ...error.extra });
       return send(503, { error: 'This action is temporarily unavailable. Please try again later.' });
