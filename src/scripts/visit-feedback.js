@@ -2,6 +2,7 @@ import { REVIEW_MIN_SECONDS } from '../lib/feedback-score.mjs';
 import { celebrate } from './celebrate.js';
 import { COMMENT_MAX } from '../data/forums.mjs';
 import { api, session, signInPrompt } from './discussion.js';
+import { showLevelUp } from './level-up.js';
 
 // After someone opens a product from Digivated and comes back, a small card asks
 // one question. The answer is posted to the project's discussion. Specific comments
@@ -77,11 +78,16 @@ function done(data) {
     const sparks = el('span', null, 'dg-sparks'); sparks.setAttribute('aria-hidden', 'true');
     sparks.hidden = reduced.matches;
     for (let i = 0; i < 12; i++) { const s = el('span', ['+', '*', '·'][i % 3]); s.style.setProperty('--a', `${30 * i}deg`); s.style.setProperty('--d', `${44 + (i % 3) * 16}px`); sparks.append(s); }
-    award.append(sparks); box.append(award);
+    const floater = el('span', `+${data.points}`, 'dg-points-floater');
+    floater.setAttribute('aria-hidden', 'true');
+    floater.hidden = reduced.matches;
+    award.append(sparks, floater); box.append(award);
+    if (data.bonus) box.append(el('p', 'Includes a first feedback bonus.', 'dg-award-copy'));
     if (data.upgrade) {
       box.append(el('p', `${data.upgrade.emblem} You reached ${data.upgrade.status}.`, 'dg-award-copy'));
+      showLevelUp(data.upgrade);
     }
-    document.dispatchEvent(new CustomEvent('digivated:points-awarded', { detail: { points: data.points, total: data.total } }));
+    document.dispatchEvent(new CustomEvent('digivated:points-awarded', { detail: { points: data.points, total: data.total, bonus: data.bonus, upgrade: data.upgrade } }));
     if (Number(data.total) === Number(data.points)) celebrate('First feedback point');
   }
   box.append(el('p', 'Comment posted. The maker has been notified.', 'dg-award-copy'));

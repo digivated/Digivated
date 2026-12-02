@@ -8,7 +8,10 @@ test('community statuses use lifetime thresholds without rounding up', () => {
     assert.equal(communityProgress(status.minimum).current, status);
     if (index) assert.equal(communityProgress(status.minimum - 1).current, COMMUNITY_STATUSES[index - 1]);
   }
-  assert.equal(communityProgress(200).progress, 0.5);
+  assert.equal(communityProgress(20).progress, 0.5);
+  assert.equal(communityProgress(12).current.name, 'Contributor');
+  assert.equal(Math.round(communityProgress(12).progress * 100), 10);
+  assert.equal(communityProgress(500).next, null);
   assert.equal(communityProgress(6000).next, null);
 });
 

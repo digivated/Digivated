@@ -128,6 +128,28 @@
     }
   }
 }
+@layer icon-polish {
+  #digivated-root .dg-d-item { position: relative; }
+  #digivated-root .dg-helpful-spark {
+    position: absolute;
+    left: 28px;
+    top: 18px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #e0b03a;
+    pointer-events: none;
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #digivated-root .dg-helpful-spark { animation: dg-helpful-spark .7s ease-out forwards; }
+}
+@keyframes dg-helpful-spark {
+  from { opacity: 1; transform: translate(0, 0) scale(1); }
+  to { opacity: 0; transform: translate(var(--x), var(--y)) scale(.4); }
+}
+
 /* Members who joined as Browsers get a quiet label beside their name. */
 @layer ascii {
   #digivated-root .dg-discussion .dg-role-pill {

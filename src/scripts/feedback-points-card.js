@@ -1,7 +1,8 @@
 import { accountSession } from './account-session.js';
 import { emptyState } from './empty-state.js';
-import { COMMUNITY_STATUSES, communityProgress } from '../lib/reputation.mjs';
+import { COMMUNITY_STATUSES, communityProgress, communityWeek } from '../lib/reputation.mjs';
 import { boostProgress } from '../lib/feedback-score.mjs';
+import { showLevelUp } from './level-up.js';
 
 const page = document.querySelector('[data-feedback-points]');
 const header = document.querySelector('[data-site-header]');
@@ -37,6 +38,75 @@ if (page && header) {
   const milestones = [...page.querySelectorAll('[data-reputation-milestone]')];
   const tierAnnouncement = find('[data-tier-announcement]');
   let selectedManually = false;
+  let seenActivity = null;
+  let seenStatus = null;
+  let seenUnlocked = null;
+  let shownTotal = 0;
+  const goalLine = find('[data-next-goal]');
+  const firstGoal = COMMUNITY_STATUSES[1];
+
+  function goalText(total) {
+    const { current, next } = communityProgress(total);
+    return next ? `${format.format(Math.max(0, next.minimum - total))} points to ${next.name}` : `${current.name} reached`;
+  }
+
+  function paintQuest(total) {
+    const { current, next } = communityProgress(Number(total) || 0);
+    const index = Math.max(0, COMMUNITY_STATUSES.indexOf(current));
+    const path = find('[data-quest-path]');
+    path?.style.setProperty('--quest-step', String(index));
+    path?.querySelectorAll('[data-quest-node]').forEach((node, position) => {
+      const locked = position > index;
+      const wasLocked = node.hasAttribute('data-quest-locked');
+      node.toggleAttribute('data-quest-locked', locked);
+      node.toggleAttribute('data-quest-current', position === index);
+      node.toggleAttribute('data-quest-next', Boolean(next) && position === index + 1);
+      if (wasLocked && !locked && seenStatus !== null) node.classList.add('is-unlocking');
+    });
+    milestones.forEach((milestone, position) => {
+      const locked = position > index;
+      const wasLocked = milestone.hasAttribute('data-tier-locked');
+      milestone.toggleAttribute('data-tier-locked', locked);
+      if (wasLocked && !locked && seenStatus !== null) milestone.classList.add('is-unlocking');
+    });
+  }
+
+  function noteStatus(total) {
+    const index = Math.max(0, COMMUNITY_STATUSES.indexOf(communityProgress(total).current));
+    if (seenStatus !== null && index > seenStatus) {
+      const tier = COMMUNITY_STATUSES[index];
+      showLevelUp({ status: tier.name, emblem: tier.emblem }, { discovery: page.dataset.discovery === 'on' });
+    }
+    seenStatus = index;
+  }
+
+  function paintChallenge(data) {
+    const done = Math.max(0, Math.min(3, Number(data?.challenge?.done) || 0));
+    const count = find('[data-quest-count]');
+    if (count) count.textContent = `${format.format(done)}/3 projects`;
+    find('[data-quest-fill]')?.style.setProperty('--quest-fill', String(done / 3));
+  }
+
+  function paintClock() {
+    const clock = find('[data-quest-countdown]');
+    if (!clock) return;
+    const left = Math.max(0, communityWeek().end - Date.now());
+    const days = Math.floor(left / 86_400_000);
+    const hours = Math.floor((left % 86_400_000) / 3_600_000);
+    const minutes = Math.floor((left % 3_600_000) / 60_000);
+    clock.textContent = days > 0 ? `${days}d ${hours}h left` : `${hours}h ${minutes}m left`;
+  }
+
+  function floatAward(anchor, amount) {
+    if (!anchor || reduce.matches || !(amount > 0)) return;
+    const host = anchor.closest('div') || anchor;
+    const floater = document.createElement('span');
+    floater.className = 'reputation-plus';
+    floater.textContent = `+${format.format(amount)}`;
+    floater.setAttribute('aria-hidden', 'true');
+    host.append(floater);
+    setTimeout(() => floater.remove(), 900);
+  }
 
   function selectTier(index, announce = false) {
     tierPicker?.style.setProperty('--selected-tier', String(index));
@@ -91,12 +161,22 @@ if (page && header) {
       button.setAttribute('aria-pressed', String(equipped));
       const target = Number(card.dataset.target);
       const count = Math.max(0, Math.min(target, Number(entry?.count) || 0));
-      card.toggleAttribute('data-achievement-unlocked', Boolean(entry?.unlocked));
-      card.querySelector('[data-achievement-lock]').hidden = Boolean(entry?.unlocked);
+      const unlocked = Boolean(entry?.unlocked);
+      const known = seenUnlocked?.get(card.dataset.achievement);
+      card.toggleAttribute('data-achievement-unlocked', unlocked);
+      card.toggleAttribute('data-streak-live', card.dataset.achievement === 'streak' && Number(entry?.count) > 0);
+      const lock = card.querySelector('[data-achievement-lock]');
+      if (seenUnlocked && unlocked && !known) {
+        card.classList.add('is-flipping');
+        lock.hidden = reduce.matches;
+        if (!reduce.matches) setTimeout(() => { lock.hidden = true; }, 700);
+      } else lock.hidden = unlocked;
       card.style.setProperty('--achievement-progress', String(count / target));
-      card.querySelector('[data-achievement-progress]').textContent = equipped ? 'Equipped' : entry?.unlocked ? 'Unlocked'
-        : entry ? `${format.format(count)} / ${format.format(target)}` : 'Locked';
+      card.querySelector('[data-achievement-progress]').textContent = equipped ? 'Equipped'
+        : unlocked ? 'Unlocked'
+        : `${format.format(count)} / ${format.format(target)}`;
     }
+    seenUnlocked = new Map(achievements.map(card => [card.dataset.achievement, card.hasAttribute('data-achievement-unlocked')]));
   }
 
   for (const card of achievements) {
@@ -126,9 +206,9 @@ if (page && header) {
 
   async function loadBoard() {
     const request = ++boardRequest;
+    const prior = new Map([...board.children].map(row => [row.dataset.href, row.getBoundingClientRect().top]));
     boardEmpty.hidden = false;
     boardState.textContent = 'Loading contributors…';
-    board.replaceChildren();
     try {
       const response = await fetch(`/api/feedback-points?action=leaders&period=${encodeURIComponent(period.value)}`, { signal: AbortSignal.timeout(10000) });
       if (!response.ok) throw Error();
@@ -138,6 +218,7 @@ if (page && header) {
       boardEmpty.hidden = items.length > 0;
       board.replaceChildren(...items.map((item, index) => {
         const row = document.createElement('li');
+        row.dataset.href = item.href;
         const link = document.createElement('a');
         link.textContent = item.name;
         link.href = item.href;
@@ -150,6 +231,15 @@ if (page && header) {
         row.append(feedIcon(item.status, 'Newcomer'), identity, feedAmount(`${format.format(item.points)} FP`));
         return row;
       }));
+      if (!reduce.matches) {
+        for (const row of board.children) {
+          const before = prior.get(row.dataset.href);
+          if (before == null) continue;
+          const delta = before - row.getBoundingClientRect().top;
+          if (Math.abs(delta) < 1) continue;
+          row.animate([{ transform: `translateY(${delta}px)` }, { transform: 'translateY(0)' }], { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)' });
+        }
+      }
     } catch {
       if (request === boardRequest) boardState.textContent = 'The contributor leaderboard is temporarily unavailable.';
     }
@@ -162,12 +252,15 @@ if (page && header) {
   function renderReputation(total, rows) {
     const { current, next, progress } = communityProgress(total);
     find('[data-points-boost]').replaceChildren(feedIcon(current.name), current.name);
-    find('[data-points-progress-label]').textContent = next
-      ? `${format.format(next.minimum - total)} FP to ${next.name}`
-      : 'Highest community status reached';
+    const label = goalText(total);
+    find('[data-points-progress-label]').textContent = label;
+    if (goalLine) goalLine.textContent = label;
     track.setAttribute('aria-label', 'Progress to your next community status');
     track.setAttribute('aria-valuenow', String(Math.round(progress * 100)));
     fill.style.setProperty('--points-progress', String(progress));
+    find('.points-meter')?.style.setProperty('--points-progress', String(progress));
+    paintQuest(total);
+    noteStatus(total);
     if (!selectedManually) selectTier(COMMUNITY_STATUSES.indexOf(current));
     milestones.forEach(milestone => {
       const active = milestone.dataset.reputationMilestone === current.name;
@@ -177,24 +270,42 @@ if (page && header) {
     });
     activityEmpty.hidden = rows.length > 0;
     activityState.textContent = 'Your earned points will appear here.';
+    const previousRows = seenActivity;
+    const rowKey = row => `${row.type || 'points'}:${row.label}:${row.date}`;
     activity.replaceChildren(...rows.map(row => {
       const item = document.createElement('li');
       const title = document.createElement('strong');
       title.textContent = row.label;
       const label = row.type === 'status' ? 'Status reached'
         : row.type === 'achievement' ? 'Achievement unlocked'
-        : Number.isFinite(row.points) ? `+${format.format(row.points)} FP` : '';
+        : Number.isFinite(row.points) ? `+${format.format(row.points)}` : '';
+      const fresh = previousRows && !previousRows.has(rowKey(row));
+      if (fresh) item.classList.add('is-fresh');
       item.append(feedIcon(row.label), feedDetail(title, dates.format(row.date)), feedAmount(label));
+      if (fresh && !reduce.matches && Number.isFinite(row.points)) {
+        const floater = document.createElement('span');
+        floater.className = 'reputation-plus';
+        floater.textContent = `+${format.format(row.points)}`;
+        floater.setAttribute('aria-hidden', 'true');
+        item.append(floater);
+      }
       return item;
     }));
+    seenActivity = new Set(rows.map(rowKey));
     cancelAnimationFrame(counterFrame);
-    if (reduce.matches) return;
-    const start = performance.now();
     const counter = find('[data-points-total]');
+    const from = shownTotal;
+    if (reduce.matches) {
+      counter.textContent = format.format(total);
+      shownTotal = total;
+      return;
+    }
+    const start = performance.now();
     const advance = now => {
-      const portion = Math.min(1, (now - start) / 350);
-      counter.textContent = format.format(Math.round(total * portion));
+      const portion = Math.min(1, (now - start) / 700);
+      counter.textContent = format.format(Math.round(from + (total - from) * portion));
       if (portion < 1) counterFrame = requestAnimationFrame(advance);
+      else shownTotal = total;
     };
     counterFrame = requestAnimationFrame(advance);
   }
@@ -217,6 +328,13 @@ if (page && header) {
           milestone.removeAttribute('aria-current');
         });
         activityState.textContent = 'Sign in to see your recent Feedback Points.';
+        seenActivity = null;
+        seenStatus = null;
+        seenUnlocked = null;
+        shownTotal = 0;
+        if (goalLine) goalLine.textContent = `${format.format(firstGoal.minimum)} points to ${firstGoal.name}`;
+        paintQuest(0);
+        paintChallenge();
       }
       return;
     }
@@ -245,7 +363,7 @@ if (page && header) {
     }
     balanceData = event.detail;
     const progress = boostProgress(week);
-    find('[data-points-total]').textContent = format.format(total);
+    if (!reputation) find('[data-points-total]').textContent = format.format(total);
     find('[data-points-recent]').textContent = format.format(week);
     const slot = find('[data-points-empty]');
     if (slot) {
@@ -255,6 +373,7 @@ if (page && header) {
     if (reputation) {
       find('[data-reputation-projects]').textContent = format.format(event.detail.projects || 0);
       renderAchievements(event.detail);
+      paintChallenge(event.detail);
       renderReputation(total, event.detail.activity || []);
       paint();
       return;
@@ -267,6 +386,46 @@ if (page && header) {
   });
   new MutationObserver(paint).observe(header, { attributes: true, attributeFilter: ['data-account'] });
   paint();
+  if (reputation) {
+    paintClock();
+    paintQuest(0);
+    setInterval(paintClock, 30000);
+    document.addEventListener('digivated:points-awarded', event => {
+      const awarded = Number(event.detail?.points);
+      const total = Number(event.detail?.total);
+      if (!balanceData || !Number.isFinite(total)) return;
+      balanceData.total = total;
+      if (Number.isFinite(awarded)) balanceData.week = (Number(balanceData.week) || 0) + awarded;
+      find('[data-points-recent]').textContent = format.format(balanceData.week);
+      renderReputation(total, balanceData.activity || []);
+      floatAward(find('[data-points-total]'), awarded);
+    });
+    const hero = find('.reputation-hero');
+    const depth = find('.reputation-hero-depth');
+    if (hero && depth && !reduce.matches) {
+      hero.addEventListener('pointermove', event => {
+        const box = hero.getBoundingClientRect();
+        depth.style.setProperty('--hx', ((event.clientX - box.left) / box.width - 0.5).toFixed(3));
+        depth.style.setProperty('--hy', ((event.clientY - box.top) / box.height - 0.5).toFixed(3));
+      });
+      const onScroll = () => {
+        if (!hero.classList.contains('is-inview')) return;
+        const shift = Math.max(-1, Math.min(1, hero.getBoundingClientRect().top / 420));
+        depth.style.setProperty('--hs', shift.toFixed(3));
+      };
+      document.addEventListener('scroll', onScroll, { passive: true });
+    }
+    const reveal = page.querySelectorAll('.reputation-hero, .reputation-section, .quest-path, .quest-card, .points-balance');
+    if ('IntersectionObserver' in window) {
+      const observer = new IntersectionObserver(entries => {
+        for (const entry of entries) {
+          entry.target.classList.toggle('is-inview', entry.isIntersecting);
+          if (entry.isIntersecting) entry.target.classList.add('is-revealed');
+        }
+      }, { rootMargin: '48px' });
+      reveal.forEach(node => observer.observe(node));
+    } else reveal.forEach(node => node.classList.add('is-inview', 'is-revealed'));
+  }
 
   const list = find('[data-points-demo-list]');
   const project = find('[data-points-demo-boosted]');

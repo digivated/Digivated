@@ -77,6 +77,20 @@ export function mountDiscussion(root, { type = 'project', id, onCount, helpful }
   const list = el('ol', null, 'dg-d-list');
   root.append(head, composerSlot, status, list);
 
+  function sparkleComment(commentId) {
+    const node = root.querySelector(`#comment-${CSS.escape(commentId)}`);
+    if (!node || reduced.matches) return;
+    for (let i = 0; i < 5; i++) {
+      const bit = document.createElement('span');
+      bit.className = 'dg-helpful-spark';
+      bit.style.setProperty('--x', `${(i - 2) * 12}px`);
+      bit.style.setProperty('--y', `${-14 - (i % 3) * 8}px`);
+      bit.setAttribute('aria-hidden', 'true');
+      node.append(bit);
+      setTimeout(() => bit.remove(), 720);
+    }
+  }
+
   function composer({ placeholder, label, parentId, compact = false, onDone, onCancel }) {
     if (!viewer.signedIn) return signInPrompt(compact ? 'Sign in to reply.' : 'Sign in to join the discussion.');
     const form = el('form', null, 'dg-d-composer' + (compact ? ' is-compact' : ''));
@@ -229,6 +243,7 @@ export function mountDiscussion(root, { type = 'project', id, onCount, helpful }
           const result = await api('/api/threads', { action: 'helpful', id: helpful.threadId, commentId: next });
           helpfulId = result.helpfulCommentId || '';
           render();
+          if (next) sparkleComment(next);
         } catch (error) { mark.disabled = false; status.hidden = false; status.textContent = humanError(error); }
       });
       actions.append(mark);
@@ -243,6 +258,7 @@ export function mountDiscussion(root, { type = 'project', id, onCount, helpful }
           c.reputationHelpful = true;
           c.canEndorse = false;
           render();
+          sparkleComment(c.id);
         } catch (error) {
           endorse.disabled = false;
           status.hidden = false;

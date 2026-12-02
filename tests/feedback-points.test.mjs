@@ -4,7 +4,7 @@ import { makeFeedbackPointsHandler, visitToken, visitSeconds, withProjectBoosts 
 import { makeDiscussionHandler } from '../server/discussions.mjs';
 import { verifyContribution } from '../server/reputation-verification.mjs';
 import { listNotifications } from '../server/notifications.mjs';
-import { scoreReview, boostVotes } from '../src/lib/feedback-score.mjs';
+import { scoreReview, boostVotes, firstFeedbackBonus } from '../src/lib/feedback-score.mjs';
 import { caller, people, project, seed, verifyAccount } from './helpers/discussion-fixture.mjs';
 
 const real = { skip: !process.env.DIGIVATED_TEST_REDIS_PORT };
@@ -18,6 +18,12 @@ test('a comment earns points only when it is specific and follows a real visit',
   assert.equal(scoreReview({ comment: useful, seconds: 40 }).points, 5);
   assert.equal(scoreReview({ comment: `${useful}. I would add a comparison table for plans, an export button, keyboard shortcuts and a clearer empty state too`, seconds: 40 }).points, 10);
   assert.equal(boostVotes(29), 2);
+  assert.equal(firstFeedbackBonus(0, 5), 5);
+  assert.equal(firstFeedbackBonus(0, 10), 0);
+  assert.equal(firstFeedbackBonus(0, 0), 0);
+  assert.equal(firstFeedbackBonus(2, 5), 3);
+  assert.equal(firstFeedbackBonus(5, 10), 0);
+  assert.equal(firstFeedbackBonus(95, 10), 0);
 });
 
 test('visit tokens are bound to project and visitor and measure time away', () => {
@@ -45,7 +51,7 @@ test('real Redis: a post-visit comment lands in the discussion, notifies the mak
 
   const earned = await call('POST', '/api/feedback-points', { action: 'review', id: 'project-one', token, comment: useful, displayName: 'Sam' }, { as: 'sam' });
   assert.equal(earned.status, 201);
-  assert.deepEqual([earned.data.points, earned.data.total, earned.data.reason, earned.data.href], [5, 5, 'awarded', `/projects/pocketlog#comment-${earned.data.commentId}`]);
+  assert.deepEqual([earned.data.points, earned.data.total, earned.data.bonus, earned.data.reason, earned.data.href], [10, 10, 5, 'awarded', `/projects/pocketlog#comment-${earned.data.commentId}`]);
   const thread = (await discuss('GET', '/api/discussions?type=project&id=project-one')).data.comments;
   assert.deepEqual(thread.map(c => [c.author.name, c.body]), [['Sam', useful]]);
   assert.deepEqual((await listNotifications(redis, people.maker.id)).items.map(n => [n.actor, n.verb, n.subject]), [['Sam', 'commented on', 'Pocketlog']]);
@@ -58,23 +64,30 @@ test('real Redis: a post-visit comment lands in the discussion, notifies the mak
   assert.equal(quick.data.reason, 'short-visit');
 
   const me = await call('GET', '/api/feedback-points?action=me', undefined, { as: 'sam' });
-  assert.deepEqual(me.data, { total: 5, week: 5 });
+  assert.deepEqual(me.data, { total: 10, week: 10 });
 
   // Points earned this week lift the commenter's own launch.
   await redis(['SET', 'digivated:submission:sam-project', JSON.stringify({ ...project, id: 'sam-project', accountId: people.sam.id })]);
   const items = [{ id: 'sam-project', publishedAt: new Date(clock).toISOString() }, { id: 'project-one' }];
-  assert.deepEqual(await withProjectBoosts(redis, items, clock), items);
-  await redis(['ZADD', `digivated:points:ledger:${people.sam.id}`, clock, 'other-project:fixture:10']);
   assert.deepEqual(await withProjectBoosts(redis, items, clock), [{ ...items[0], directoryBoost: 1 }, items[1]]);
+  await redis(['ZADD', `digivated:points:ledger:${people.sam.id}`, clock, 'other-project:fixture:10']);
+  assert.deepEqual(await withProjectBoosts(redis, items, clock), [{ ...items[0], directoryBoost: 2 }, items[1]]);
   assert.deepEqual(await withProjectBoosts(redis, items, clock, true), items);
   assert.deepEqual(await withProjectBoosts(redis, [{ id: 'sam-project' }], clock + 8 * 86_400_000), [{ id: 'sam-project' }]);
+
+  await redis(['SET', 'digivated:submission:project-two', JSON.stringify({ ...project, id: 'project-two', name: 'Fieldnote', slug: 'fieldnote' })]);
+  const secondVisit = await call('POST', '/api/feedback-points', { action: 'visit', id: 'project-two' });
+  clock += 45_000;
+  const second = await call('POST', '/api/feedback-points', { action: 'review', id: 'project-two', token: secondVisit.data.token, comment: useful }, { as: 'sam' });
+  assert.equal(second.data.bonus, undefined);
+  assert.deepEqual([second.data.points, second.data.total, second.data.reason], [5, 15, 'awarded']);
 });
 
 test('real Redis: reputation retains older balances and atomically deduplicates concurrent reviews', real, async () => {
   const { testRedis } = await import('./helpers/redis.mjs');
   const redis = testRedis(7);
   await seed(redis);
-  await redis(['SET', `digivated:points:total:${people.sam.id}`, '95']);
+  await redis(['SET', `digivated:points:total:${people.sam.id}`, '5']);
   const clock = Date.parse('2026-11-19T12:00:00Z');
   let now = clock;
   const env = { SUBMISSIONS_ORIGIN: 'https://digivated.com', DIGIVATED_REPUTATION: '1' };
@@ -90,7 +103,7 @@ test('real Redis: reputation retains older balances and atomically deduplicates 
   assert.deepEqual(results.map(result => result.status), [201, 201]);
   assert.deepEqual(results.map(result => result.data.points).sort((a, b) => a - b), [0, 10]);
   const me = await call('GET', '/api/feedback-points?action=me', undefined, { as: 'sam' });
-  assert.equal(me.data.total, 105);
+  assert.equal(me.data.total, 15);
   assert.equal(me.data.week, 10);
   assert.equal(me.data.projects, 1);
   assert.equal(me.data.reputation.status, 'Contributor');
@@ -106,7 +119,7 @@ test('real Redis: reputation retains older balances and atomically deduplicates 
   assert.equal(results.find(result => result.data.points === 10).data.upgrade.status, 'Contributor');
   await redis(['HSET', `digivated:reputation:stats:${people.sam.id}`, 'bug', 9]);
   const proof = { reason: 'bug', commentId, evidence: 'Reproduced independently and confirmed by the maker.' };
-  assert.deepEqual(await verifyContribution(redis, proof, now), { awarded: 25, total: 145 });
+  assert.deepEqual(await verifyContribution(redis, proof, now), { awarded: 25, total: 55 });
   await assert.rejects(verifyContribution(redis, proof, now), { status: 409 });
   const equip = await call('POST', '/api/feedback-points', { action: 'equip-achievement', label: 'implemented' }, { as: 'sam' });
   assert.equal(equip.status, 400);
@@ -122,10 +135,10 @@ test('real Redis: reputation retains older balances and atomically deduplicates 
   assert.equal(leaders.data.items[0].label, 'Bug Hunter');
   for (const period of ['monthly', 'all']) {
     const board = await call('GET', `/api/feedback-points?action=leaders&period=${period}`);
-    assert.equal(board.data.items[0].points, period === 'all' ? 145 : 50);
+    assert.equal(board.data.items[0].points, period === 'all' ? 55 : 50);
   }
   await redis(['SET', 'digivated:submission:sam-project', JSON.stringify({ ...project, id: 'sam-project', accountId: people.sam.id })]);
   const items = [{ id: 'sam-project', publishedAt: new Date(now).toISOString() }];
-  assert.deepEqual(await withProjectBoosts(redis, items, now, false, true), [{ ...items[0], reputationBoost: 5 }]);
+  assert.deepEqual(await withProjectBoosts(redis, items, now, false, true), [{ ...items[0], reputationBoost: 10 }]);
   assert.deepEqual(await withProjectBoosts(redis, items, now, true, true), items);
 });

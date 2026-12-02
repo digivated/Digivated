@@ -167,7 +167,24 @@ if(link&&!(location.pathname.replace(/\/$/,'')==='/dashboard'&&location.hash.inc
  setInterval(()=>{if(!document.hidden&&signedIn)update();},90000);
 }
 
-document.addEventListener('digivated:points-awarded',event=>{const points=document.getElementById('header-menu-points');if(points&&Number.isFinite(event.detail?.total)){points.textContent=String(event.detail.total);points.hidden=false;}});
+document.addEventListener('digivated:points-awarded', event => {
+  const points = document.getElementById('header-menu-points');
+  const total = event.detail?.total;
+  if (!points || !Number.isFinite(total)) return;
+  points.hidden = false;
+  const from = Number(String(points.textContent).replace(/[^\d.-]/g, '')) || 0;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || from === total) {
+    points.textContent = String(total);
+    return;
+  }
+  const started = performance.now();
+  const tick = now => {
+    const portion = Math.min(1, (now - started) / 700);
+    points.textContent = String(Math.round(from + (total - from) * portion));
+    if (portion < 1) requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+});
 
 document.addEventListener('digivated:points', event => {
   const card = document.querySelector('[data-dashboard-reputation]');
