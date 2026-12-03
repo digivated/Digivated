@@ -178,3 +178,97 @@ test('product URL opens an editable draft without publishing', async ({ page }) 
  expect(actions).toContain('read-site');
  expect(actions.filter(action => !action)).toHaveLength(0);
 });
+
+// Onboarding: visitors start with their link, sign up, and come back to a drafted form.
+async function makerSession(page, { start, metadata = {} }: { start?: object, metadata?: object } = {}) {
+ const user = { id: 'maker-fixture', email: 'ada@example.com', email_confirmed_at: new Date().toISOString(), user_metadata: metadata };
+ const expires = Math.floor(Date.now() / 1000) + 3600;
+ const token = ['eyJhbGciOiJIUzI1NiJ9', Buffer.from(JSON.stringify({ sub: user.id, email: user.email, exp: expires })).toString('base64url'), 'fixture'].join('.');
+ await page.addInitScript(({ token, user, expires, start }) => {
+  if (sessionStorage.getItem('maker-seeded')) return;
+  sessionStorage.setItem('maker-seeded', '1');
+  localStorage.setItem('sb-fixture-auth-token', JSON.stringify({ access_token: token, refresh_token: 'fixture', expires_at: expires, expires_in: 3600, token_type: 'bearer', user }));
+  if (start) localStorage.setItem('digivated:launch-start:v1', JSON.stringify({ ...start, at: Date.now() }));
+ }, { token, user, expires, start });
+ await page.route('https://fixture.supabase.co/**', route => route.fulfill({ json: user }));
+ const reads: string[] = [];
+ await page.route('**/api/**', route => {
+  const url = new URL(route.request().url());
+  if (url.pathname === '/api/project-account') return route.fulfill({ json: url.searchParams.get('action') === 'config' ? { ready: true, url: 'https://fixture.supabase.co', key: 'sb_publishable_fixture' } : { email: user.email, submissions: [], mailboxVerified: true } });
+  if (url.pathname === '/api/submissions') {
+   if (route.request().method() === 'GET') return route.fulfill({ json: { instant: null, nextFreeLaunch: scheduledAt } });
+   const body = route.request().postDataJSON();
+   if (body.action === 'read-site') { reads.push(body.url); return route.fulfill({ json: { name: 'Orbit', description: 'A calm workspace for indie makers to plan and share launches.', category: 'Developer Tools', url: body.url } }); }
+   if (body.action === 'plan') return route.fulfill({ json: { plan: 'free', name: 'Free', limit: 1, used: 0, remaining: 1, instant: false, offers: {} } });
+   if (body.action === 'reserve-badge') return route.fulfill({ json: { id: 'reserved-fixture', token: 'signed-fixture' } });
+   return route.fulfill({ status: 400, json: { error: 'Unexpected request.' } });
+  }
+  return route.fulfill({ json: { ready: false, items: [], counts: {} } });
+ });
+ return reads;
+}
+
+test('signed-out visitors start with their link and carry it into sign-up', async ({ page }) => {
+ await page.setViewportSize({ width: 390, height: 900 });
+ const errors: string[] = [];
+ page.on('pageerror', error => errors.push(error.message));
+ await page.route('**/api/project-account**', route => route.fulfill({ json: { ready: true, url: 'https://fixture.supabase.co', key: 'sb_publishable_fixture', google: true } }));
+ await page.goto(base + '/launch');
+ await expect(page.getByLabel('Project URL')).toBeVisible();
+ await expect(page.locator('#launch-editor')).toBeHidden();
+ await expect(page.locator('#submission-account-callout')).toContainText('free account');
+ await expect(page.locator('[data-launch-signin]')).toHaveAttribute('href', '/login?next=%2Flaunch');
+ await page.getByLabel('Project URL').fill('orbit.dev');
+ await page.getByRole('button', { name: 'Draft from link' }).click();
+ await page.waitForURL(/\/login\?mode=signup&next=%2Flaunch$/);
+ await expect(page.locator('#login-subtitle')).toHaveText('Create your free account to launch orbit.dev.');
+ await expect(page.locator('#login-google')).toBeVisible();
+ const start = await page.evaluate(() => JSON.parse(localStorage.getItem('digivated:launch-start:v1') || 'null'));
+ expect(start.url).toBe('https://orbit.dev');
+ expect(errors).toEqual([]);
+});
+
+test('signed-out visitors can choose manual entry and still sign up first', async ({ page }) => {
+ await page.route('**/api/project-account**', route => route.fulfill({ json: { ready: true, url: 'https://fixture.supabase.co', key: 'sb_publishable_fixture' } }));
+ await page.goto(base + '/launch');
+ await page.getByRole('button', { name: 'Enter details manually' }).click();
+ await page.waitForURL(/\/login\?mode=signup&next=%2Flaunch$/);
+ await expect(page.locator('#login-subtitle')).toHaveText('Launch your project for free and get real feedback from builders.');
+ const start = await page.evaluate(() => JSON.parse(localStorage.getItem('digivated:launch-start:v1') || 'null'));
+ expect(start.manual).toBe(true);
+});
+
+for (const width of [390, 1440]) test(`back from sign-up, the form drafts itself from the saved link at ${width}px`, async ({ page }) => {
+ await page.setViewportSize({ width, height: 900 });
+ const errors: string[] = [];
+ page.on('pageerror', error => errors.push(error.message));
+ const reads = await makerSession(page, { start: { url: 'https://orbit.dev' }, metadata: { full_name: 'Ada Lovelace' } });
+ await page.goto(base + '/launch');
+ await expect(page.locator('#submission-account-callout')).toBeHidden();
+ await expect(page.locator('#launch-editor')).toBeVisible();
+ await expect(page.locator('#project-form [name=name]')).toHaveValue('Orbit');
+ await expect(page.locator('#project-form [name=category]')).toHaveValue('Developer Tools');
+ await expect(page.locator('#project-form [name=creator]')).toHaveValue('Ada Lovelace');
+ await expect(page.locator('#project-form [name=email]')).toHaveValue('ada@example.com');
+ await expect(page.locator('#project-import-status')).toContainText('imported from orbit.dev');
+ expect(reads).toEqual(['https://orbit.dev']);
+ expect(await page.evaluate(() => localStorage.getItem('digivated:launch-start:v1'))).toBeNull();
+ expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+ expect(errors).toEqual([]);
+});
+
+test('signed-in makers can paste a link to draft right away, and manual entry still opens the form', async ({ page }) => {
+ const reads = await makerSession(page);
+ await page.goto(base + '/launch');
+ await expect(page.locator('#submission-account-status')).toContainText('ada@example.com');
+ await expect(page.locator('#launch-editor')).toBeHidden();
+ await page.getByLabel('Project URL').focus();
+ await page.evaluate(() => {
+  const field = document.querySelector('#project-form [name=url]') as HTMLInputElement;
+  field.value = 'orbit.dev';
+  field.dispatchEvent(new ClipboardEvent('paste', { bubbles: true }));
+ });
+ await expect(page.locator('#project-form [name=name]')).toHaveValue('Orbit');
+ await expect(page.locator('#project-form [name=creator]')).toHaveValue('');
+ expect(reads).toEqual(['https://orbit.dev']);
+});

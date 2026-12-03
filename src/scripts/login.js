@@ -27,12 +27,15 @@ if(form){
   signin:{title:'Welcome back.',subtitle:'Sign in to track your launches and read feedback.',explain:'Sign in with your email and password.',submit:'Sign in',switchText:'New to Digivated? ',switchAction:'Create an account'},
   signup:{title:'Join Digivated.',subtitle:'Launch your project for free and get real feedback from builders.',explain:'Create your account with an email and password.',submit:'Create account',switchText:'Already have an account? ',switchAction:'Sign in'}
  };
+ // Someone who pasted their link on /launch before signing up sees their product named here.
+ let launchHost='';
+ if(destination==='/launch'){try{const start=JSON.parse(localStorage.getItem('digivated:launch-start:v1')||'null');if(start&&Date.now()-Number(start.at)<864e5&&typeof start.url==='string'){const host=new URL(start.url).hostname.replace(/^www\./,'');launchHost=host.length>48?host.slice(0,47)+'…':host;}}catch{}}
  const say=(message,tone='')=>{status.textContent=message;status.dataset.tone=tone;};
  const render=()=>{
   const c=copy[mode];
   tabs.forEach((tab,index)=>{const selected=(index===0?'signin':'signup')===mode;tab.setAttribute('aria-selected',String(selected));tab.tabIndex=selected?0:-1;});
   $('login-form-panel').setAttribute('aria-labelledby',mode==='signin'?'login-tab-signin':'login-tab-signup');
-  $('login-title').textContent=c.title;$('login-subtitle').textContent=c.subtitle;
+  $('login-title').textContent=c.title;$('login-subtitle').textContent=launchHost?(mode==='signup'?`Create your free account to launch ${launchHost}.`:`Sign in to launch ${launchHost}.`):c.subtitle;
   explanation.textContent=c.explain;submit.textContent=c.submit;
   $('login-reset').hidden=mode!=='signin';
   $('login-password-hint').hidden=mode!=='signup';$('login-terms').hidden=mode!=='signup';
@@ -82,7 +85,7 @@ if(form){
    }
    const {data,error}=await client.auth.signInWithPassword({email:address,password:password.value});
    if(error)throw error;
-   if(data.session){password.value='';say('Signed in. Taking you to your dashboard…','ok');location.replace(destination);return;}
+   if(data.session){password.value='';say(destination==='/launch'?'Signed in. Taking you back to your launch…':'Signed in. Taking you to your dashboard…','ok');location.replace(destination);return;}
    say('Please try signing in again.','error');
   },{needsPassword:true});
  };
@@ -131,7 +134,7 @@ if(form){
   if(result.config?.google)$('login-google-group').hidden=false;
   const callback=new URLSearchParams(location.hash.slice(1));
   if(callback.get('error_description')){say('Google sign-in didn’t finish. Please try again or use your email.','error');history.replaceState(null,'',location.pathname+location.search);}
-  if(result.state==='signed-in'){say('You’re already signed in. Taking you to your dashboard…','ok');location.replace(destination);return;}
+  if(result.state==='signed-in'){say(destination==='/launch'?'Signed in. Taking you back to your launch…':'You’re already signed in. Taking you to your dashboard…','ok');location.replace(destination);return;}
   if(result.state==='unverified')say('Finish verifying your email with the link we sent, then sign in.','error');
   if(result.state==='unavailable')say('Account verification is temporarily unavailable. Please try again.','error');
  }
