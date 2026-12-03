@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { renderLaunch } from '../../server/launch-pages.mjs';
+import { creatorPath } from '../../src/lib/public-slug.mjs';
 
 const base = 'http://127.0.0.1:4321';
 const date = '2026-11-23T12:00:00.000Z';
@@ -39,7 +40,10 @@ async function open(page, width: number, signedIn: boolean) {
 for (const width of [390, 1280]) {
   test(`project header shows the maker with a working Follow button at ${width}px`, async ({ page }) => {
     const card = await open(page, width, true);
-    await expect(card.getByRole('link', { name: /Bhaskar/ }).first()).toHaveAttribute('href', `/creator?id=${maker}`);
+    await expect(card.getByRole('link', { name: /Bhaskar/ }).first()).toHaveAttribute('href', creatorPath({ id: maker, name: 'Bhaskar' }));
+    // Details shows the same maker as a small profile row that links to the profile.
+    await expect(page.locator('.launch-creator .creator-name a')).toHaveAttribute('href', creatorPath({ id: maker, name: 'Bhaskar' }));
+    await expect(page.locator('.launch-creator').getByRole('link', { name: /View profile/ })).toBeVisible();
     await expect(card.locator('[data-maker-meta]')).toHaveText(/Indie maker.*12 followers.*2 projects/);
     const follow = card.getByRole('button', { name: 'Follow Bhaskar' });
     await expect(follow).toBeVisible();

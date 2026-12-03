@@ -119,3 +119,24 @@ test('Projects works while the creator’s posts are still loading', async ({ pa
  await page.getByRole('button', { name: 'Posts', exact: true }).click();
  await expect(page.locator('#creator-public-status')).toHaveText('No posts yet.');
 });
+
+test('profile reads like a social profile: real link labels, post photos and ages, projects open their page', async ({ page }) => {
+ const person = people[0];
+ await page.route('**/api/creator-profile*', route => {
+  const url = new URL(route.request().url());
+  if (url.searchParams.get('action') === 'posts') return route.fulfill({ json: { posts: [{ id: '55555555-5555-4555-8555-555555555555', body: 'Shipped it', createdAt: new Date(Date.now() - 3 * 3600e3).toISOString(), likes: 0 }], next: null } });
+  return route.fulfill({ json: { profile: { name: person.name, bio: person.bio, website: 'https://shippress.app/', social: 'https://x.com/oberon', logoUrl: '' }, projects: [{ id: 'p1', name: 'ShipPress', description: 'Builds sites', url: 'https://shippress.app', pageUrl: '/projects/shippress', category: 'No-Code', date: '2026-10-28', image: '' }], followers: 3, ownProfile: false } });
+ });
+ await page.goto(base + '/creator?id=' + person.id);
+ await expect(page.locator('#creator-website')).toHaveText('shippress.app');
+ await expect(page.locator('#creator-social')).toHaveText('@oberon');
+ const post = page.locator('.creator-post').first();
+ await expect(post.locator('.creator-post-avatar')).toBeVisible();
+ await expect(post.locator('time')).toHaveText('3h');
+ await expect(post.getByRole('button', { name: 'Save' })).toBeVisible();
+ await page.getByRole('button', { name: 'Projects', exact: true }).click();
+ await expect(page.locator('.creator-project-main').first()).toHaveAttribute('href', '/projects/shippress');
+ await expect(page.locator('.creator-project .creator-activity-date').first()).toHaveText('No-Code · Oct 28, 2026');
+ await expect(page.getByRole('link', { name: 'Visit ShipPress (opens a new tab)' })).toHaveAttribute('href', 'https://shippress.app/');
+ expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
