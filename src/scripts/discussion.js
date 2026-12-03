@@ -2,11 +2,20 @@
 // delete your own. Used on project pages and forum threads.
 import { humanError } from '../lib/human-error.mjs';
 import { COMMENT_MAX } from '../data/forums.mjs';
-import { cardIconMarkup } from '../lib/card-icons.mjs';
 import { followButton } from './follow-controls.js';
 import '../styles/discussion.css';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+// Line icons for comment actions, drawn in the text color like Threads, X and Product Hunt.
+const glyph = path => `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">${path}</svg>`;
+export const feedIcons = {
+  upvote: glyph('<path class="dg-fill" d="M12 5.2 19.6 18H4.4z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>'),
+  reply: glyph('<path d="M20 11.6a7.7 7.7 0 0 1-11.3 6.8L4 19.6l1.3-4.3A7.7 7.7 0 1 1 20 11.6Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>'),
+  share: glyph('<path d="M12 15V4m0 0L8 8m4-4 4 4M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>'),
+  helpful: glyph('<path d="m5 12.5 4.2 4L19 7" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>'),
+  remove: glyph('<path d="M5 7h14M10 11v6m4-6v6M6.5 7l.8 11.2A2 2 0 0 0 9.3 20h5.4a2 2 0 0 0 2-1.8L17.5 7M9.5 7V5.5a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1V7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>'),
+};
+const actionLabel = (button, iconName, text) => { button.innerHTML = feedIcons[iconName]; button.append(el('span', text, 'dg-d-action-text')); };
 const el = (tag, text, className) => { const node = document.createElement(tag); if (text != null) node.textContent = text; if (className) node.className = className; return node; };
 const initials = name => (String(name || '?').trim().split(/\s+/).map(w => w[0]).join('').slice(0, 2) || '?').toUpperCase();
 export function timeAgo(date) {
@@ -197,17 +206,17 @@ export function mountDiscussion(root, { type = 'project', id, onCount, helpful }
     const like = el('button', null, 'dg-d-action dg-d-like'); like.type = 'button';
     like.setAttribute('aria-pressed', String(Boolean(c.liked)));
     like.setAttribute('aria-label', `${c.liked ? 'Remove upvote from' : 'Upvote'} ${c.author.name}’s comment, ${c.likes} upvote${c.likes === 1 ? '' : 's'}`);
-    like.append(el('span', '▲', 'dg-d-caret'), el('span', c.likes ? `Upvote (${c.likes})` : 'Upvote'));
+    actionLabel(like, 'upvote', c.likes ? String(c.likes) : 'Upvote');
     like.addEventListener('click', async () => {
       if (!viewer.signedIn) { status.hidden = false; status.replaceChildren(signInPrompt('Sign in to upvote comments.')); status.scrollIntoView({ block: 'nearest', behavior: reduced.matches ? 'auto' : 'smooth' }); return; }
       like.disabled = true;
       try { const r = await api('/api/discussions', { action: 'like', type, id, commentId: c.id }); c.liked = r.liked; c.likes = r.likes; render(); root.querySelector(`#comment-${CSS.escape(c.id)} .dg-d-like`)?.focus({ preventScroll: true }); }
       catch (error) { like.disabled = false; status.hidden = false; status.textContent = humanError(error); }
     });
-    const reply = el('button', 'Reply', 'dg-d-action'); reply.type = 'button';
+    const reply = el('button', null, 'dg-d-action dg-d-reply'); reply.type = 'button'; actionLabel(reply, 'reply', 'Reply');
     reply.setAttribute('aria-expanded', String(openReply === c.id));
     reply.addEventListener('click', () => { openReply = openReply === c.id ? null : c.id; render(); });
-    const share = el('button', 'Share', 'dg-d-action'); share.type = 'button';
+    const share = el('button', null, 'dg-d-action dg-d-share'); share.type = 'button'; actionLabel(share, 'share', 'Share');
     let copiedTimer;
     share.addEventListener('click', async () => {
       const link = new URL(location.href);
@@ -218,9 +227,9 @@ export function mountDiscussion(root, { type = 'project', id, onCount, helpful }
       }
       try {
         await navigator.clipboard.writeText(link.href);
-        share.textContent = 'Link copied';
+        actionLabel(share, 'helpful', 'Link copied');
         clearTimeout(copiedTimer);
-        copiedTimer = setTimeout(() => { share.textContent = 'Share'; }, 1800);
+        copiedTimer = setTimeout(() => { actionLabel(share, 'share', 'Share'); }, 1800);
       } catch {
         const field = body.querySelector('.dg-d-share-url') || el('input', null, 'dg-d-share-url');
         field.readOnly = true;
@@ -233,7 +242,7 @@ export function mountDiscussion(root, { type = 'project', id, onCount, helpful }
     });
     actions.append(like, reply, share);
     if (canMarkHelpful && !c.mine) {
-      const mark = el('button', c.id === helpfulId ? 'Helpful' : 'Mark helpful', 'dg-d-action');
+      const mark = el('button', null, 'dg-d-action dg-d-helpful'); actionLabel(mark, 'helpful', c.id === helpfulId ? 'Helpful' : 'Mark helpful');
       mark.type = 'button';
       mark.setAttribute('aria-pressed', String(c.id === helpfulId));
       mark.addEventListener('click', async () => {
@@ -249,7 +258,7 @@ export function mountDiscussion(root, { type = 'project', id, onCount, helpful }
       actions.append(mark);
     }
     if (c.canEndorse) {
-      const endorse = el('button', 'Mark helpful', 'dg-d-action');
+      const endorse = el('button', null, 'dg-d-action dg-d-helpful'); actionLabel(endorse, 'helpful', 'Mark helpful');
       endorse.type = 'button';
       endorse.addEventListener('click', async () => {
         endorse.disabled = true;
@@ -272,7 +281,7 @@ export function mountDiscussion(root, { type = 'project', id, onCount, helpful }
       remove.type = 'button';
       remove.title = 'Delete comment';
       remove.setAttribute('aria-label', 'Delete comment');
-      remove.innerHTML = cardIconMarkup('close');
+      remove.innerHTML = feedIcons.remove;
       remove.disabled = pendingDeletes.has(c.id);
       remove.addEventListener('click', async () => {
         if (pendingDeletes.has(c.id)) return;
