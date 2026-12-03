@@ -7,6 +7,7 @@
 @layer icon-polish {
   svg.dg-icon[data-icon="profile"] { --dg-tone: #526c89; }
   svg.dg-icon[data-icon="user"] { --dg-tone: #526c89; }
+  svg.dg-icon[data-icon="people"] { --dg-tone: #4f6f8c; }
   svg.dg-icon[data-icon="calendar"] { --dg-tone: #a06936; }
   svg.dg-icon[data-icon="bell"] { --dg-tone: #a87a24; }
   svg.dg-icon[data-icon="mail"] { --dg-tone: #386981; }
@@ -33,8 +34,8 @@
   svg.dg-icon[data-icon="flame"] { --dg-tone: #b0562f; }
 
   /* Object icons: enamel tone + a hairline lift, like the reputation marks. */
-  svg.dg-icon:is([data-icon="profile"],[data-icon="user"],[data-icon="calendar"],[data-icon="bell"],[data-icon="mail"],[data-icon="lock"],[data-icon="shield"],[data-icon="sliders"],[data-icon="clock"],[data-icon="eye"],[data-icon="book"],[data-icon="cpu"],[data-icon="chart"],[data-icon="tool"],[data-icon="layers"],[data-icon="sparkle"],[data-icon="save"],[data-icon="bookmark"],[data-icon="comment"],[data-icon="message"],[data-icon="share"],[data-icon="upload"],[data-icon="grid"],[data-icon="more"],[data-icon="info"],[data-icon="flame"]):not(:is(
-      .navigation-launch, .card-icon, [aria-pressed="true"], .is-saved, .lq-button,
+  svg.dg-icon:is([data-icon="profile"],[data-icon="user"],[data-icon="calendar"],[data-icon="bell"],[data-icon="mail"],[data-icon="lock"],[data-icon="shield"],[data-icon="sliders"],[data-icon="clock"],[data-icon="eye"],[data-icon="book"],[data-icon="cpu"],[data-icon="chart"],[data-icon="tool"],[data-icon="layers"],[data-icon="sparkle"],[data-icon="save"],[data-icon="bookmark"],[data-icon="comment"],[data-icon="message"],[data-icon="share"],[data-icon="upload"],[data-icon="grid"],[data-icon="more"],[data-icon="info"],[data-icon="flame"],[data-icon="people"]):not(:is(
+      .navigation-launch, .dg-hero-flow, .card-icon, [aria-pressed="true"], .is-saved, .lq-button,
       [class*="primary"], [class*="cta"], .button-dark, .news-filters,
       [data-news-cat], .dg-forum-nav [aria-current="page"], .site-footer, footer
     ) svg) {
