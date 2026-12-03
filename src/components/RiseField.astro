@@ -1,52 +1,69 @@
 ---
-// Homepage hero art: a field of small cells that builds up into a rising skyline.
-// After it builds, it keeps moving: a crest rolls across the column tops like an
-// equalizer, some top cells flicker, loose gray cells float up and fade, and one
-// "point" pops out of the tallest column.
-// Two renders of the same idea: a compact block on phones, and a full-width band
-// that runs edge to edge across the top of the page panel from 700px up.
-// Pure SVG + CSS (transform/opacity/fill only). Static when the visitor prefers reduced motion.
+// Homepage hero art: a pixel launch yard. Products get built block by block on a workbench line,
+// their "windows" blink like work in progress, and small pixel rockets sit on pads between them,
+// then lift off one after another (a new one is built back on the pad) with a flicker of exhaust and a puff of smoke, and come back.
+// Loose cells drift up like sparks, and an upvote arrow rises from the tallest build.
+// Two renders: a compact scene on phones, and a full-width band across the top of the page panel
+// from 700px up. Pure SVG + CSS (transform/opacity/fill only). Static when the visitor prefers
+// reduced motion, and paused while off screen.
 const STEP = 11;
 const SIZE = 8;
 
-type Kind = 'base' | 'tip' | 'dust' | 'crest' | 'crest-soft';
+type Kind = 'ground' | 'block' | 'window' | 'dust';
 type Cell = { x: number; y: number; d: number; kind: Kind };
+type Rocket = { x: number; y: number; delay: number };
 
-function build(cols: number, rows: number, seedStart: number, height: (t: number, r: () => number) => number, crestStep: number) {
+// A rocket is 5 cells wide and 7 tall: nose, body with a porthole, fins. Exhaust sits under the body.
+const ROCKET = ['..X..', '.XXX.', '.XoX.', '.XXX.', '.XXX.', 'XXXXX', 'X.X.X'];
+
+function build(cols: number, rows: number, seedStart: number, pads: number[], height: (t: number) => number, firstLaunch: number) {
   // Small deterministic random so the server render is identical on every build.
   let seed = seedStart;
   const rand = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
   const cells: Cell[] = [];
-  const heights: number[] = [];
-  for (let c = 0; c < cols; c++) {
-    const t = c / (cols - 1);
-    const h = Math.max(1, Math.min(rows - 2, Math.round(height(t, rand))));
-    heights.push(h);
-    for (let r = 0; r < h; r++) {
-      const tip = r === h - 1 && rand() < 0.18;
-      cells.push({ x: c * STEP, y: (rows - 1 - r) * STEP, d: tip ? Math.round(rand() * 9000) : Math.round(c * 28 * (34 / cols)) + r * 34, kind: tip ? 'tip' : 'base' });
-    }
-    cells.push({ x: c * STEP, y: (rows - 1 - h) * STEP, d: c * crestStep, kind: 'crest' });
-    if (h + 1 < rows) cells.push({ x: c * STEP, y: (rows - 2 - h) * STEP, d: c * crestStep, kind: 'crest-soft' });
-    for (let r = h + 2; r < rows; r++) {
-      if (rand() < 0.2 * (1 - (r - h) / rows)) {
-        cells.push({ x: c * STEP, y: (rows - 1 - r) * STEP, d: Math.round(rand() * 11000), kind: 'dust' });
+  const rockets: Rocket[] = [];
+  const ground = rows - 1;
+  // The workbench: one full row along the bottom, drawn left to right.
+  for (let c = 0; c < cols; c++) cells.push({ x: c * STEP, y: ground * STEP, d: c * 14, kind: 'ground' });
+
+  // Rocket pads (5 columns each, a free column either side), placed at fractions of the width.
+  const padStarts = pads.map(f => Math.round(f * (cols - 5)));
+  const reserved = new Set(padStarts.flatMap(start => [start - 1, start, start + 1, start + 2, start + 3, start + 4, start + 5]));
+  padStarts.forEach((start, index) => rockets.push({ x: start * STEP, y: (ground - ROCKET.length) * STEP, delay: firstLaunch + index * 4200 }));
+
+  // Products: blocks 2–5 columns wide with a one-column gap, taller toward the right.
+  let c = 0, peak = { h: 0, x: 0 };
+  while (c < cols) {
+    if (reserved.has(c)) { c++; continue; }
+    let width = 2 + Math.floor(rand() * 4);
+    let w = 0;
+    while (w < width && c + w < cols && !reserved.has(c + w)) w++;
+    const h = Math.max(1, Math.min(rows - 4, Math.round(height(c / cols) + (rand() - 0.5) * 2)));
+    for (let i = 0; i < w; i++) {
+      for (let r = 1; r <= h; r++) {
+        const inside = w >= 3 && i > 0 && i < w - 1 && r > 1 && r < h;
+        const lit = inside && rand() < 0.35;
+        cells.push({ x: (c + i) * STEP, y: (ground - r) * STEP, d: lit ? Math.round(rand() * 9000) : 300 + (c + i) * 22 + r * 45, kind: lit ? 'window' : 'block' });
       }
     }
+    if (h > peak.h) peak = { h, x: c + Math.floor(w / 2) };
+    // Sparks above the builds.
+    for (let i = 0; i < w; i++) for (let r = h + 2; r < rows - 1; r++) if (rand() < 0.05) cells.push({ x: (c + i) * STEP, y: (ground - r) * STEP, d: Math.round(rand() * 11000), kind: 'dust' });
+    c += w + 1;
   }
-  const peak = heights.indexOf(Math.max(...heights));
   return {
-    cells,
-    point: { x: peak * STEP, y: (rows - heights[peak]) * STEP - STEP * 2 },
+    cells, rockets,
+    upvote: { x: peak.x * STEP, y: (ground - peak.h - 2) * STEP },
     width: cols * STEP - (STEP - SIZE),
     height: rows * STEP - (STEP - SIZE),
   };
 }
 
-// Phones: one steady climb, left to right.
-const compact = build(34, 11, 7, (t, r) => 1 + 8.2 * Math.pow(t, 1.5) + (r() - 0.5) * 2.2, 180);
-// Desktop and tablet: a wide skyline with rolling hills that still climbs to the right.
-const wide = build(96, 13, 11, (t, r) => 1.2 + 6.4 * Math.pow(t, 1.35) + 1.9 * Math.sin(t * 11 + 0.6) * (0.45 + 0.55 * t) + (r() - 0.5) * 1.8, 110);
+// Phones: one rocket pad, a short row of builds climbing to the right.
+const compact = build(34, 13, 7, [0.58], t => 1.5 + 5.5 * Math.pow(t, 1.3), 1700);
+// Desktop and tablet: three pads across a wide yard; one launches every few seconds.
+const wide = build(96, 13, 11, [0.16, 0.5, 0.83], t => 1.6 + 5 * Math.pow(t, 1.2) + 1.2 * Math.sin(t * 9), 1700);
+const rocketCells = ROCKET.flatMap((row, y) => [...row].flatMap((mark, x) => (mark === '.' ? [] : [{ x: x * STEP, y: y * STEP, porthole: mark === 'o' }])));
 ---
 
 <div class="rise-field" aria-hidden="true">
@@ -55,7 +72,22 @@ const wide = build(96, 13, 11, (t, r) => 1.2 + 6.4 * Math.pow(t, 1.35) + 1.9 * M
       {field.cells.map((cell: Cell) => (
         <rect class={`rise-cell is-${cell.kind}`} x={cell.x} y={cell.y} width={SIZE} height={SIZE} rx="1.5" style={`--d:${cell.d}ms`} />
       ))}
-      <rect class="rise-point" x={field.point.x} y={field.point.y} width={SIZE} height={SIZE} rx="1.5" style={`--climb:${STEP * 3}px`} />
+      {field.rockets.map((rocket: Rocket) => (
+        <g style={`--launch:${rocket.delay}ms`}>
+          {[-1, 5].map(side => (
+            <rect class={`rise-smoke ${side < 0 ? 'is-left' : 'is-right'}`} x={rocket.x + side * STEP} y={rocket.y + (ROCKET.length - 1) * STEP} width={SIZE} height={SIZE} rx="1.5" />
+          ))}
+          <g class="rise-rocket">
+            {rocketCells.map(cell => (
+              <rect class={cell.porthole ? 'rise-porthole' : 'rise-hull'} x={rocket.x + cell.x} y={rocket.y + cell.y} width={SIZE} height={SIZE} rx="1.5" />
+            ))}
+            {[1, 2, 3].map(col => <rect class="rise-flame" x={rocket.x + col * STEP} y={rocket.y + ROCKET.length * STEP} width={SIZE} height={SIZE} rx="1.5" />)}
+            <rect class="rise-flame is-tail" x={rocket.x + 2 * STEP} y={rocket.y + (ROCKET.length + 1) * STEP} width={SIZE} height={SIZE} rx="1.5" />
+            <rect class="rise-flame is-tail" x={rocket.x + 2 * STEP} y={rocket.y + (ROCKET.length + 2) * STEP} width={SIZE} height={SIZE} rx="1.5" />
+          </g>
+        </g>
+      ))}
+      <path class="rise-upvote" d={`M${field.upvote.x + SIZE / 2} ${field.upvote.y} l${SIZE / 2 + 1} ${SIZE - 1} h${-(SIZE + 2)} z`} />
     </svg>
   ))}
 </div>
@@ -96,91 +128,84 @@ const wide = build(96, 13, 11, (t, r) => 1.2 + 6.4 * Math.pow(t, 1.35) + 1.9 * M
     }
   }
 
-  /* 1. Build-up on load. */
-  .rise-cell.is-base {
-    fill: #141414;
-    animation: rise-build .55s cubic-bezier(.2, .8, .2, 1) both;
-    animation-delay: var(--d);
-  }
-
-  /* 2. Some column tops flicker to gray and back. */
-  .rise-cell.is-tip {
-    fill: #141414;
-    animation:
-      rise-build .55s cubic-bezier(.2, .8, .2, 1) both,
-      rise-flicker 10s ease-in-out infinite;
-    animation-delay: 1.2s, calc(1.8s + var(--d));
-  }
-
-  /* 3. A crest rolls left to right across the skyline, over and over. */
-  .rise-cell.is-crest,
-  .rise-cell.is-crest-soft {
-    opacity: 0;
-    animation: rise-crest 8s ease-in-out infinite;
-    animation-delay: calc(1.6s + var(--d));
-  }
-  .rise-cell.is-crest { fill: #141414; }
-  .rise-cell.is-crest-soft {
+  .rise-cell { transform-box: fill-box; transform-origin: 50% 100%; }
+  .rise-cell.is-ground { fill: #d4d4da; animation: rise-build .4s ease-out both; animation-delay: var(--d); }
+  .rise-cell.is-block { fill: #141414; animation: rise-build .55s cubic-bezier(.2, .8, .2, 1) both; animation-delay: var(--d); }
+  /* Windows in the builds blink like work in progress. */
+  .rise-cell.is-window {
     fill: #c9c9cf;
-    animation-name: rise-crest-soft;
+    animation: rise-build .55s cubic-bezier(.2, .8, .2, 1) both, rise-blink 9s ease-in-out infinite;
+    animation-delay: 1s, calc(1.6s + var(--d));
   }
+  .rise-cell.is-dust { fill: #c9c9cf; opacity: 0; animation: rise-float 12s ease-in-out infinite; animation-delay: var(--d); }
 
-  /* 4. Loose cells float up and fade. */
-  .rise-cell.is-dust {
-    fill: #c9c9cf;
-    opacity: 0;
-    animation: rise-float 12s ease-in-out infinite;
-    animation-delay: var(--d);
-  }
+  .rise-hull { fill: #141414; }
+  .rise-porthole { fill: #fff; }
+  .rise-flame { fill: #141414; opacity: 0; }
+  .rise-flame.is-tail { fill: #a1a1aa; }
+  .rise-smoke { fill: #d4d4da; opacity: 0; }
+  .rise-rocket, .rise-smoke, .rise-flame { transform-box: fill-box; }
 
-  /* 5. A point pops out of the tallest column. */
-  .rise-point {
-    fill: #141414;
-    animation: rise-climb 10s ease-in-out 1.4s infinite both;
-  }
+  /* Each rocket: sits on its pad, lifts off slowly, fades out up top, then a new one is built. */
+  .rise-rocket { animation: rise-launch 12.6s cubic-bezier(.5, 0, .75, .4) infinite both; animation-delay: var(--launch); }
+  .rise-flame { animation: rise-exhaust 12.6s linear infinite; animation-delay: var(--launch); }
+  .rise-smoke.is-left { animation: rise-smoke-left 12.6s ease-out infinite; animation-delay: var(--launch); }
+  .rise-smoke.is-right { animation: rise-smoke-right 12.6s ease-out infinite; animation-delay: var(--launch); }
+
+  .rise-upvote { fill: #141414; animation: rise-climb 10s ease-in-out 2.4s infinite both; }
 
   @keyframes rise-build {
     from { opacity: 0; transform: translateY(5px) scale(.35); }
     to { opacity: 1; transform: none; }
   }
-
-  @keyframes rise-flicker {
-    0%, 76%, 100% { fill: #141414; }
-    84%, 90% { fill: #55555c; }
+  @keyframes rise-blink {
+    0%, 70%, 100% { fill: #c9c9cf; }
+    78%, 88% { fill: #141414; }
   }
-
-  @keyframes rise-crest {
-    0%, 60%, 100% { opacity: 0; transform: translateY(2px); }
-    18%, 38% { opacity: .9; transform: none; }
-  }
-
-  @keyframes rise-crest-soft {
-    0%, 10%, 54%, 100% { opacity: 0; transform: translateY(2px); }
-    24%, 34% { opacity: .55; transform: none; }
-  }
-
   @keyframes rise-float {
     0% { opacity: 0; transform: translateY(4px); }
     30% { opacity: .6; }
     70% { opacity: .35; }
     100% { opacity: 0; transform: translateY(-10px); }
   }
-
+  @keyframes rise-launch {
+    0%, 40% { opacity: 1; transform: translateY(0); }
+    43% { transform: translateY(-1px); }
+    46% { transform: translateY(0); }
+    76% { opacity: 1; transform: translateY(-150px); }
+    84% { opacity: 0; transform: translateY(-200px); }
+    88% { opacity: 0; transform: translateY(6px); }
+    100% { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes rise-exhaust {
+    0%, 45% { opacity: 0; }
+    48%, 56%, 64%, 72% { opacity: .95; }
+    52%, 60%, 68% { opacity: .45; }
+    82%, 100% { opacity: 0; }
+  }
+  @keyframes rise-smoke-left {
+    0%, 45% { opacity: 0; transform: translate(0, 0); }
+    50% { opacity: .9; }
+    68%, 100% { opacity: 0; transform: translate(-14px, -6px); }
+  }
+  @keyframes rise-smoke-right {
+    0%, 45% { opacity: 0; transform: translate(0, 0); }
+    50% { opacity: .9; }
+    68%, 100% { opacity: 0; transform: translate(14px, -6px); }
+  }
   @keyframes rise-climb {
-    0% { opacity: 0; transform: translateY(var(--climb)); }
-    10% { opacity: 1; transform: translateY(var(--climb)); }
-    50%, 85% { opacity: 1; transform: translateY(0); }
-    100% { opacity: 0; transform: translateY(0); }
+    0% { opacity: 0; transform: translateY(22px); }
+    12% { opacity: 1; transform: translateY(22px); }
+    50%, 82% { opacity: 1; transform: translateY(0); }
+    100% { opacity: 0; transform: translateY(-4px); }
   }
 
   /* Pause the motion while the art is off screen or the tab is hidden (set by the script below). */
-  .rise-field[data-paused] :is(.rise-cell, .rise-point) { animation-play-state: paused; }
+  .rise-field[data-paused] :is(.rise-cell, .rise-rocket, .rise-flame, .rise-smoke, .rise-upvote) { animation-play-state: paused; }
 
   @media (prefers-reduced-motion: reduce) {
-    .rise-cell,
-    .rise-point { animation: none !important; }
-    .rise-cell.is-crest,
-    .rise-cell.is-crest-soft { display: none; }
+    .rise-cell, .rise-rocket, .rise-flame, .rise-smoke, .rise-upvote { animation: none !important; }
+    .rise-rocket, .rise-upvote { opacity: 1; }
     .rise-cell.is-dust { opacity: .6; }
   }
 </style>
