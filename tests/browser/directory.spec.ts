@@ -80,7 +80,10 @@ for (const width of [320, 768, 1440]) {
         controlsFit: input.width >= 128 && input.right <= button.left + 1 && button.right <= signup.right,
         creditsBelow: credits.top > Math.max(signup.bottom, links.bottom),
         groupsAligned: Math.abs(groups[1].top - groups[0].top) < 2,
-        wordmarkFits: wordmarkText.left >= inner.left - 1 && wordmarkText.right <= inner.right + 1 && wordmarkText.width >= inner.width * .8,
+        // Like the reference footer, the large wordmark shows from tablet width up.
+        wordmarkFits: getComputedStyle(wordmark).display === 'none'
+          ? innerWidth < 768
+          : wordmarkText.left >= inner.left - 1 && wordmarkText.right <= inner.right + 1 && wordmarkText.width >= inner.width * .8,
         footerVisible: getComputedStyle(node.querySelector('.dg-footer-inner')!).opacity === '1',
         height: node.getBoundingClientRect().height,
         dimensions: { signup: signup.height, links: links.height, credits: credits.height },
@@ -91,7 +94,7 @@ for (const width of [320, 768, 1440]) {
     await expect(footer.getByRole('navigation', { name: 'Footer', exact: true }).getByRole('link')).toHaveText([
       'Categories', 'All projects', 'Pricing', 'Submit a product', 'How to launch', 'Embed badges', 'Email settings', 'About', 'FAQ', 'Contact', 'Editorial policy', 'Privacy', 'Terms',
     ]);
-    await expect(footer).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+    await expect(footer).toHaveCSS('background-color', 'rgb(15, 15, 17)'); // a black card, like the whatdidyoumake.com footer
     await expect(footer.getByRole('link', { name: 'Report a bug' })).toBeVisible();
     await expect(footer.locator('[data-launchai-badge]')).toHaveAttribute('href', 'https://launchai.tools');
   });
@@ -502,7 +505,7 @@ test('sidebar navigation keeps the content and footer aligned across destination
   await nav.getByRole('link', { name: 'News', exact: true }).click();
   await expect(page).toHaveURL(base + '/news');
   await expect(nav.getByRole('link', { name: 'News', exact: true })).toHaveAttribute('aria-current', 'page');
-  await expect(page.getByRole('contentinfo').locator('.dg-footer-group h2').first()).toHaveCSS('color', 'rgb(95, 95, 104)');
+  await expect(page.getByRole('contentinfo').locator('.dg-footer-group h2').first()).toHaveCSS('color', 'rgba(255, 255, 255, 0.58)');
   expect(await shell()).toEqual(categories);
 
   await page.goBack();

@@ -1,21 +1,38 @@
-/* Footer layout adapts to the available space inside the site shell. */
+
+/* Footer, modeled on whatdidyoumake.com (the site's reference): a dark rounded card with the
+   Monday email sign-up, three link columns, a quiet "Featured on" and credits row, and a large
+   faded wordmark on wider screens. Digivated's twist: black instead of navy.
+   Everything sits in the clean-first layer with !important where the base theme forces
+   transparent backgrounds and no shadows. */
 @layer clean-first {
   #digivated-root .dg-site-footer {
-    --footer-surface: #17181c;
-    --footer-text: #f4f4f5;
-    --footer-muted: #b6b7c0;
-    --footer-line: #34353c;
+    --footer-surface: #0f0f11;
+    --footer-text: #ffffff;
+    --footer-soft: rgb(255 255 255 / .8);
+    --footer-muted: rgb(255 255 255 / .58);
+    --footer-line: rgb(255 255 255 / .1);
     align-self: stretch;
     box-sizing: border-box;
     width: auto !important;
     max-width: none !important;
-    margin: 32px clamp(8px, 2vw, 16px) 12px !important;
-    padding: clamp(22px, 3.5vw, 40px) clamp(18px, 4.5vw, 56px) clamp(18px, 2.5vw, 28px) !important;
+    margin: clamp(40px, 6vw, 72px) 8px 8px !important;
+    padding: 48px 24px 32px !important;
     border: 0 !important;
     border-radius: 20px !important;
     overflow: hidden;
     background: var(--footer-surface) !important;
+    box-shadow: none !important;
     color: var(--footer-text) !important;
+  }
+  @media (min-width: 640px) {
+    #digivated-root .dg-site-footer { padding: 48px 40px 32px !important; }
+  }
+  @media (min-width: 1024px) {
+    #digivated-root .dg-site-footer { padding-top: 56px !important; }
+  }
+  /* The wordmark shows from tablet width up and sits on the card's bottom edge. */
+  @media (min-width: 768px) {
+    #digivated-root .dg-site-footer { padding-bottom: 0 !important; }
   }
 
   .dg-footer-inner {
@@ -27,187 +44,223 @@
 
   .dg-footer-main {
     display: grid;
-    gap: 26px;
+    gap: 32px;
     align-items: start;
   }
 
-  /* Digest sign-up */
+  /* Monday email sign-up */
   .dg-footer-signup { min-width: 0; }
   #digivated-root .dg-site-footer .dg-footer-signup h2 {
-    margin: 0 0 6px !important;
+    margin: 0 !important;
     color: var(--footer-text) !important;
-    font-size: 20px !important;
+    font-size: 19px !important;
     font-weight: 650 !important;
-    letter-spacing: -.01em !important;
+    letter-spacing: -.015em !important;
     line-height: 1.3 !important;
   }
-  #digivated-root .dg-site-footer .dg-footer-signup p {
+  #digivated-root .dg-site-footer .dg-footer-signup > p {
     max-width: 34ch;
-    margin: 0 !important;
+    margin: 6px 0 0 !important;
     color: var(--footer-muted) !important;
-    font-size: 14px !important;
-    line-height: 1.5 !important;
+    font-size: 13.5px !important;
+    line-height: 1.55 !important;
   }
   #digivated-root .dg-site-footer .dg-footer-signup form {
     inline-size: 100% !important;
-    max-inline-size: 400px !important;
-    margin: 18px 0 0 !important;
+    max-inline-size: 384px !important;
+    margin: 20px 0 0 !important;
   }
-  .dg-footer-signup-fields {
-    display: grid !important;
-    grid-template-columns: minmax(0, 1fr) max-content;
-    align-items: stretch;
-    min-width: 0;
-    padding: 4px;
-    border: 1px solid #4a4b53 !important;
-    border-radius: 12px !important;
-    background: #222329 !important;
-  }
-  #digivated-root .dg-footer-signup input {
-    box-sizing: border-box;
-    width: 100% !important;
-    min-width: 0 !important;
-    min-height: 42px !important;
-    margin: 0 !important;
-    padding: 6px 10px !important;
+  #digivated-root .dg-site-footer .dg-footer-signup-fields {
+    display: flex !important;
+    align-items: center;
+    gap: 8px;
+    min-height: 46px;
+    padding: 0 4px 0 16px !important;
     border: 0 !important;
+    border-radius: 14px !important;
+    background: rgb(255 255 255 / .06) !important;
+    box-shadow: inset 0 1px 2px rgb(0 0 0 / .25), inset 0 0 0 1px rgb(255 255 255 / .1) !important;
+  }
+  #digivated-root .dg-site-footer .dg-footer-signup input {
+    flex: 1;
+    box-sizing: border-box;
+    width: auto !important;
+    min-width: 0 !important;
+    min-height: 44px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
     background: transparent !important;
+    box-shadow: none !important;
     color: var(--footer-text) !important;
     font-size: 16px !important;
+    outline: none !important;
   }
-  #digivated-root .dg-footer-signup input::placeholder { color: var(--footer-muted) !important; }
-  #digivated-root .dg-footer-signup .button {
+  #digivated-root .dg-site-footer .dg-footer-signup input::placeholder { color: rgb(255 255 255 / .4) !important; }
+  #digivated-root .dg-site-footer .dg-footer-signup .button {
+    flex: none;
     width: auto !important;
+    min-height: 38px !important;
     margin: 0 !important;
-    min-height: 42px !important;
-    padding: 8px 14px !important;
-    border-radius: 8px !important;
-    border: 1px solid transparent !important;
-    background: #f4f4f5 !important;
-    color: #17181c !important;
-    font-size: 13px !important;
+    padding: 0 16px !important;
+    border: 0 !important;
+    border-radius: 10px !important;
+    background: #ffffff !important;
+    box-shadow: 0 1px 2px rgb(0 0 0 / .3) !important;
+    color: var(--footer-surface) !important;
+    font-size: 13.5px !important;
     font-weight: 650 !important;
     white-space: nowrap;
+    cursor: pointer;
   }
-  #digivated-root .dg-footer-signup .button:hover:enabled { background: #dedee4 !important; }
-  #digivated-root .dg-footer-signup [role="status"]:not(:empty) { margin-top: 8px !important; }
+  #digivated-root .dg-site-footer .dg-footer-signup .button:hover:enabled { background: #e4e4e7 !important; }
+  #digivated-root .dg-site-footer .dg-footer-signup .button:disabled { opacity: .7; cursor: progress; }
+  #digivated-root .dg-site-footer .dg-footer-signup [role="status"] { margin: 0 !important; color: var(--footer-soft) !important; font-size: 13px !important; }
+  #digivated-root .dg-site-footer .dg-footer-signup [role="status"]:not(:empty) { margin-top: 10px !important; }
+  #digivated-root .dg-site-footer .dg-footer-signup noscript a { color: var(--footer-soft) !important; }
 
-  /* Link groups */
-  .dg-site-footer .dg-footer-groups {
+  /* Link columns */
+  #digivated-root .dg-site-footer .dg-footer-groups {
     display: grid !important;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 20px 24px;
+    gap: 36px 24px !important;
     margin: 0 !important;
     padding: 0 !important;
   }
   #digivated-root .dg-site-footer .dg-footer-group h2 {
-    margin: 0 0 8px !important;
+    margin: 0 0 12px !important;
     color: var(--footer-muted) !important;
-    font-size: 12px !important;
-    font-weight: 600 !important;
+    font-size: 12.5px !important;
+    font-weight: 500 !important;
     line-height: 1.4 !important;
     letter-spacing: 0 !important;
     text-transform: none !important;
   }
-  .dg-footer-group ul {
+  #digivated-root .dg-site-footer .dg-footer-group ul {
+    display: grid;
+    gap: 2px;
     list-style: none !important;
     margin: 0 !important;
     padding: 0 !important;
   }
-  .dg-footer-group li { margin: 0 !important; padding: 0 !important; }
-  .dg-site-footer a {
+  #digivated-root .dg-site-footer .dg-footer-group li { margin: 0 !important; padding: 0 !important; }
+  #digivated-root .dg-site-footer a {
     display: inline-flex;
     align-items: center;
-    color: var(--footer-text) !important;
+    color: var(--footer-soft) !important;
     font-size: 14px !important;
     line-height: 1.35 !important;
     text-decoration: none !important;
   }
-  .dg-site-footer a:hover { text-decoration: underline !important; text-underline-offset: 3px; }
-  #digivated-root .dg-site-footer .dg-footer-group a {
-    min-height: 34px !important;
-    padding: 0 !important;
-  }
-  .dg-site-footer :is(a,button):focus-visible,
-  .dg-footer-signup-fields:has(input:focus-visible) {
+  #digivated-root .dg-site-footer .dg-footer-group a { min-height: 30px !important; padding: 0 !important; }
+  #digivated-root .dg-site-footer a:hover { color: var(--footer-text) !important; text-decoration: none !important; }
+  #digivated-root .dg-site-footer :is(a, button):focus-visible,
+  #digivated-root .dg-site-footer .dg-footer-signup-fields:has(input:focus-visible) {
     outline: 2px solid var(--footer-text) !important;
     outline-offset: 3px !important;
   }
 
-  /* Credits row */
-  .dg-footer-bottom,
-  .dg-footer-feature,
-  .dg-footer-meta {
+  /* "Featured on" and credits */
+  #digivated-root .dg-site-footer .dg-footer-bottom {
+    display: flex !important;
+    flex-direction: column;
+    gap: 16px;
+    margin-top: 40px;
+    padding-top: 24px;
+    border-top: 1px solid var(--footer-line) !important;
+  }
+  #digivated-root .dg-site-footer :is(.dg-footer-feature, .dg-footer-meta, .dg-footer-badges) {
     display: flex !important;
     flex-wrap: wrap;
     align-items: center;
-    gap: 8px 16px;
   }
-  .dg-footer-bottom {
-    justify-content: space-between;
-    margin-top: clamp(22px, 3vw, 32px);
-    padding-top: 18px;
-    border-top: 1px solid var(--footer-line) !important;
-  }
-  .dg-site-footer :is(.dg-footer-feature > span, a.dg-footer-brand, .dg-footer-help) {
+  #digivated-root .dg-site-footer .dg-footer-feature { gap: 10px 16px; }
+  #digivated-root .dg-site-footer .dg-footer-badges { gap: 10px 12px; max-width: 100%; }
+  #digivated-root .dg-site-footer .dg-footer-meta { gap: 6px 20px; }
+  #digivated-root .dg-site-footer .dg-footer-feature > span { color: var(--footer-muted) !important; font-size: 12.5px !important; }
+  #digivated-root .dg-site-footer :is(a.dg-footer-brand, .dg-footer-help) {
     min-height: 28px;
     color: var(--footer-muted) !important;
     font-size: 13px !important;
   }
-  .dg-site-footer .dg-footer-help:hover { color: var(--footer-text) !important; }
-  .dg-site-footer .dg-footer-feature > span { display: inline-flex; align-items: center; }
-  .dg-site-footer a.dg-footer-credit {
-    gap: 6px;
-    min-height: 28px;
-    padding: 4px 9px !important;
-    border-radius: 7px !important;
+  #digivated-root .dg-site-footer :is(a.dg-footer-brand, .dg-footer-help):hover { color: var(--footer-text) !important; }
+  #digivated-root .dg-site-footer .dg-footer-bottom small { margin: 0 !important; }
+  /* Badges: light chips on the dark card, the same height, a small lift on hover. */
+  #digivated-root .dg-site-footer a.dg-footer-credit {
+    gap: 7px;
+    height: 32px;
+    padding: 0 11px !important;
+    border-radius: 8px !important;
     background: #f4f4f5 !important;
+    box-shadow: none !important;
     color: #17181c !important;
     font-size: 13px !important;
+    font-weight: 600 !important;
   }
-  .dg-footer-credit img { width: 16px; height: 16px; }
-  .dg-footer-badges {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px 12px;
-    max-width: 100%;
-  }
-  .dg-footer-badges img { display: block; }
-  .dg-footer-product-hunt { max-width: 100%; }
-  .dg-footer-product-hunt img { width: 150px; max-width: 100%; height: auto; }
-  .dg-footer-bottom small { margin: 0 !important; }
+  #digivated-root .dg-site-footer .dg-footer-credit img { width: 16px; height: 16px; }
+  #digivated-root .dg-site-footer .dg-footer-badges a { opacity: .92; transition: opacity .2s ease, transform .2s ease; }
+  #digivated-root .dg-site-footer .dg-footer-badges a:hover { opacity: 1; transform: translateY(-2px); }
+  #digivated-root .dg-site-footer .dg-footer-badges img { display: block; }
+  #digivated-root .dg-site-footer .dg-footer-product-hunt { max-width: 100%; height: 32px; overflow: hidden; border-radius: 8px !important; color: transparent !important; font-size: 0 !important; }
+  #digivated-root .dg-site-footer .dg-footer-product-hunt img { width: auto; height: 32px; max-width: 100%; }
 
-  #digivated-root .dg-site-footer .dg-footer-wordmark {
-    width: max-content;
-    max-width: 100%;
-    margin: clamp(18px, 3cqi, 36px) auto 0;
-    color: #55565e !important;
-    font-family: inherit !important;
-    font-size: min(21cqi, 234px) !important;
-    font-weight: 800 !important;
-    letter-spacing: -.07em !important;
-    line-height: 1 !important;
-    white-space: nowrap;
-    user-select: none;
-  }
+  /* Large faded wordmark along the bottom edge, letter by letter, like the reference. */
+  #digivated-root .dg-site-footer .dg-footer-wordmark { display: none; }
 
-  @supports (background-clip: text) {
+  @container footer-content (min-width: 560px) {
     #digivated-root .dg-site-footer .dg-footer-wordmark {
-      background-image: linear-gradient(180deg, #646571, #2b2c33 95%) !important;
-      background-clip: text;
-      color: transparent !important;
+      display: block;
+      margin: 32px 0 -.16em;
+      padding-top: .1em;
+      color: var(--footer-text) !important;
+      font-family: inherit !important;
+      font-size: 21cqi !important;
+      font-weight: 800 !important;
+      letter-spacing: -.045em !important;
+      line-height: .95 !important;
+      text-align: center;
+      white-space: nowrap;
+      user-select: none;
+      cursor: default;
     }
+    #digivated-root .dg-site-footer .dg-footer-wordmark span {
+      display: inline-block;
+      opacity: .14;
+      transform-origin: bottom;
+      transition: opacity .3s ease, transform .3s cubic-bezier(.16, 1, .3, 1);
+    }
+    #digivated-root .dg-site-footer .dg-footer-wordmark span:hover { opacity: .3; transform: translateY(-5%); }
   }
 
-  @container footer-content (min-width: 740px) {
-    .dg-footer-main { grid-template-columns: minmax(280px, 0.85fr) minmax(0, 1fr); gap: clamp(32px, 5cqi, 64px); }
+  /* Tablet: the sign-up spans the full width, so its line can stay on one line. */
+  @container footer-content (min-width: 560px) and (max-width: 719px) {
+    #digivated-root .dg-site-footer .dg-footer-signup > p { max-width: none; }
   }
+
+  @container footer-content (min-width: 720px) {
+    .dg-footer-main { grid-template-columns: minmax(0, 1.6fr) minmax(0, 3fr); gap: 24px; }
+    #digivated-root .dg-site-footer .dg-footer-bottom { flex-direction: row; align-items: center; justify-content: space-between; }
+  }
+
+  /* Phones: two columns, and Company (six links) runs as a two-column list underneath. */
   @container footer-content (max-width: 559px) {
     #digivated-root .dg-site-footer .dg-footer-signup form { max-inline-size: none !important; }
-    .dg-site-footer .dg-footer-groups { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 18px; }
+    #digivated-root .dg-site-footer .dg-footer-groups { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px 24px !important; }
+    #digivated-root .dg-site-footer .dg-footer-group:nth-child(3) { grid-column: 1 / -1; }
+    #digivated-root .dg-site-footer .dg-footer-group:nth-child(3) ul {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-rows: repeat(3, auto);
+      grid-auto-flow: column;
+      column-gap: 24px !important;
+    }
     #digivated-root .dg-site-footer .dg-footer-group a { min-height: 36px !important; }
-    .dg-footer-bottom { flex-direction: column; align-items: flex-start; gap: 10px; }
-    .dg-footer-feature { flex-direction: column; align-items: flex-start; gap: 4px; }
+    #digivated-root .dg-site-footer .dg-footer-bottom { margin-top: 36px; }
+    #digivated-root .dg-site-footer .dg-footer-feature { flex-direction: column; align-items: flex-start; gap: 10px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    #digivated-root .dg-site-footer :is(.dg-footer-badges a, .dg-footer-wordmark span) { transition: none; }
+    #digivated-root .dg-site-footer :is(.dg-footer-badges a:hover, .dg-footer-wordmark span:hover) { transform: none; }
   }
 }

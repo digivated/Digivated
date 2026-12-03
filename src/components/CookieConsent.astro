@@ -36,5 +36,14 @@
     #digivated-root .dg-consent button.dg-consent-accept { background: #0b0b0f !important; border-color: #0b0b0f !important; color: #fff !important; }
     #digivated-root .dg-consent button:hover { border-color: #b9b9c2 !important; }
     #digivated-root .dg-consent button.dg-consent-accept:hover { background: #26262c !important; }
+    /* Phones: a compact card that covers less of the page, with two equal, easy-to-tap buttons.
+       Same text and the same choices. */
+    @media (max-width: 640px) {
+      #digivated-root .dg-consent { padding: 12px 14px !important; }
+      #digivated-root .dg-consent .dg-consent-title { display: none !important; }
+      #digivated-root .dg-consent .dg-consent-text { font-size: 12.5px !important; line-height: 1.45 !important; }
+      #digivated-root .dg-consent .dg-consent-actions { margin-top: 10px; }
+      #digivated-root .dg-consent .dg-consent-actions button { flex: 1; min-height: 36px !important; }
+    }
   }
 </style>

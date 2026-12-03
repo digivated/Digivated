@@ -49,7 +49,7 @@ const bugHref = 'mailto:digivatedbiz@gmail.com?subject=Digivated%20bug%20report'
         <a class="dg-footer-help" href="/privacy#privacy-analytics" data-cookie-settings>Cookie settings</a>
       </div>
     </div>
-    <div class="dg-footer-wordmark" aria-hidden="true">Digivated</div>
+    <div class="dg-footer-wordmark" aria-hidden="true">{'Digivated'.split('').map(letter => <span>{letter}</span>)}</div>
   </div>
 </footer>
 <BugReport/>
