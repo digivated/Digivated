@@ -24,15 +24,10 @@ const pricingBlurbs = {
 
   <div class="submission-layout submission-workspace">
     <form class="submission-form" id="project-form" action="/api/submissions" method="post">
-      <div id="submission-account-callout" class="submission-account-callout">
-        <strong>Create a free account to submit</strong>
-        <p class="submission-account-copy">It takes a minute. Your launches, feedback and stats stay together in your dashboard. Sign up with Google or email.</p>
-        <div class="submission-account-actions"><a class="button primary" href="/login?mode=signup&amp;next=%2Flaunch">Create an account</a><a href="/login?next=%2Flaunch">Sign in</a></div>
-      </div>
       <p id="submission-account-status" class="submission-account-status" role="status" aria-live="polite" hidden></p>
 
       <div id="instant-launch-resume" class="submission-review" hidden><h2 id="instant-launch-title">Complete your payment</h2><p id="instant-launch-copy">Your project is saved. Pay in the checkout tab using <strong id="instant-launch-email">your account email</strong>. This page publishes it automatically as soon as payment goes through.</p><div class="submission-account-actions"><a id="instant-launch-checkout" class="button primary" target="_blank" rel="noopener">Open checkout ↗</a><button id="instant-launch-verify" class="button" type="button">I’ve paid — check now</button></div><p id="instant-launch-cancel-note" class="field-help">Changed your mind? You’re only charged if you finish checkout. <button id="instant-launch-cancel" class="dg-link-button" type="button">← Cancel and change launch option</button></p><p id="instant-launch-status" role="status" aria-live="polite"></p><a id="instant-launch-listing" hidden>View your live project →</a></div>
-      <div id="submission-details" hidden>
+      <div id="submission-details">
         <fieldset class="launch-start" aria-label="Draft your launch">
           <div class="submission-url-row">
             <label>Project URL<input name="url" type="url" inputmode="url" autocomplete="url" autocapitalize="off" spellcheck="false" placeholder="yourproduct.com" maxlength="500" required/></label>
@@ -42,6 +37,7 @@ const pricingBlurbs = {
             <button type="button" class="manual-launch" id="manual-launch">Enter details manually</button>
           </div>
           <p id="project-import-status" class="dg-import-status" role="status" aria-live="polite" hidden></p>
+          <p id="submission-account-callout" class="launch-guest-note"><span>Next, you’ll create a free account with Google or email. Your link comes with you.</span><span>Have an account? <a href="/login?next=%2Flaunch" data-launch-signin>Sign in</a></span></p>
         </fieldset>
         <div id="launch-editor" hidden>
         <ol class="launch-progress" aria-label="Launch form sections" data-launch-progress>

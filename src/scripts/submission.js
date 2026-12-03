@@ -141,10 +141,49 @@ if (form) {
     if (intent.value === 'directory') void ensureReservation();
     if (focus) form.elements.name.focus();
   }
-  manual.addEventListener('click', () => openEditor(true));
+  const importButton = document.getElementById('project-import');
+  const importStatus = document.getElementById('project-import-status');
+  const sayImport = (state, text) => { importStatus.hidden = false; importStatus.dataset.state = state; importStatus.textContent = text; };
+  // Signed-out visitors can start here too. Their link (or the manual choice) waits in
+  // this browser through sign-up, and the form picks it back up when they return.
+  const START_KEY = 'digivated:launch-start:v1';
+  const keepStart = start => { try { localStorage.setItem(START_KEY, JSON.stringify({ ...start, at: Date.now() })); } catch { /* sign-up still works */ } };
+  const takeStart = () => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(START_KEY) || 'null');
+      localStorage.removeItem(START_KEY);
+      return saved && Date.now() - Number(saved.at) < 864e5 ? saved : null;
+    } catch { return null; }
+  };
+  const startAccount = (start, state) => {
+    keepStart(start);
+    const guest = state !== 'unverified';
+    sayImport('loading', guest ? 'Saved. Next, create your free account…' : 'Saved. Sign in to keep going…');
+    location.assign(guest ? '/login?mode=signup&next=%2Flaunch' : '/login?next=%2Flaunch');
+  };
+  let accountState = '';
+  const accountReady = () => {
+    if (accountVerified) return Promise.resolve('verified');
+    if (!accountState) sayImport('loading', 'Checking your account…');
+    return accountCheck;
+  };
+  manual.addEventListener('click', async () => {
+    if (accountVerified) return openEditor(true);
+    const state = await accountReady();
+    if (state === 'verified') { importStatus.hidden = true; openEditor(true); }
+    else if (state === 'unavailable') sayImport('error', 'Accounts are temporarily unavailable. Please try again shortly.');
+    else startAccount({ manual: true }, state);
+  });
   const normalizeUrl=()=>{const v=urlInput.value.trim();if(v&&!/^[a-z][a-z0-9+.-]*:\/\//i.test(v)&&/^[^\s/]+\.[^\s]+$/.test(v))urlInput.value=`https://${v}`;};
   urlInput.addEventListener('blur',normalizeUrl);
-  urlInput.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();document.getElementById('project-import').click();}});
+  urlInput.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();importButton.click();}});
+  // Pasting a link drafts the listing right away; it only ever fills empty fields.
+  urlInput.addEventListener('paste',()=>setTimeout(()=>{
+    if(!accountVerified||!editor.hidden||importButton.disabled)return;
+    normalizeUrl();
+    if(urlInput.value&&urlInput.checkValidity())importButton.click();
+  },0));
+  document.querySelector('[data-launch-signin]')?.addEventListener('click',()=>{normalizeUrl();if(urlInput.value&&urlInput.checkValidity())keepStart({url:urlInput.value});});
   const SPIN='⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏';
   const iconToFile=async(logo,name)=>{
     // Normalize any site icon (PNG, SVG, ICO…) into a square PNG for the logo field.
@@ -159,11 +198,16 @@ if (form) {
     const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
     return blob?new File([blob],`${(name||'logo').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'logo'}-logo.png`,{type:'image/png'}):null;
   };
-  document.getElementById('project-import').onclick=async()=>{
-    const button=document.getElementById('project-import'),label=button.querySelector('.dg-import-label'),icon=button.querySelector('.dg-import-icon'),message=document.getElementById('project-import-status');
-    const say=(state,text)=>{message.hidden=false;message.dataset.state=state;message.textContent=text;};
+  importButton.onclick=async()=>{
+    const button=importButton,label=button.querySelector('.dg-import-label'),icon=button.querySelector('.dg-import-icon');
+    const say=sayImport;
     normalizeUrl();
     if(!urlInput.reportValidity())return;
+    if(!accountVerified){
+      const state=await accountReady();
+      if(state==='unavailable')return say('error','Accounts are temporarily unavailable. Please try again shortly.');
+      if(state!=='verified')return startAccount({url:urlInput.value},state);
+    }
     let host='';try{host=new URL(urlInput.value).hostname.replace(/^www\./,'');}catch{}
     button.disabled=true;button.setAttribute('aria-busy','true');label.textContent='Importing';
     let frame=0;const spin=setInterval(()=>{icon.textContent=SPIN[frame++%SPIN.length];},80);
@@ -191,10 +235,19 @@ if (form) {
   };
   const accountStatus=document.getElementById('submission-account-status');
   const details=document.getElementById('submission-details');
-  accountConnection({optional:true}).then(async connection=>{
-    if(!connection)return;
+  // The maker name comes from the sign-in provider (Google) when the field is still empty.
+  const prefillCreator=user=>{
+    const field=form.elements.creator,meta=user?.user_metadata||{};
+    const name=String(meta.full_name||meta.name||'').replace(/[\u0000-\u001f\u007f]/g,'').replace(/\s+/g,' ').trim().slice(0,100);
+    if(!field||field.value.trim()||name.length<2||name.includes('@'))return;
+    field.value=name;
+    form.dispatchEvent(new Event('input',{bubbles:true}));
+  };
+  const accountCheck=accountConnection({optional:true}).then(async connection=>{
+    if(!connection)return accountState='guest';
     accountClient=connection.client;
     const {data:{session}}=await accountClient.auth.getSession();
+    if(!session)return accountState='guest';
     if(session?.user?.email_confirmed_at){
       const response=await fetch('/api/project-account',{headers:{Authorization:`Bearer ${session.access_token}`},cache:'no-store'});
       if(response.ok){
@@ -206,10 +259,18 @@ if (form) {
         configureLaunch(account);
         loadPlan(false);
         renderBadgeFirst();
+        accountState='verified';
+        prefillCreator(session.user);
+        // Back from sign-up: draft from the link they started with, or open the blank form.
+        const start=takeStart();
+        if(typeof start?.url==='string'&&/^https?:\/\//i.test(start.url)&&start.url.length<=500){urlInput.value=start.url;importButton.click();}
+        else if(start?.manual)openEditor(true);
+        return accountState;
       }
       else {accountStatus.hidden=false;accountStatus.innerHTML='To submit a project, <a href="/login">sign in or create an account</a> first.';}
     }
-  }).catch(()=>{accountStatus.hidden=false;accountStatus.textContent='Accounts are temporarily unavailable. Please try again shortly.';});
+    return accountState='unverified';
+  }).catch(()=>{accountStatus.hidden=false;accountStatus.textContent='Accounts are temporarily unavailable. Please try again shortly.';return accountState='unavailable';});
   const button = form.querySelector('button[type=submit]');
   const status = document.getElementById('submission-status');
   const badgePanel = document.getElementById('submission-badge');

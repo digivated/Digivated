@@ -66,10 +66,11 @@ for (const width of [390, 820, 1440]) test(`submission stays readable and usable
   await expect(page.locator('[data-listing-image]')).toBeHidden();
   await expect(page.locator('#project-form [name=email]')).toHaveValue('builder@example.com');
 });
-test('signed-out visitors keep the account gate', async ({ page }) => {
+test('signed-out visitors start with their link before the account step', async ({ page }) => {
   await account(page, false);
   await page.goto(base + '/launch');
+  await expect(page.locator('#submission-details')).toBeVisible();
   await expect(page.locator('#submission-account-callout')).toBeVisible();
-  await expect(page.locator('#submission-details')).toBeHidden();
-  await expect(page.getByRole('link', { name: 'Create an account', exact: true })).toHaveAttribute('href', '/login?mode=signup');
+  await expect(page.locator('#launch-editor')).toBeHidden();
+  await expect(page.locator('[data-launch-signin]')).toHaveAttribute('href', '/login?next=%2Flaunch');
 });
