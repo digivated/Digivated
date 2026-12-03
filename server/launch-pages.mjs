@@ -153,9 +153,16 @@ export async function renderLaunch(item, { draft = false, origin = 'https://digi
       ${listedDate ? `<div><dt>${item.publishedAt ? 'Published' : 'Submitted'}</dt><dd><time datetime="${listedDate.toISOString().slice(0,10)}">${e(listedDate.toLocaleDateString('en-US',{dateStyle:'medium',timeZone:'UTC'}))}</time></dd></div>` : ''}
     </dl>
     <div class="launch-creator">
-      <h3>Meet the creator</h3><p class="creator-name">${e(item.creator)}</p>
-      ${item.bio ? `<p>${e(item.bio)}</p>` : ''}
-      ${item.socialUrl ? `<a href="${e(item.socialUrl)}" target="_blank" rel="noopener noreferrer">Creator profile ${cardIconMarkup('external')}</a>` : ''}
+      <h3>Meet the creator</h3>
+      <div class="launch-creator-card">
+        <span class="launch-creator-avatar" aria-hidden="true"><span>${e(String(item.creator || maker?.name || 'M').trim().slice(0, 1).toUpperCase())}</span>${maker?.hasLogo ? `<img src="/api/creator-profile?logo=${e(maker.id)}" alt="" width="44" height="44" loading="lazy" decoding="async">` : ''}</span>
+        <div class="launch-creator-copy">
+          <p class="creator-name">${maker ? `<a href="${e(makerHref)}">${e(item.creator)}</a>` : e(item.creator)}</p>
+          ${maker?.headline ? `<p class="launch-creator-headline">${e(maker.headline)}</p>` : ''}
+        </div>
+      </div>
+      ${item.bio ? `<p class="launch-creator-bio">${e(item.bio)}</p>` : ''}
+      ${maker || item.socialUrl ? `<div class="launch-creator-links">${maker ? `<a href="${e(makerHref)}">View profile <span aria-hidden="true">→</span></a>` : ''}${item.socialUrl ? `<a href="${e(item.socialUrl)}" target="_blank" rel="noopener noreferrer">Creator profile ${cardIconMarkup('external')}</a>` : ''}</div>` : ''}
     </div>
   </section>`;
   const community = draft ? '' : `<section id="feedback" class="launch-panel launch-comments" data-project-comments="${e(item.id)}" aria-labelledby="launch-comments-title" tabindex="-1">

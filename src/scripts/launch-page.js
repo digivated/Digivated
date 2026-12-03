@@ -155,6 +155,11 @@ if (relatedPanel && 'IntersectionObserver' in window) {
 }
 
 // Maker card: live follower count, Maker/Browser label and a Follow button (hidden on your own project).
+// A creator photo that fails to load falls back to the initial underneath it.
+for (const photo of document.querySelectorAll('.launch-creator-avatar img')) {
+  if (photo.complete && !photo.naturalWidth) photo.remove();
+  else photo.addEventListener('error', () => photo.remove(), { once: true });
+}
 const makerCard = document.querySelector('[data-launch-maker]');
 if (makerCard) {
   const makerId = makerCard.dataset.launchMaker;
