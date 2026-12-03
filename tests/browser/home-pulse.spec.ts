@@ -10,16 +10,15 @@ async function metric(page,selector,value){await page.locator(selector).evaluate
 for(const width of [320,390,768,1440])test(`launch explanation and rolling pulse fit at ${width}px`,async({page})=>{
  const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));
  await page.setViewportSize({width,height:1000});await setup(page);
- await expect(page.locator('.board-introduction')).toContainText('add the Digivated badge to your site');
- await expect(page.locator('.board-introduction')).toContainText('launch free on Monday');
+ await expect(page.locator('.board-introduction')).toHaveText('The weekly launch board for indie makers.');
+ await expect(page.locator('.dg-hero-actions a')).toHaveCount(1);
  for(const [selector,value] of [['[data-stat-products]','79'],['[data-site-online]','9'],['[data-site-visits]','12,013']])await metric(page,selector,value);
  await expect(page.locator('[data-site-visits]')).toHaveAttribute('aria-label','12,013');
  await expect(page.locator('[data-home-metric] .dg-roll-track')).toHaveCount(3);
  const before=await page.locator('.dg-hero-panel').boundingBox();
  const actions=await page.locator('.dg-hero-actions').boundingBox();
- // Stats sit centered under the search row and never wider than it.
+ // Stats sit centered under the single New Launch button.
  expect(Math.abs((before!.x+before!.width/2)-(actions!.x+actions!.width/2))).toBeLessThan(1);
- expect(before!.width).toBeLessThanOrEqual(actions!.width+1);
  await metric(page,'[data-site-online]','10');await metric(page,'[data-site-visits]','12,014');
  await page.waitForTimeout(900);
  const after=await page.locator('.dg-hero-panel').boundingBox();expect(after!.height).toBe(before!.height);

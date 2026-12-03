@@ -1,12 +1,15 @@
-// The bar holds the main destinations. On smaller screens they move into the menu.
+// The sidebar (and the phone menu) shows New Launch plus these main destinations.
 export const primaryLinks = [
   ['/', 'Home'],
-  ['/discover', 'Directory'],
-  ['/news', 'News'],
   ['/threads', 'Threads'],
+  ['/news', 'News'],
+  ['/pricing', 'Pricing'],
+];
+// Everything else sits under a "More" pill, which opens on its own on these pages.
+export const moreLinks = [
   ['/tools', 'Tools'],
   ['/points', 'Feedback Points'],
-  ['/pricing', 'Pricing'],
+  ['/discover', 'Directory'],
   ['/dashboard', 'Dashboard'],
 ];
 export function isNavigationCurrent(path, href) {

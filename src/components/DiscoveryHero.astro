@@ -7,39 +7,26 @@ import RiseField from './RiseField.astro';
   <div class="launch-welcome">
     <RiseField/>
     <h1 id="dg-home-title"><span class="sr-only" style="position:absolute!important;width:1px!important;height:1px!important;margin:-1px!important;padding:0!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important">Digivated: </span>Launch it. Get <span class="dg-title-accent">seen</span>.</h1>
-    <p class="board-introduction">Submit your product and add the Digivated badge to your site to launch free on Monday. Starter is $3 for 3 projects. Pro is $5 for unlimited projects, plus a product test and an X post.</p>
-    <div class="dg-hero-explainer">
-      <p class="dg-hero-explainer-q">How does the board rank?</p>
-      <p class="dg-hero-explainer-a">Newest comes first. Top mixes upvotes with <a href="/points">Feedback Points</a>, so giving useful feedback on other launches helps your own product rise.</p>
-    </div>
-    <div class="dg-hero-actions">
-      <form class="dg-launch-search" action="/discover" method="get" role="search" aria-label="Find a product" data-launch-search>
-        <UiIcon name="search" size={18}/>
-        <label class="sr-only" for="dg-launch-search">Search products or makers</label>
-        <input type="search" id="dg-launch-search" name="q" placeholder="Search" maxlength="120" autocomplete="off" enterkeyhint="search"/>
-        <button type="button" data-clear-launch-search aria-label="Clear launch search" hidden><UiIcon name="close" size={16}/></button>
-        <button type="submit" aria-label="Search products"><UiIcon name="arrow" size={16}/></button>
-      </form>
+    <p class="board-introduction dg-hero-line">The weekly launch board for indie makers.</p>
+    <div class="dg-hero-actions is-single">
       <a class="dg-btn dg-btn-primary" href="/launch">New Launch <UiIcon name="arrow" size={15}/></a>
     </div>
-    <p class="dg-launch-search-status" data-launch-search-status role="status" hidden></p>
   </div>
 </section>
 
 <style>
   /* Same first layer as the clean theme so these win over its broad !important text rules. */
   @layer clean-first {
-    :global(#digivated-root .dg-home-hero .dg-hero-explainer-a a) { color: inherit !important; text-decoration: underline; text-underline-offset: 2px; text-decoration-color: #c9c9cf; }
     :global(#digivated-root .dg-home-hero h1 .dg-title-accent) { color: inherit !important; text-decoration: underline; text-decoration-thickness: .08em; text-underline-offset: .12em; text-decoration-color: #c9c9cf; }
-    :global(#digivated-root .dg-home-hero .dg-hero-explainer) {
-      display: grid; gap: 4px; max-width: 46ch; margin: 2px auto 4px; text-align: center;
+    /* One line under the headline and one button. Search lives with the launch board. */
+    :global(#digivated-root .home-refresh .launch-welcome .board-introduction.dg-hero-line) {
+      max-width: none !important; font-size: 16px !important; line-height: 1.45 !important; text-wrap: balance;
     }
-    :global(#digivated-root .dg-home-hero .dg-hero-explainer p) { margin: 0 !important; }
-    :global(#digivated-root .dg-home-hero .dg-hero-explainer .dg-hero-explainer-q) {
-      color: #0b0b0c !important; font-size: 15px !important; font-weight: 680 !important; letter-spacing: -.01em;
+    :global(#digivated-root .home-refresh .launch-welcome .dg-hero-actions.is-single) {
+      display: flex !important; justify-content: center; width: auto !important; margin-block: 8px 0 !important;
     }
-    :global(#digivated-root .dg-home-hero .dg-hero-explainer .dg-hero-explainer-a) {
-      color: #71717a !important; font-size: 14px !important; line-height: 1.5 !important;
+    :global(#digivated-root .home-refresh .launch-welcome .dg-hero-actions.is-single .dg-btn) {
+      justify-content: center; min-width: 168px; padding-inline: 22px !important;
     }
   }
 </style>
