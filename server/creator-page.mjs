@@ -1,4 +1,6 @@
 import { isPublicProfile } from './profile-visibility.mjs';
+import { creatorPath } from '../src/lib/public-slug.mjs';
+import { idForSlug, loadCreatorSlugMap } from './slug-index.mjs';
 import { readFile } from 'node:fs/promises';
 import { redisClient } from './submissions.mjs';
 
@@ -7,9 +9,10 @@ const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-[1-5][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-
 const escape = value => String(value).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
 
 // Render the existing built page so CSS, script hooks, and interactions stay identical.
-export function renderCreatorPage(template, { id, profile, status = 200 }) {
+export function renderCreatorPage(template, { id, profile, path = '', status = 200 }) {
   const available = status === 200 && profile;
-  const canonical = available ? `${origin}/creator?id=${encodeURIComponent(id)}` : `${origin}/creator`;
+  const profilePath = available ? (path || creatorPath({ id, name: profile.name })) : '/creator';
+  const canonical = `${origin}${profilePath}`;
   const name = available ? String(profile.name || 'Creator') : 'Creator profile';
   const title = `${name} · Digivated`;
   const bio = available ? String(profile.bio || 'Building and sharing on Digivated.') : '';
@@ -25,6 +28,9 @@ export function renderCreatorPage(template, { id, profile, status = 200 }) {
     for (const node of data['@graph'] || []) if (node['@type'] === 'WebPage') Object.assign(node, { '@id':`${canonical}#webpage`, url:canonical, name, description });
     return start + JSON.stringify(data).replace(/</g, '\\u003c') + end;
   });
+  if (available && html.includes('data-creator-id="')) {
+    html = html.replace(/data-creator-id="[^"]*"/, `data-creator-id="${escape(id)}"`).replace(/data-creator-path="[^"]*"/, `data-creator-path="${escape(profilePath)}"`);
+  } else if (available) html = html.replace('<body>', `<body data-creator-id="${escape(id)}" data-creator-path="${escape(profilePath)}">`);
   if (!available) html = html.replace('</head>', '<meta name="robots" content="noindex,follow"></head>');
   return html;
 }
@@ -39,29 +45,49 @@ export function makeCreatorPageHandler(deps = {}) {
       res.statusCode = 405;res.setHeader('Allow', 'GET, HEAD');res.end();return;
     }
     const template = deps.template || await readFile(new URL('./generated/creator.html', import.meta.url), 'utf8');
-    const id = new URL(req.url, origin).searchParams.get('id') || '';
-    let profile = null, status = 404;
-    if (uuid.test(id)) {
-      try {
-        const env = deps.env || process.env;
+    const url = new URL(req.url, origin);
+    const queryId = url.searchParams.get('id') || '';
+    const slug = url.searchParams.get('slug') || (/^\/creator\/([^/]+)\/?$/.exec(url.pathname)?.[1] ?? '');
+    const env = deps.env || process.env;
+    const preview = !deps.redis && env.VERCEL_ENV === 'preview' && !env.SUBMISSIONS_REDIS_REST_TOKEN;
+    let profile = null, status = 404, id = queryId, path = '';
+    try {
+      if (uuid.test(queryId)) {
         let record;
-        if (!deps.redis && env.VERCEL_ENV === 'preview' && !env.SUBMISSIONS_REDIS_REST_TOKEN) {
-          const response = await (deps.fetcher || fetch)(`${origin}/api/creator-profile?id=${encodeURIComponent(id)}`, { signal:AbortSignal.timeout(8000), redirect:'error' });
+        if (preview) {
+          const response = await (deps.fetcher || fetch)(`${origin}/api/creator-profile?id=${encodeURIComponent(queryId)}`, { signal:AbortSignal.timeout(8000), redirect:'error' });
           if (!response.ok && response.status !== 404) throw new Error('Public profiles unavailable.');
           const data = await response.json();
-          record = response.ok && data.profile?.id === id ? { public:true, name:data.profile.name, bio:data.profile.bio } : null;
-        } else {
+          record = response.ok && data.profile?.id === queryId ? { public:true, name:data.profile.name, bio:data.profile.bio } : null;
+        } else if (deps.redis || env.SUBMISSIONS_REDIS_REST_URL) {
           const redis = deps.redis || redisClient(env);
-          const raw = await redis(['GET', `digivated:creator:profile:${id}`]);
+          const raw = await redis(['GET', `digivated:creator:profile:${queryId}`]);
           record = typeof raw === 'string' ? JSON.parse(raw) : null;
         }
-        // A claimed automatic profile forwards to the maker's real one.
-        if (uuid.test(String(record?.mergedInto || ''))) { res.statusCode = 301; res.setHeader('Location', `/creator?id=${record.mergedInto}`); res.end(); return; }
-        if (isPublicProfile(record)) { profile = { name:record.name, bio:record.bio };status = 200; }
-      } catch { status = 503;res.setHeader('Retry-After', '60'); }
-    }
+        if (uuid.test(String(record?.mergedInto || ''))) { res.statusCode = 301; res.setHeader('Location', `/creator?id=${record.mergedInto}`); res.setHeader('Cache-Control', 'public, max-age=3600'); res.end(); return; }
+        if (isPublicProfile(record)) {
+          if (preview) { profile = { name: record.name, bio: record.bio }; path = creatorPath({ id: queryId, name: record.name }); status = 200; }
+          else {
+            const redis = deps.redis || redisClient(env);
+            let slugs = null;
+            try { slugs = (await loadCreatorSlugMap(redis)).map; } catch { slugs = null; }
+            res.statusCode = 301; res.setHeader('Location', creatorPath({ id: queryId, name: record.name }, slugs)); res.setHeader('Cache-Control', 'public, max-age=3600'); res.end(); return;
+          }
+        }
+      } else if (slug && /^[a-z0-9][a-z0-9-]{0,80}$/.test(slug) && (deps.redis || env.SUBMISSIONS_REDIS_REST_URL)) {
+        const redis = deps.redis || redisClient(env);
+        const index = await loadCreatorSlugMap(redis);
+        id = idForSlug(index, slug);
+        const record = index.records.find(item => String(item.id) === id);
+        if (record && isPublicProfile(record)) {
+          path = creatorPath(record, index.map);
+          if (path !== `/creator/${slug}`) { res.statusCode = 301; res.setHeader('Location', path); res.setHeader('Cache-Control', 'public, max-age=3600'); res.end(); return; }
+          profile = { name: record.name, bio: record.bio }; status = 200;
+        }
+      }
+    } catch { status = 503; res.setHeader('Retry-After', '60'); }
     res.statusCode = status;
     if (status !== 200) res.setHeader('X-Robots-Tag', 'noindex, follow');
-    res.end(req.method === 'HEAD' ? '' : renderCreatorPage(template, { id, profile, status }));
+    res.end(req.method === 'HEAD' ? '' : renderCreatorPage(template, { id, profile, path, status }));
   };
 }

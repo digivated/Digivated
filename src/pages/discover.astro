@@ -37,7 +37,7 @@ import '../styles/all-time-directory.css';
       <h2 id="dg-dir-list-title" class="sr-only">Products</h2>
       <p class="dg-dir-needs" data-dir-needs hidden>Visit for 20 seconds and leave specific feedback to <a href="/points">earn points</a>.</p>
       <p class="dg-dir-needs" data-dir-top-note hidden>Top combines upvotes and <a href="/points">feedback boosts</a>.</p>
-      <ol class="dg-dir-list dg-list-rows dg-project-list" data-dir-list aria-label="Directory products">
+      <ol class="dg-dir-list dg-list-rows dg-project-list" data-dir-list aria-label="Directory products"><!--DIRECTORY_ROWS-->
         {Array.from({ length: 6 }, () => <li class="dg-row is-loading" aria-hidden="true"><span class="dg-logo"></span><span class="dg-main"></span></li>)}
       </ol>
       <p class="dg-dir-status" data-dir-status role="status" hidden></p>

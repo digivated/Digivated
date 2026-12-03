@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
+import { resourceGroups } from '../src/data/link-resources.mjs';
 import { buildSitemapEntries, collectSitemapEntries, renderSitemap, sitemapLastmod, staticPublicPages } from '../server/sitemap.mjs';
 
 const creator = '123e4567-e89b-42d3-a456-426614174000';
@@ -53,7 +54,7 @@ test('sitemap lists public pages and drops private, redirected, and member-only 
       { pageUrl: '/api/projects' },
       { pageUrl: 'https://example.com/elsewhere' },
     ],
-    creators: [{ id: creator, updatedAt: '2026-06-07T08:00:00.000Z' }, { id: 'not-a-profile', updatedAt: '2026-06-07' }],
+    creators: [{ id: creator, name: 'Ada', path: '/creator/ada', updatedAt: '2026-06-07T08:00:00.000Z' }, { id: 'not-a-profile', updatedAt: '2026-06-07' }],
     liveResources: [{ url: '/resources/read?slug=paused-article', date: '2026-01-01' }],
     newsUpdatedAt: '2026-07-08T00:00:00.000Z',
     articlesVisible: false,
@@ -62,16 +63,18 @@ test('sitemap lists public pages and drops private, redirected, and member-only 
   assert.ok(locs.includes('https://digivated.com/discover'));
   assert.ok(!locs.includes('https://digivated.com/winners'));
   assert.ok(locs.includes('https://digivated.com/points'));
-  assert.ok(locs.includes('https://digivated.com/invstr'));
+  assert.equal(locs.includes('https://digivated.com/invstr'), false);
+  assert.ok(locs.includes('https://digivated.com/resources/guides'));
+  assert.ok(locs.includes('https://digivated.com/tools/ai-writing'));
   assert.equal(locs.includes('https://digivated.com/toolkit'), false);
   for (const path of ['/access', '/ui-ux-prompt-packet', '/library']) assert.ok(!locs.includes('https://digivated.com'+path));
   assert.ok(locs.includes('https://digivated.com/resources/clear-writing'));
   assert.ok(locs.includes('https://digivated.com/projects/fieldnotes-1'));
   assert.ok(locs.includes('https://digivated.com/projects/listing/project-two'));
-  assert.ok(locs.includes(`https://digivated.com/creator?id=${creator}`));
+  assert.ok(locs.includes('https://digivated.com/creator/ada'));
   assert.equal(entries.find(entry => entry.loc === 'https://digivated.com/news').lastmod, '2026-07-08');
   assert.equal(entries.find(entry => entry.loc === 'https://digivated.com/projects/fieldnotes-1').lastmod, '2026-04-02');
-  assert.equal(entries.find(entry => entry.loc === `https://digivated.com/creator?id=${creator}`).lastmod, '2026-06-07');
+  assert.equal(entries.find(entry => entry.loc === 'https://digivated.com/creator/ada').lastmod, '2026-06-07');
   const xml = renderSitemap(entries);
   assert.match(xml, /<urlset xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9">/);
   assert.match(xml, /<loc>https:\/\/digivated\.com\/projects\/fieldnotes-1<\/loc><lastmod>2026-04-02<\/lastmod>/);
@@ -123,21 +126,24 @@ test('dynamic sitemap reads public projects, creators, and news dates only', asy
     redisFactory: () => redis,
   });
   const locs = entries.map(entry => entry.loc);
-  assert.ok(locs.includes('https://digivated.com/projects/listing/project-one'));
+  assert.ok(locs.includes('https://digivated.com/projects/fieldnotes'));
   assert.equal(locs.includes('https://digivated.com/projects/listing/project-two'), false);
-  assert.ok(locs.includes(`https://digivated.com/creator?id=${creator}`));
-  assert.equal(locs.filter(loc => loc.startsWith('https://digivated.com/creator?id=')).length, 1);
+  assert.ok(locs.includes('https://digivated.com/creator/ada'));
+  assert.ok(locs.includes('https://digivated.com/categories/productivity'));
+  assert.equal(locs.filter(loc => loc.includes('/creator?id=')).length, 0);
   assert.equal(locs.some(loc => loc.includes('paused')), false);
   assert.equal(entries.find(entry => entry.loc === 'https://digivated.com/threads/roast-my-landing-page-t1')?.lastmod, '2026-11-10');
   assert.equal(locs.some(loc => loc.includes('removed-thread')), false);
   assert.equal(entries.find(entry => entry.loc === 'https://digivated.com/news').lastmod, '2026-09-02');
   assert.equal(JSON.stringify(entries).includes('hidden@example.com'), false);
-  assert.equal(entries.filter(entry => staticPublicPages.some(path => entry.loc === new URL(path, 'https://digivated.com').href)).length, staticPublicPages.length);
+  assert.equal(entries.filter(entry => staticPublicPages.some(path => entry.loc === new URL(path, 'https://digivated.com').href)).length, staticPublicPages.length - 2);
 });
 
 test('sitemap stays static when public storage is not configured', async () => {
   const entries = await collectSitemapEntries({ resources: [], env: {} });
-  assert.equal(entries.length, staticPublicPages.length);
+  assert.equal(entries.length, staticPublicPages.length - 2 + resourceGroups.length);
+  assert.equal(entries.some(entry => entry.loc.endsWith('/resources/guides')), false);
+  assert.equal(entries.some(entry => entry.loc.endsWith('/invstr')), false);
   assert.equal(entries.some(entry => entry.loc.includes('/projects/')), false);
 });
 
@@ -153,9 +159,9 @@ test('preview sitemap reads the public project and creator responses', async () 
   const locs = entries.map(entry => entry.loc);
   assert.ok(locs.includes('https://digivated.com/projects/listing/project-one'));
   assert.ok(locs.includes('https://digivated.com/projects/fieldnotes-1'));
-  assert.ok(locs.includes(`https://digivated.com/creator?id=${creator}`));
+  assert.ok(locs.includes('https://digivated.com/creator/ada'));
   assert.equal(locs.includes('https://digivated.com/dashboard'), false);
-  assert.equal(locs.filter(loc => loc.includes('/creator?id=')).length, 1);
+  assert.equal(locs.filter(loc => loc.includes('/creator?id=')).length, 0);
   assert.equal(entries.find(entry => entry.loc === 'https://digivated.com/news').lastmod, '2026-05-06');
   assert.equal(JSON.stringify(entries).includes('hidden@example.com'), false);
 });

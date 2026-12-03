@@ -4,6 +4,7 @@ if (root) {
   const $ = selector => root.querySelector(selector);
   const search = $('[data-link-search]'), select = $('[data-link-select]'), status = $('[data-link-status]'), empty = $('[data-link-empty]');
   const groups = [...root.querySelectorAll('[data-link-group]')], buttons = [...root.querySelectorAll('[data-link-category]')];
+if (root && groups.length) {
   const sorts = [...root.querySelectorAll('[data-rl-sort]')];
   const items = [...root.querySelectorAll('[data-link-item]')];
   const byId = new Map(items.map(item => [item.dataset.id, item]));
@@ -69,7 +70,7 @@ if (root) {
     }
     for (const button of buttons) button.setAttribute('aria-current', button.dataset.linkCategory === active ? 'true' : 'false');
     for (const button of sorts) button.setAttribute('aria-pressed', button.dataset.rlSort === sort ? 'true' : 'false');
-    select.value = active;
+    if (select) select.value = active;
     empty.hidden = found !== 0;
     const title = groups.find(group => group.dataset.linkGroup === active)?.querySelector('h2')?.textContent || 'this category';
     status.textContent = query
@@ -79,6 +80,12 @@ if (root) {
 
   function syncUrl() {
     const url = new URL(location.href);
+    if (root.hasAttribute('data-link-locked')) {
+      url.searchParams.delete('category');
+      if (sort === 'az') url.searchParams.set('sort', 'az'); else url.searchParams.delete('sort');
+      history.replaceState(null, '', url.pathname + url.search);
+      return;
+    }
     url.searchParams.set('category', active);
     if (sort === 'az') url.searchParams.set('sort', 'az'); else url.searchParams.delete('sort');
     history.replaceState(null, '', url.pathname + url.search);
@@ -95,6 +102,7 @@ if (root) {
   // Most helpful: the top six across every category.
   function renderTop() {
     const box = $('[data-rl-top]'), list = $('[data-rl-top-list]');
+    if (!box || !list) return;
     const top = Object.entries(counts).filter(([id]) => byId.has(id)).sort((a, b) => b[1] - a[1]).slice(0, 6);
     box.hidden = top.length < 3;
     if (box.hidden) return;
@@ -154,7 +162,7 @@ if (root) {
 
   for (const button of buttons) button.addEventListener('click', () => choose(button.dataset.linkCategory));
   for (const button of sorts) button.addEventListener('click', () => { sort = button.dataset.rlSort; syncUrl(); render(); });
-  select.addEventListener('change', () => choose(select.value));
+  if (select) select.addEventListener('change', () => choose(select.value));
   search.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(render, 120); });
   root.addEventListener('click', event => {
     const button = event.target instanceof Element && event.target.closest('[data-vote]');
@@ -174,4 +182,5 @@ if (root) {
   if (Object.keys(counts).length || sort === 'az') reveal();
   else setTimeout(reveal, 900);
   loadCounts();
+}
 }

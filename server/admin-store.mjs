@@ -1,4 +1,6 @@
 import { projectCategory, isAiListing } from '../src/lib/project-taxonomy.mjs';
+import { projectPathFor } from '../src/lib/public-slug.mjs';
+import { loadProjectSlugMap } from './slug-index.mjs';
 import { projectPricingOptions } from '../src/lib/project-pricing.mjs';
 import { projectDisplayLogo } from './project-display-logo.mjs';
 import { launchFields, pageSlug } from './launch-pages.mjs';
@@ -92,12 +94,13 @@ export function validateEdit(kind, input, previous) {
   }
   return { ...record, revision: revision + 1, reviewedAt: now };
 }
-export function projectPublic(record) {
+export function projectPublic(record, slugs) {
   if (!['approved', 'featured'].includes(record.status) || record.consent !== true || (record.promotion?.requested && !record.promotion.verified)) return null;
   // Keep incomplete legacy submissions in their owners' accounts, but off every public surface.
   const destination = safeUrl(record.url);
   if (!record.image || !destination) return null;
-  return { ...(record.promotion?.verified ? {sponsored:true} : {}), ...(record.plan === 'member' ? {member:true} : {}), pageUrl: record.pagePublished && record.page?.consent && record.slug ? `/projects/${record.slug}` : `/projects/listing/${record.id}`, id: record.id, name: record.name, creator: record.creator, description: record.description, category: projectCategory(record), ...(isAiListing(record) ? { ai: true } : {}), url: destination, socialUrl: safeUrl(record.socialUrl), date: record.date, ...(record.publishedAt ? { publishedAt: record.publishedAt } : {}), ...(projectPricingOptions.includes(record.pricing) ? { pricing: record.pricing } : {}), status: record.status, pick: isDigivatedPick(record), image: projectDisplayLogo(record) };
+  // Readable path from the name. A directory map keeps one bare name; without it the id suffix stays unique.
+  return { ...(record.promotion?.verified ? {sponsored:true} : {}), ...(record.plan === 'member' ? {member:true} : {}), pageUrl: projectPathFor(record, slugs), id: record.id, name: record.name, creator: record.creator, description: record.description, category: projectCategory(record), ...(isAiListing(record) ? { ai: true } : {}), url: destination, socialUrl: safeUrl(record.socialUrl), date: record.date, ...(record.publishedAt ? { publishedAt: record.publishedAt } : {}), ...(projectPricingOptions.includes(record.pricing) ? { pricing: record.pricing } : {}), status: record.status, pick: isDigivatedPick(record), image: projectDisplayLogo(record) };
 }
 export function contentPublic(kind, record) {
   if (record.status !== 'published') return null;
@@ -269,8 +272,13 @@ export async function publicRecords(redis, kind, offset = 0, limit = 100) {
     redis(['MGET', ...ids.map(id => `digivated:public:${kind}:${id}`)]),
     redis(['MGET', ...ids.map(id => storageKey(kind, id))]),
   ]);
+  let slugs = null;
+  if (kind === 'submission') {
+    try { slugs = (await loadProjectSlugMap(redis)).map; }
+    catch { slugs = null; }
+  }
   return records.filter((raw, index) => raw && projections[index]).map(JSON.parse)
-    .map(record => kind === 'submission' ? projectPublic(record) : contentPublic(kind, record)).filter(Boolean);
+    .map(record => kind === 'submission' ? projectPublic(record, slugs) : contentPublic(kind, record)).filter(Boolean);
 }
 
 

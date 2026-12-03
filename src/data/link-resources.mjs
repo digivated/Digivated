@@ -96,9 +96,45 @@ export function linkId(href) {
  for (const char of href) { hash ^= char.codePointAt(0); hash = Math.imul(hash, 0x01000193) >>> 0; }
  return 'l' + hash.toString(36);
 }
-export const resourceGroups = groups.map(([title, raw]) => ({
- title,
- id: title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''),
- links: raw.trim().split(/\s+/).map(href => ({ href, label: new URL(href).hostname.replace(/^www\./, ''), id: linkId(href) })),
-}));
+// Short public URLs. The id stays the historical category key used by votes and old ?category= links.
+const toolSlugs = {
+ 'design-inspiration': 'design-inspiration',
+ 'ui-components-icons-fonts-assets': 'ui-components',
+ 'ai-chat-search': 'ai-chat',
+ 'ai-writing-content': 'ai-writing',
+ 'ai-media-generation': 'ai-media',
+ 'ai-agents-infrastructure': 'ai-agents',
+ 'ai-models-apis-ml-platforms': 'ai-models',
+ 'open-source-self-hosted': 'open-source',
+ 'marketing-seo-growth': 'marketing-seo',
+ 'customer-support-crm': 'customer-support',
+ 'analytics-monitoring-observability': 'analytics',
+ 'dev-hosting-data-infrastructure': 'dev-hosting',
+ 'dev-tools-editors-frameworks': 'dev-tools',
+ 'finance-investing-crypto': 'finance',
+ 'news-newsletters-reading': 'newsletters',
+ 'learning-courses-reference': 'learning',
+ 'jobs-freelance-careers': 'jobs',
+ 'security-privacy': 'security-privacy',
+ 'health-fitness-wellness': 'health-fitness',
+ 'travel-transport': 'travel',
+ 'music-podcasts-audio': 'music-podcasts',
+ 'gaming-esports': 'gaming',
+ 'real-estate-housing': 'real-estate',
+ 'legal-hr-business-ops': 'legal-hr',
+ 'writing-publishing-blogging': 'writing',
+ 'social-media-community': 'social',
+ 'e-commerce-shopping': 'ecommerce',
+ 'data-spreadsheets-bi': 'data',
+ 'indie-productivity-business': 'indie-tools',
+};
+export const resourceGroups = groups.map(([title, raw]) => {
+ const id = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+ return {
+  title,
+  id,
+  slug: toolSlugs[id] || id,
+  links: raw.trim().split(/\s+/).map(href => ({ href, label: new URL(href).hostname.replace(/^www\./, ''), id: linkId(href) })),
+ };
+});
 export const resourceLinkCount = resourceGroups.reduce((total, group) => total + group.links.length, 0);

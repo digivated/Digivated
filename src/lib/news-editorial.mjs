@@ -42,6 +42,17 @@ export function whyItMattersLine(reason) {
   return WHY[reason] || '';
 }
 
+// Syndicated blurbs under this length are excerpts, not pages worth indexing.
+// Longer writeups, and anything the owner edited, stay in the news sitemap.
+export const NEWS_INDEX_MIN = 400;
+
+export function newsIsIndexable(story) {
+  if (!story || typeof story !== 'object') return false;
+  if (story.ownerEdited === true || story.summaryMethod === 'owner-edited' || story.summaryMethod === 'editorial-summary') return true;
+  if (typeof story.summary !== 'string') return true;
+  return story.summary.replace(/\s+/g, ' ').trim().length >= NEWS_INDEX_MIN;
+}
+
 export function truncateOnWord(value, max = 160) {
   const text = String(value ?? '').replace(/\s+/g, ' ').trim();
   if (text.length <= max) return text;

@@ -43,10 +43,10 @@ function openShareSheet() {
   dialog.setAttribute('aria-label', 'Share this project');
   const card = document.createElement('div');
   card.className = 'share-card';
-  if (art) { const image = document.createElement('img'); image.src = art; image.alt = ''; card.append(image); }
+  if (art) { const image = document.createElement('img'); image.src = art; image.alt = name; card.append(image); }
   const copy = document.createElement('div');
   copy.className = 'share-card-copy';
-  if (logo) { const mark = document.createElement('img'); mark.src = logo; mark.alt = ''; mark.width = 48; mark.height = 48; copy.append(mark); }
+  if (logo) { const mark = document.createElement('img'); mark.src = logo; mark.alt = name; mark.width = 48; mark.height = 48; copy.append(mark); }
   const title = document.createElement('strong'); title.textContent = name; copy.append(title);
   if (tagline) { const line = document.createElement('p'); line.textContent = tagline; copy.append(line); }
   if (count) { const line = document.createElement('p'); line.className = 'share-card-votes'; line.textContent = count; copy.append(line); }
@@ -110,6 +110,8 @@ if (identity) resolveProjectLogo(identity);
 
 const relatedPanel = document.querySelector('[data-launch-related]');
 function loadRelatedProjects() {
+  const list = relatedPanel.querySelector('ul');
+  if (list?.children.length) return;
   const { launchRelated: currentId, category } = relatedPanel.dataset;
   fetch('/api/projects', { signal: AbortSignal.timeout(8000) })
     .then(response => response.ok ? response.json() : null)

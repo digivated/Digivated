@@ -5,9 +5,12 @@ import { projectDisplayLogo } from './project-display-logo.mjs';
 import { projectPricingOptions } from '../src/lib/project-pricing.mjs';
 import { projectMarks, PROJECT_MARK_LABEL } from '../src/lib/project-marks.mjs';
 import { projectCategory } from '../src/lib/project-taxonomy.mjs';
+import { categoryPath, clipText, creatorPath, projectPathFor } from '../src/lib/public-slug.mjs';
+import { thumbSrc } from '../src/lib/project-thumb.mjs';
 import { readFile } from 'node:fs/promises';
 import { safeUrl } from '../src/data/community.mjs';
 import { projectPublic, validId, storageKey } from './admin-store.mjs';
+import { idForSlug, loadProjectSlugMap } from './slug-index.mjs';
 import { AdminError } from './admin-auth.mjs';
 import { redisClient, validateSubmission } from './submissions.mjs';
 import { launchSchemaScript } from './launch-schema.mjs';
@@ -45,6 +48,20 @@ export function launchPublic(record, draft = false) {
   return { sponsored:record.promotion?.verified === true, featured:record.status === 'featured', id:record.id, slug:record.slug || pageSlug(record), name:record.name, description:record.description, creator:record.creator, category:projectCategory(record), website:safeUrl(record.url), pricing:record.pricing, date:record.date, publishedAt:record.publishedAt, bio:page.bio || '', logo:draft ? '' : projectDisplayLogo(record), ctaLabel:page.ctaLabel || 'Visit project', ctaUrl:safeUrl(page.ctaUrl || record.url), socialUrl:safeUrl(record.socialUrl), image:record.image ? (draft ? record.image : `/api/project-page?slug=${record.slug}&asset=primary`) : '', alt:page.alt || `${record.name} screenshot`, hasPrimaryScreenshot: Boolean(record.image && page.alt), gallery:(page.gallery || []).map((item,index)=>({alt:item.alt,image:draft?item.image:`/api/project-page?slug=${record.slug}&asset=${index}`})) };
 }
 const escape = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+export function launchHeadline(item) {
+  const name = String(item?.name || '').trim();
+  const source = String(item?.bio || item?.description || '').replace(/\s+/g, ' ').trim();
+  if (!name) return clipText(source, 70) || 'Project';
+  if (!source || source.toLowerCase() === name.toLowerCase()) return name;
+  const tagline = clipText(source, 60);
+  if (tagline.toLowerCase().startsWith(name.toLowerCase())) return clipText(tagline, 80);
+  return clipText(`${name}: ${tagline}`, 80);
+}
+function relatedMarkup(related) {
+  const items = Array.isArray(related) ? related.filter(item => item?.name && item?.path).slice(0, 4) : [];
+  if (!items.length) return '<ul class="launch-related-list" hidden></ul>';
+  return `<ul class="launch-related-list">${items.map(item => `<li><a href="${escape(item.path)}">${escape(item.name)}</a></li>`).join('')}</ul>`;
+}
 export async function renderLaunch(item, { draft = false, origin = 'https://digivated.com', template } = {}) {
   const e = escape, canonical = new URL(item.path || `/projects/${item.slug}`, origin).href;
   const screenshots = [
@@ -59,7 +76,8 @@ export async function renderLaunch(item, { draft = false, origin = 'https://digi
   const visitAttrs = draft || !item.id ? '' : ` data-visit-project="${e(item.id)}" data-visit-name="${e(item.name)}"${/^\/[^/]/.test(item.logo || '') ? ` data-visit-image="${e(item.logo)}"` : ''}`;
   const date = item.publishedAt || item.date;
   const listedDate = date && Number.isFinite(Date.parse(date)) ? new Date(date) : null;
-  const categoryHref = `/discover?category=${encodeURIComponent(item.category)}`;
+  const categoryName = projectCategory({ id: item.id, name: item.name, description: item.description, category: item.category });
+  const categoryHref = categoryPath(categoryName);
   const sections = [
     ['overview', 'Overview'],
     ...(screenshots.length ? [['gallery', 'Gallery']] : []),
@@ -82,6 +100,7 @@ export async function renderLaunch(item, { draft = false, origin = 'https://digi
     <p role="status" data-share-status></p>
   </div>`;
   const maker = !draft && item.maker && /^[0-9a-f-]{36}$/i.test(item.maker.id) ? item.maker : null;
+  const makerHref = maker ? creatorPath(maker) : '';
   const socialHref = (() => { try { const u = new URL(item.socialUrl || ''); return ['https:', 'http:'].includes(u.protocol) ? u : null; } catch { return null; } })();
   const guestMaker = !draft && !maker && String(item.creator || '').trim() ? String(item.creator).trim().slice(0, 60) : '';
   const guestCard = guestMaker ? `<div class="launch-maker launch-maker--guest">
@@ -96,7 +115,7 @@ export async function renderLaunch(item, { draft = false, origin = 'https://digi
         ${socialHref ? `<div class="launch-maker-actions"><a class="launch-maker-view" href="${e(socialHref.href)}" target="_blank" rel="noopener noreferrer">Their profile ${cardIconMarkup('external')}</a></div>` : ''}
       </div>` : '';
   const makerCard = maker ? `<div class="launch-maker" data-launch-maker="${e(maker.id)}">
-        <a class="launch-maker-profile" href="/creator?id=${e(maker.id)}">
+        <a class="launch-maker-profile" href="${e(makerHref)}">
           <span class="launch-maker-avatar" aria-hidden="true"><span>${e(maker.name.slice(0, 1).toUpperCase())}</span>${maker.hasLogo ? `<img src="/api/creator-profile?logo=${e(maker.id)}" alt="" width="48" height="48" loading="lazy" decoding="async">` : ''}</span>
           <span class="launch-maker-copy">
             <span class="launch-maker-kicker">Made by</span>
@@ -104,7 +123,7 @@ export async function renderLaunch(item, { draft = false, origin = 'https://digi
             <span class="launch-maker-meta" data-maker-meta>${e(maker.headline || 'View profile')}</span>
           </span>
         </a>
-        <div class="launch-maker-actions" data-maker-actions><a class="launch-maker-view" href="/creator?id=${e(maker.id)}">Profile</a></div>
+        <div class="launch-maker-actions" data-maker-actions><a class="launch-maker-view" href="${e(makerHref)}">Profile</a></div>
       </div>` : guestCard;
   const gallery = screenshots.length ? `<section id="gallery" class="launch-panel launch-media" aria-labelledby="launch-gallery-title">
     <h2 id="launch-gallery-title">Gallery</h2>
@@ -116,7 +135,7 @@ export async function renderLaunch(item, { draft = false, origin = 'https://digi
   const details = `<section id="details" class="launch-panel" aria-labelledby="launch-details-title">
     <h2 id="launch-details-title">Project details</h2>
     <dl class="launch-facts">
-      <div><dt>Category</dt><dd><a href="${e(categoryHref)}">${e(item.category)}</a></dd></div>
+      <div><dt>Category</dt><dd><a href="${e(categoryHref)}">${e(categoryName)}</a></dd></div>
       ${website && website !== destination ? `<div><dt>Website</dt><dd><a href="${e(website)}" target="_blank" rel="noopener noreferrer"${visitAttrs}>${e(new URL(website).hostname)} ${cardIconMarkup('external')}</a></dd></div>` : ''}
       ${projectPricingOptions.includes(item.pricing) ? `<div><dt>Pricing</dt><dd>${e(item.pricing)}</dd></div>` : ''}
       ${listedDate ? `<div><dt>${item.publishedAt ? 'Published' : 'Submitted'}</dt><dd><time datetime="${listedDate.toISOString().slice(0,10)}">${e(listedDate.toLocaleDateString('en-US',{dateStyle:'medium',timeZone:'UTC'}))}</time></dd></div>` : ''}
@@ -133,19 +152,19 @@ export async function renderLaunch(item, { draft = false, origin = 'https://digi
     <noscript><p>Turn on JavaScript to read and join the discussion.</p></noscript>
   </section>
   <section id="similar" class="launch-panel" data-launch-related="${e(item.id)}" data-category="${e(item.category)}" aria-labelledby="launch-related-title">
-    <h2 id="launch-related-title">More in ${e(item.category)}</h2>
-    <ul class="launch-related-list" hidden></ul>
+    <h2 id="launch-related-title">More in ${e(categoryName)}</h2>
+    ${relatedMarkup(item.related)}
     <a class="launch-category-link" href="${e(categoryHref)}">Browse category <span aria-hidden="true">→</span></a>
   </section>`;
   const body = `${draftNotice}<article class="launch-page">
-    <nav class="launch-breadcrumb" aria-label="Breadcrumb"><a href="/discover">Projects</a><span aria-hidden="true">/</span><a href="${e(categoryHref)}">${e(item.category)}</a></nav>
+    <nav class="launch-breadcrumb" aria-label="Breadcrumb"><a href="/discover">Projects</a><span aria-hidden="true">/</span><a href="${e(categoryHref)}">${e(categoryName)}</a></nav>
     <header class="launch-panel launch-intro">
       ${cover ? `<div class="launch-cover" aria-hidden="true"><img src="${e(cover.image)}" alt="" width="1200" height="750" fetchpriority="high" decoding="async"></div>` : ''}
       <div class="launch-hero">
-        <div class="launch-identity dg-project-art" aria-hidden="true"><span class="dg-monogram"${item.logo ? ' hidden' : ''}>${e(item.name.slice(0,2).toUpperCase())}</span>${item.logo ? `<img src="${e(item.logo)}" alt="" width="96" height="96" decoding="async">` : ''}</div>
+        <div class="launch-identity dg-project-art"><span class="dg-monogram" aria-hidden="true"${item.logo ? ' hidden' : ''}>${e(item.name.slice(0,2).toUpperCase())}</span>${item.logo ? `<img src="${e(thumbSrc(item.logo))}" alt="${e(item.name)}" width="96" height="96" decoding="async">` : ''}</div>
         <div class="launch-hero-copy">
           <h1>${e(item.name)}</h1>
-          <p class="launch-byline">By ${maker ? `<a href="/creator?id=${e(maker.id)}">${e(maker.name)}</a>` : e(item.creator)}</p>
+          <p class="launch-byline">By ${maker ? `<a href="${e(makerHref)}">${e(maker.name)}</a>` : e(item.creator)}</p>
           ${marks ? `<p class="launch-labels">${marks}</p>` : ''}
         </div>
         <div class="launch-actions">
@@ -170,7 +189,7 @@ export async function renderLaunch(item, { draft = false, origin = 'https://digi
   shell=shell.replace(/<script\b[^>]*type="application\/ld\+json"[^>]*>[\s\S]*?<\/script>/i,'');
   const schema=draft?'':launchSchemaScript({ item, canonical, description:metaDescription(item.description), templateSchema });
   const substitutions = {
-    LAUNCH_TITLE:e(item.name), LAUNCH_DESCRIPTION:e(metaDescription(item.description)),
+    LAUNCH_TITLE:e(launchHeadline(item)), LAUNCH_DESCRIPTION:e(metaDescription(item.description)),
     'launch-template':e(canonical),
     'digivated-tech-markets-banner.png':e((item.image || item.logo) && !draft ? new URL(item.image || item.logo,origin).href : `${origin}/digivated-tech-markets-banner.png`)
   };
@@ -184,58 +203,84 @@ export async function renderLaunch(item, { draft = false, origin = 'https://digi
     .replace('</head>',()=>`${schema}${hasOgUrl?'':`<meta property="og:url" content="${e(canonical)}">`}${draft?'<meta name="robots" content="noindex,nofollow">':''}</head>`)
     .replace('<!--LAUNCH_BODY-->',()=>body);
 }
-// Search results show about 155 characters, so a long project description is cut at a word boundary for the meta tags only.
+// Search results show about 155 characters. Cut at a word boundary and do not add an ellipsis.
 export function metaDescription(text, max = 155) {
-  const plain = String(text || '').replace(/\s+/g, ' ').trim();
-  if (plain.length <= max) return plain;
-  const cut = plain.slice(0, max - 1);
-  return cut.slice(0, Math.max(cut.lastIndexOf(' '), 80)).replace(/[\s,;:.\-–—]+$/, '') + '…';
+  return clipText(text, max);
+}
+function cachePrivate(res) {
+  res.setHeader('Cache-Control', 'private, no-store');
+  res.setHeader('Vercel-CDN-Cache-Control', 'no-store');
+}
+function redirect(res, location) {
+  res.statusCode = 301;
+  res.setHeader('Location', location);
+  res.setHeader('Cache-Control', 'public, max-age=3600');
+  res.setHeader('Vercel-CDN-Cache-Control', 'public, s-maxage=3600');
+  res.end();
 }
 export function makeLaunchHandler(deps = {}) {
   return async (req,res) => {
-    res.setHeader('Cache-Control','private, no-store'); res.setHeader('Vercel-CDN-Cache-Control','no-store'); res.setHeader('X-Content-Type-Options','nosniff');
-    const fail = (status,message) => {res.statusCode=status;res.setHeader('Content-Type','text/html; charset=utf-8');res.end(`<!doctype html><html lang="en"><meta name="viewport" content="width=device-width"><title>Project unavailable · Digivated</title><main><h1>${message}</h1><p><a href="/discover">Explore published projects</a></p></main></html>`);};
+    cachePrivate(res); res.setHeader('X-Content-Type-Options','nosniff');
+    const fail = (status,message) => {cachePrivate(res);res.statusCode=status;res.setHeader('Content-Type','text/html; charset=utf-8');res.end(`<!doctype html><html lang="en"><meta name="viewport" content="width=device-width"><title>Project unavailable · Digivated</title><main><h1>${message}</h1><p><a href="/discover">Explore published projects</a></p></main></html>`);};
     try {
-      if(req.method!=='GET'){res.setHeader('Allow','GET');return fail(405,'Method not allowed.');}
+      if(req.method!=='GET' && req.method!=='HEAD'){res.setHeader('Allow','GET, HEAD');return fail(405,'Method not allowed.');}
       const url=new URL(req.url,'https://digivated.invalid');
       const listingId = url.searchParams.get('listing') ?? /^\/projects\/listing\/([^/]+)\/?$/.exec(url.pathname)?.[1];
-      const slug = url.searchParams.get('slug') || url.pathname.split('/')[2];
-      const listing = listingId !== undefined;
-      if (listing ? !validId(listingId) : !/^[a-z0-9][a-z0-9-]{0,149}$/.test(slug || '')) return fail(404,'This project is not available.');
+      const slug = url.searchParams.get('slug') || (!url.searchParams.has('listing') && /^\/projects\/([^/]+)\/?$/.exec(url.pathname)?.[1]) || '';
+      const requestedListing = url.searchParams.has('listing') || /^\/projects\/listing\//.test(url.pathname);
+      if (requestedListing ? !validId(listingId) : !/^[a-z0-9][a-z0-9-]{0,149}$/.test(slug || '')) return fail(404,'This project is not available.');
       const env=deps.env||process.env;
       if(!deps.redis && !env.SUBMISSIONS_REDIS_REST_URL)return fail(404,'This project is not available.');
       const redis=deps.redis||redisClient(env);
-      const id = listing ? listingId : await redis(['GET',`digivated:launch-slug:${slug}`]);
+      let index = { map: new Map(), bySlug: new Map(), byFallback: new Map(), records: [] };
+      try { index = await loadProjectSlugMap(redis); } catch { /* A readable suffix still resolves from the record itself. */ }
+      let id = requestedListing ? listingId : idForSlug(index, slug);
+      if (!id && !requestedListing) id = await redis(['GET', `digivated:launch-slug:${slug}`]);
       const raw = id ? await redis(['GET', storageKey('submission', id)]) : null;
       const record = raw ? JSON.parse(raw) : null;
-      const project = listing && record?.id === id ? projectPublic(record) : null;
-      if (project && project.pageUrl !== `/projects/listing/${id}`) {
-        res.setHeader('Location', project.pageUrl); res.statusCode = 302; return res.end();
+      if (!record || record.id !== id) return fail(404,'This project is not available.');
+      const project = projectPublic(record, index.map);
+      const publishedPage = launchPublic(record);
+      // A public project uses the readable path. A published page that is not in the
+      // directory (for example after its image was removed) stays on its stored slug,
+      // which Redis can still resolve.
+      if (!project && !publishedPage) return fail(404,'This project is not available.');
+      const canonical = project?.pageUrl || (record.slug ? `/projects/${record.slug}` : projectPathFor(record, index.map));
+      const asset = url.searchParams.get('asset');
+      if (asset != null) {
+        if (!launchPublic(record)) return fail(404,'Screenshot unavailable.');
+        const image=asset==='primary'?record.image:/^[0-2]$/.test(asset)?record.page?.gallery?.[Number(asset)]?.image:null;
+        const match=image?.match(/^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/]+={0,2})$/);
+        if(!match)return fail(404,'Screenshot unavailable.');
+        res.setHeader('Content-Type',match[1]);
+        res.setHeader('Cache-Control', 'public, max-age=3600, stale-while-revalidate=86400');
+        res.setHeader('Vercel-CDN-Cache-Control', 'public, s-maxage=3600, stale-while-revalidate=86400');
+        res.statusCode=200;return res.end(Buffer.from(match[2],'base64'));
       }
-      const item = listing ? project && {
-        id: project.id, path: project.pageUrl, name: project.name, creator: project.creator,
+      const requested = requestedListing ? `/projects/listing/${id}` : `/projects/${slug}`;
+      if (requested !== canonical) return redirect(res, canonical);
+      const related = index.records
+        .map(entry => projectPublic(entry, index.map))
+        .filter(entry => entry && entry.id !== record.id && entry.category === (project?.category || projectCategory(record)))
+        .slice(0, 4)
+        .map(entry => ({ name: entry.name, path: entry.pageUrl, description: entry.description }));
+      const item = publishedPage ? { ...publishedPage, path: canonical, related } : {
+        id: project.id, path: canonical, name: project.name, creator: project.creator,
         description: project.description, category: project.category, ctaLabel: 'Visit project',
         ctaUrl: project.url, socialUrl: project.socialUrl, logo: project.image,
         website: project.url, pricing: project.pricing, date: project.date, publishedAt: project.publishedAt,
-        sponsored: project.sponsored, featured: project.status === 'featured', gallery: []
-      } : launchPublic(record);
-      if (!item || (!listing && item.slug !== slug)) return fail(404,'This project is not available.');
-      if (listing && url.searchParams.has('asset')) return fail(404,'Screenshot unavailable.');
-      if(url.searchParams.has('asset')){
-        const asset=url.searchParams.get('asset');const image=asset==='primary'?record.image:/^[0-2]$/.test(asset)?record.page?.gallery?.[Number(asset)]?.image:null;
-        const match=image?.match(/^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/]+={0,2})$/);
-        if(!match)return fail(404,'Screenshot unavailable.');
-        res.setHeader('Content-Type',match[1]);res.statusCode=200;return res.end(Buffer.from(match[2],'base64'));
-      }
-      res.setHeader('Content-Type','text/html; charset=utf-8');res.statusCode=200;
+        sponsored: project.sponsored, featured: project.status === 'featured', gallery: [], related,
+      };
+      res.setHeader('Content-Type','text/html; charset=utf-8');
+      res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=300, stale-while-revalidate=600');
+      res.setHeader('Vercel-CDN-Cache-Control', 'public, s-maxage=300, stale-while-revalidate=600');
+      res.statusCode=200;
+      if (req.method === 'HEAD') return res.end();
       const origin=env.VERCEL_ENV==='preview' && env.VERCEL_URL?`https://${env.VERCEL_URL}`:'https://digivated.com';
-      // The maker's public Digivated profile, when they have one, powers the maker card and Follow button.
       let maker=null;
       let makerId=String(record?.accountId||'');
       if(!makerId&&record?.id){try{makerId=String(await redis(['GET',`digivated:submission:maker:${record.id}`])||'');}catch{}}
-      // Makers without an account get an automatic profile from their launch, so everyone can be followed.
       if(!makerId&&record){try{makerId=await guestMakerFor(redis,record,env.SUBMISSIONS_REDIS_REST_TOKEN);}catch{makerId='';}}
-      // A maker with an account but no saved profile starts from the name they launched under.
       else if(makerId&&record?.creator){try{const name=String(record.creator).replace(/\s+/g,' ').trim().slice(0,60);if(name.length>=2)await redis(['SET',`digivated:creator:profile:${makerId}`,JSON.stringify({name,bio:'',website:'',social:'',public:true,hasLogo:false,createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()}),'NX']);}catch{}}
       if(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(makerId)){
         try{const profile=JSON.parse(await redis(['GET',`digivated:creator:profile:${makerId}`])||'null');

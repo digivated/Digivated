@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { redisClient } from './submissions.mjs';
 import { loadNewsStory } from './news-handler.mjs';
 import { NEWS_CATEGORIES, escapeHtml, newsArticleMarkup, newsIdFromPath, newsMissingMarkup, newsStoryPath, safeSourceUrl, validNewsId } from '../src/lib/news-story.mjs';
-import { truncateOnWord } from '../src/lib/news-editorial.mjs';
+import { newsIsIndexable, truncateOnWord } from '../src/lib/news-editorial.mjs';
 
 const origin = 'https://digivated.com';
 
@@ -38,7 +38,7 @@ export function renderNewsStoryPage(template, { id = '', story = null, related =
   });
   const body = available ? newsArticleMarkup(story, related) : newsMissingMarkup(status);
   html = html.replace(/(<div\b[^>]*data-news-story-root[^>]*>)\s*<p\b[^>]*data-news-story-status[^>]*>[^<]*<\/p>/, (match, open) => open.replace('data-news-story-root', 'data-news-story-root data-news-story-ready') + body);
-  if (!available) html = html.replace('</head>', '<meta name="robots" content="noindex,follow"></head>');
+  if (!available || !newsIsIndexable(story)) html = html.replace('</head>', '<meta name="robots" content="noindex,follow"></head>');
   return html;
 }
 

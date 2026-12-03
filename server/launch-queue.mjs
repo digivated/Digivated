@@ -46,7 +46,7 @@ export async function verifyProjectBadge(redis,account,id,readSite=readProjectSi
   return {verified:true,scheduledAt,...(project?{pageUrl:project.pageUrl}:{})};
  }
  const {html}=await readSite(record.url, record.badgeHold ? { maxBytes: LEGACY_BADGE_PAGE_BYTES } : undefined);
- if(!hasProjectBadge(html,id))throw Error(badgeProblem(html,id));
+ if(!hasProjectBadge(html,id,record.name))throw Error(badgeProblem(html,id,record.name));
  const {updated,project}=await saveVerified(redis,record,{accountId:legacyOwner?account.id:undefined});
  return {verified:true,scheduledAt:updated.launch.scheduledAt,...(project?{pageUrl:project.pageUrl}:{})};
 }
@@ -82,7 +82,7 @@ export async function holdLegacyProjectForBadge(redis, { id, revision, readSite 
   let html;
   try { ({ html } = await readSite(previous.url, { maxBytes: LEGACY_BADGE_PAGE_BYTES })); }
   catch { return { status: 'inconclusive' }; }
-  if (hasProjectBadge(html, id)) return { status: 'badge-found' };
+  if (hasProjectBadge(html, id, previous.name)) return { status: 'badge-found' };
 
   const monday = new Date(launchBounds('current', now).start).toISOString().slice(0, 10);
   const scheduledAt = freeLaunchAtDate(monday);
@@ -125,7 +125,7 @@ export async function checkOwnerProjectBadge(redis, id, readSite = readProjectSi
   let html;
   try { ({ html } = await readSite(record.url, record.badgeHold ? { maxBytes: LEGACY_BADGE_PAGE_BYTES } : undefined)); }
   catch { throw new AdminError(422, 'The project website could not be checked. Confirm the URL and try again.'); }
-  if (!hasProjectBadge(html, id)) return { verified: false, message: badgeProblem(html, id) };
+  if (!hasProjectBadge(html, id, record.name)) return { verified: false, message: badgeProblem(html, id, record.name) };
   const { updated, project } = await saveVerified(redis, record, { quiet: true });
   return { verified: true, scheduledAt: updated.launch.scheduledAt, published: Boolean(project) };
 }
@@ -175,7 +175,7 @@ export async function checkPendingBadges(redis,{now=Date.now(),readSite=readProj
  const one=async record=>{
   try{
    let found=false;
-   try{const {html}=await readSite(record.url, record.badgeHold ? { maxBytes: LEGACY_BADGE_PAGE_BYTES } : undefined);found=hasProjectBadge(html,record.id);}catch{/* Site unreachable today; remind below and retry tomorrow. */}
+   try{const {html}=await readSite(record.url, record.badgeHold ? { maxBytes: LEGACY_BADGE_PAGE_BYTES } : undefined);found=hasProjectBadge(html,record.id,record.name);}catch{/* Site unreachable today; remind below and retry tomorrow. */}
    if(found){
     const {updated,project}=await saveVerified(redis,record,{quiet:silent,now});
     result.verified++;

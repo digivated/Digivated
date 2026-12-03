@@ -12,13 +12,14 @@ export const primaryLinks = [
 export function isNavigationCurrent(path, href) {
   return !href.includes('?') && (
     path === href || (href !== '/' && path.startsWith(href + '/')) ||
-    (href === '/discover' && (path === '/categories' || path === '/launch-template' || path.startsWith('/projects/'))) ||
+    (href === '/discover' && (path === '/categories' || path.startsWith('/categories/') || path === '/projects' || path === '/launch-template' || path.startsWith('/projects/'))) ||
+    (href === '/tools' && path.startsWith('/tools/')) ||
     (href === '/pricing' && ['/membership', '/products', '/promote', '/founding-members'].includes(path))
   );
 }
 // Essential footer shortcuts.
 export const footerGroups = [
-  { title: 'Explore', links: [['/categories', 'Categories'], ['/pricing', 'Pricing']] },
+  { title: 'Explore', links: [['/categories', 'Categories'], ['/projects', 'All projects'], ['/pricing', 'Pricing']] },
   { title: 'Makers', links: [['/launch', 'Submit a product'], ['/how-to-launch', 'How to launch'], ['/badges', 'Embed badges'], ['/dashboard?tab=settings', 'Email settings']] },
   { title: 'Company', links: [['/about', 'About'], ['/faq', 'FAQ'], ['/about#about-contact', 'Contact'], ['/about#editorial-policy', 'Editorial policy'], ['/privacy', 'Privacy'], ['/terms', 'Terms']] },
 ];

@@ -1,4 +1,5 @@
 import { lookup } from 'node:dns/promises';
+import { fallbackSlug, nameSlug } from '../src/lib/public-slug.mjs';
 import { request } from 'node:https';
 import { isIP } from 'node:net';
 // Resolve once and pin the request to the checked address; redirects are checked again.
@@ -94,8 +95,16 @@ export async function readPublicImage(value,{resolve=lookup,transport=request,ma
 }
 // Builders often rewrite links slightly (http, www, a trailing slash, tracking
 // parameters) or drop custom attributes, so match the listing link itself.
-function listingId(href){
- try{const u=new URL(href);if(!/^https?:$/.test(u.protocol)||!/^(?:www\.)?digivated\.com$/i.test(u.hostname))return null;return /^\/projects\/listing\/([^/]+)\/?$/.exec(u.pathname)?.[1]??null;}catch{return null;}
+function projectRef(href){
+ try{
+  const u=new URL(href);
+  if(!/^https?:$/.test(u.protocol)||!/^(?:www\.)?digivated\.com$/i.test(u.hostname))return null;
+  const listing=/^\/projects\/listing\/([^/]+)\/?$/.exec(u.pathname);
+  if(listing)return {id:listing[1],slug:''};
+  const slug=/^\/projects\/([^/]+)\/?$/.exec(u.pathname);
+  if(slug&&slug[1]!=='listing')return {id:'',slug:decodeURIComponent(slug[1]).toLowerCase()};
+  return null;
+ }catch{return null;}
 }
 function badgeLinks(html){
  // Ignore comments and inert script/style content. Require a real anchor to this listing.
@@ -107,17 +116,28 @@ function badgeLinks(html){
   const unquoted=tag.replace(/"[^"]*"|'[^']*'/g,'');
   const inactive=/(?:\s)(?:hidden|inert)(?:\s|=|>)/i.test(unquoted);
   const concealed=/(?:^|;)\s*(?:display\s*:\s*none|visibility\s*:\s*(?:hidden|collapse))(?:\s*!important)?\s*(?:;|$)/i.test(a.style||'');
-  return {target:listingId(a.href||''),marker:a['data-digivated-project'],visible:!inactive&&!concealed,digivated:/digivated\.com/i.test(a.href||'')};
+  const ref=projectRef(a.href||'');
+  return {target:ref?.id||null,slug:ref?.slug||'',marker:a['data-digivated-project'],visible:!inactive&&!concealed,digivated:/digivated\.com/i.test(a.href||'')};
  });
 }
-const matches=(link,id)=>link.target===id&&(link.marker===undefined||link.marker===id);
-export function hasProjectBadge(html,id){
- return badgeLinks(html).some(link=>link.visible&&matches(link,id));
+const matches=(link,id,name='')=>{
+ if(link.target===id&&(link.marker===undefined||link.marker===id))return true;
+ if(!link.slug)return false;
+ const full=String(id||'').toLowerCase();
+ const markerOk=link.marker===undefined||link.marker===id;
+ if((link.slug===full||link.slug.endsWith('-'+full))&&markerOk)return true;
+ if(!name)return false;
+ if(link.slug===fallbackSlug(name,id)&&markerOk)return true;
+ if(link.slug===nameSlug(name)&&link.marker===id)return true;
+ return false;
+};
+export function hasProjectBadge(html,id,name=''){
+ return badgeLinks(html).some(link=>link.visible&&matches(link,id,name));
 }
 // Explains a failed check in plain words, so makers know what to fix.
-export function badgeProblem(html,id){
+export function badgeProblem(html,id,name=''){
  const links=badgeLinks(html);
- if(links.some(link=>matches(link,id)))return 'Badge not found where people can see it. It looks hidden on your page. Make sure it is visible, publish, then try again.';
+ if(links.some(link=>matches(link,id,name)))return 'Badge not found where people can see it. It looks hidden on your page. Make sure it is visible, publish, then try again.';
  if(links.some(link=>link.digivated))return 'Badge not found. We found a Digivated link, but it points to a different project. Copy the badge again from your dashboard.';
  if(/<div[^>]+id=["'](?:root|app|__next)["'][^>]*>\s*<\/div>/i.test(html))return 'Badge not found. Your site looks like it loads with JavaScript (React, Vite, Lovable, Bolt), so we can’t see components. Paste the badge into index.html, inside <body>, publish, then try again.';
  return 'Badge not found on your project URL. Paste the badge into that page (the footer works well), publish, then try again.';

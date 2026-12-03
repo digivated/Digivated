@@ -26,6 +26,8 @@ export function breadcrumbItems(path, currentName, canonicalUrl) {
   const items = [{ name: 'Home', item: `${SITE}/` }];
   if (path === '/') return items;
   if (path.startsWith('/projects/') || path === '/launch-template') items.push({ name: 'Projects', item: `${SITE}/discover` });
+  if (path.startsWith('/categories/') || path === '/category-template') items.push({ name: 'Categories', item: `${SITE}/categories` });
+  if (path.startsWith('/tools/') && path !== '/tools') items.push({ name: 'Tools', item: `${SITE}/tools` });
   if (path.startsWith('/resources/')) items.push({ name: 'Tools', item: `${SITE}/tools` });
   if (path.startsWith('/threads/') && path !== '/threads') items.push({ name: 'Threads', item: `${SITE}/threads` });
   items.push({ name: currentName, item: canonicalUrl });

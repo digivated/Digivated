@@ -7,6 +7,7 @@ import {
 } from '../server/notifications.mjs';
 import { makeNotificationsHandler } from '../server/notifications-handler.mjs';
 import { makeCreatorInboxHandler } from '../server/creator-inbox.mjs';
+import { projectPathFor } from '../src/lib/public-slug.mjs';
 
 const alice = '123e4567-e89b-42d3-a456-426614174000';
 const bob = '123e4567-e89b-42d3-a456-426614174001';
@@ -152,7 +153,7 @@ test('real Redis: approval appears with social alerts off, is private, and retri
   assert.equal(results.filter(Boolean).length,1);
   const feed=await listNotifications(redis,alice);
   assert.equal(feed.preferences.enabled,false);assert.equal(feed.unread,1);assert.equal(feed.items[0].type,'approved');
-  assert.equal(feed.items[0].href,'/projects/listing/approval-fixture');assert.equal((await listNotifications(redis,bob)).items.length,0);
+  assert.equal(feed.items[0].href, projectPathFor(record));assert.equal((await listNotifications(redis,bob)).items.length,0);
   assert.equal(await notifyProjectApproval(redis,record,{...record,status:'featured',revision:2}),false);
   assert.equal(await notifyProjectApproval(redis,record,{...record,status:'rejected',revision:2}),false);
   await markNotificationRead(redis,alice,feed.items[0].id);assert.equal((await notificationSummary(redis,alice)).unread,0);
@@ -189,9 +190,10 @@ test('real Redis: the signed-in feed restores a missing approval without exposin
       return JSON.parse(raw);
     };
     const feed = await load();
-    assert.deepEqual(feed.approvals.map(project => project.href).sort(), ['already-live','already-notified','old-live'].map(id => `/projects/listing/${id}`));
+    const liveRows = [record, { ...record, id: 'already-notified' }, { ...record, id: 'old-live' }];
+    assert.deepEqual(feed.approvals.map(project => project.href).sort(), liveRows.map(row => projectPathFor(row)).sort());
     assert.equal(feed.unread,1);
-    assert.equal(feed.items[0].href,'/projects/listing/already-live');
+    assert.equal(feed.items[0].href, projectPathFor(record));
     await clearNotifications(redis,alice);
     assert.equal((await load()).unread,0);
     assert.equal((await load()).approvals.length,3);

@@ -1,5 +1,5 @@
 import resources from '../src/data/resources.json' with { type: 'json' };
-import { collectSitemapEntries, renderSitemap } from '../server/sitemap.mjs';
+import { collectSitemapEntries, renderSitemap, renderSitemapIndex, splitSitemap } from '../server/sitemap.mjs';
 
 export default async function handler(req, res) {
   if (req.method !== 'GET' && req.method !== 'HEAD') {
@@ -10,12 +10,18 @@ export default async function handler(req, res) {
     return;
   }
   try {
+    const url = new URL(req.url || '/sitemap.xml', 'https://digivated.com');
+    const part = url.searchParams.get('part') || (url.pathname.endsWith('sitemap-news.xml') ? 'news' : url.pathname.endsWith('sitemap-core.xml') ? 'core' : 'index');
     const entries = await collectSitemapEntries({
       resources,
       env: process.env,
       fetcher: process.env.VERCEL_ENV === 'preview' ? fetch : undefined,
     });
-    const xml = renderSitemap(entries);
+    const { core, news } = splitSitemap(entries);
+    const xml = part === 'core' ? renderSitemap(core) : part === 'news' ? renderSitemap(news) : renderSitemapIndex([
+      'https://digivated.com/sitemap-core.xml',
+      ...(news.length ? ['https://digivated.com/sitemap-news.xml'] : []),
+    ]);
     res.statusCode = 200;
     res.setHeader('Content-Type', 'application/xml; charset=utf-8');
     res.setHeader('Cache-Control', 'public, max-age=300');
