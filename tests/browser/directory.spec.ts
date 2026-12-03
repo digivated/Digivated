@@ -252,10 +252,10 @@ test('workspace navigation and homepage search work on desktop and mobile', asyn
   await expect(rail).toHaveCSS('background-image', 'none');
   const workspace = rail.getByRole('navigation', { name: 'Workspace navigation' });
   await expect(workspace.locator('a')).toHaveText([
-    'New Launch', 'Home', 'Threads', 'News', 'Pricing', 'Tools', 'Feedback Points', 'Directory', 'Dashboard',
+    'New Launch', 'Home', 'Directory', 'Threads', 'News', 'Pricing', 'Tools', 'Feedback Points', 'Dashboard',
   ]);
   await expect(workspace.getByRole('link', { name: 'News', exact: true })).toBeVisible();
-  // Tools, Feedback Points, Directory and Dashboard sit under a More pill that starts closed on Home.
+  // Tools, Feedback Points and Dashboard sit under a More pill that starts closed on Home.
   const more = workspace.locator('[data-navigation-more]');
   await expect(more).not.toHaveAttribute('open', '');
   await expect(workspace.getByRole('link', { name: 'Tools', exact: true })).toBeHidden();
@@ -321,7 +321,6 @@ test('workspace navigation and homepage search work on desktop and mobile', asyn
   await expect(rail.locator('.dg-shell-material')).toHaveCSS('background-color', 'rgba(247, 247, 250, 0.86)');
   await expect(login).toHaveCSS('color', 'rgb(11, 11, 12)');
   await page.locator('.site-menu-trigger').click();
-  await page.getByRole('navigation', { name: 'Site menu' }).locator('[data-navigation-more] > summary').click();
   const directory = page.getByRole('navigation', { name: 'Site menu' }).getByRole('link', { name: 'Directory', exact: true });
   await expect(directory).toBeVisible();
   await directory.click();
@@ -493,7 +492,6 @@ test('sidebar navigation keeps the content and footer aligned across destination
   });
   const home = await shell();
   expect(home.footer[0]).toBeGreaterThanOrEqual(home.rail[1]);
-  await nav.locator('[data-navigation-more] > summary').click();
   await nav.getByRole('link', { name: 'Directory', exact: true }).click();
   await expect(page).toHaveURL(base + '/discover');
   await expect(nav.getByRole('link', { name: 'Directory', exact: true })).toHaveAttribute('aria-current', 'page');
