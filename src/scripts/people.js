@@ -20,7 +20,9 @@ if (root) {
   let people = [], shown = PAGE, filter = 'all', query = '', next = 0, loading = false, firstPaint = true;
   const el = (tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text != null) node.textContent = text; return node; };
   const roleOf = person => person.role === 'browser' ? 'browser' : 'maker';
-  const hrefOf = person => '/creator?id=' + encodeURIComponent(person.id);
+  const idHref = person => '/creator?id=' + encodeURIComponent(person.id);
+  // Links use the profile's real address; Follow keeps the id form it reads the account from.
+  const hrefOf = person => /^\/creator\/[a-z0-9][a-z0-9-]*$/.test(person.path || '') ? person.path : idHref(person);
   const toneOf = id => TONES[[...String(id)].reduce((sum, ch) => (sum * 31 + ch.charCodeAt(0)) >>> 0, 7) % TONES.length];
 
   const avatar = (person, className = 'people-avatar') => {
@@ -48,7 +50,7 @@ if (root) {
     if (about) copy.append(el('span', 'people-about', about));
     link.append(avatar(person), copy);
     item.append(link);
-    const follow = followButton(hrefOf(person), person.name, { size: 'lg' });
+    const follow = followButton(idHref(person), person.name, { size: 'lg' });
     if (follow) item.append(follow);
     return item;
   };
@@ -58,7 +60,7 @@ if (root) {
     const link = el('a', 'people-spot-link'); link.href = hrefOf(person);
     link.append(avatar(person, 'people-avatar is-large'), nameLine(person), el('span', 'people-about', person.headline || person.bio));
     item.append(link);
-    const follow = followButton(hrefOf(person), person.name, { size: 'lg' });
+    const follow = followButton(idHref(person), person.name, { size: 'lg' });
     if (follow) item.append(follow);
     return item;
   };

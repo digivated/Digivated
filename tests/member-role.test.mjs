@@ -14,6 +14,7 @@ function fixture(options={}){
   if(command==='ZADD'){const items=sets.get(args[0])||[];items.unshift(args[2]);sets.set(args[0],items);return 1;}
   if(command==='ZREM')return 1;
   if(command==='ZREVRANGE')return(sets.get(args[0])||[]).slice(Number(args[1]),Number(args[2])+1);
+  if(command==='ZCARD')return(sets.get(args[0])||[]).length;
   if(command==='MGET')return args.map(key=>values.get(key)||null);
   if(command==='SCARD')return (members.get(args[0])||new Set()).size;
   if(command==='SMEMBERS')return [...(members.get(args[0])||new Set())];
@@ -205,5 +206,6 @@ test('People lists every public profile except accounts kept off it, which still
  sets.set('digivated:creator:public',[hidden,alice]);
  const listed=await call('GET','/?action=discover');
  assert.deepEqual(listed.creators.map(c=>c.id),[alice]);
+ assert.equal(listed.creators[0].path,'/creator/digivated','links go straight to the profile address, not the ?id= redirect');
  assert.equal((await call('GET','/?id='+hidden)).profile.name,'Digivated','the profile page still works');
 });
