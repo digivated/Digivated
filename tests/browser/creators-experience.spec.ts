@@ -140,3 +140,66 @@ test('profile reads like a social profile: real link labels, post photos and age
  await expect(page.getByRole('link', { name: 'Visit ShipPress (opens a new tab)' })).toHaveAttribute('href', 'https://shippress.app/');
  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
+
+async function signedInAs(page, id: string) {
+ const user = { id, email: 'maker@example.com', email_confirmed_at: new Date().toISOString() };
+ const expires = Math.floor(Date.now() / 1000) + 3600;
+ const token = ['eyJhbGciOiJIUzI1NiJ9', Buffer.from(JSON.stringify({ sub: id, email: user.email, exp: expires })).toString('base64url'), 'fixture'].join('.');
+ await page.addInitScript(({ token, user, expires }) => localStorage.setItem('sb-fixture-auth-token', JSON.stringify({ access_token: token, refresh_token: 'fixture', expires_at: expires, expires_in: 3600, token_type: 'bearer', user })), { token, user, expires });
+ await page.route('https://fixture.supabase.co/**', route => route.fulfill({ json: user }));
+ await page.route('**/api/project-account*', route => route.fulfill({ json: new URL(route.request().url()).searchParams.get('action') === 'config' ? { ready: true, url: 'https://fixture.supabase.co', key: 'sb_publishable_fixture' } : { email: user.email } }));
+}
+
+for (const width of [390, 1280]) test(`your own profile has Edit profile, saves every field and updates the page in place at ${width}px`, async ({ page }) => {
+ await page.setViewportSize({ width, height: 900 });
+ const person = people[0];
+ await signedInAs(page, person.id);
+ let saved: any = { name: person.name, bio: 'Old bio', website: '', social: '', headline: 'Old headline', location: 'Lisbon', building: 'A tool', skills: ['Design'], openTo: ['feedback'], github: 'https://github.com/ada', linkedin: '' };
+ const posts: any[] = [];
+ await page.route('**/api/creator-profile*', route => {
+  const url = new URL(route.request().url());
+  if (route.request().method() === 'POST') { const body = route.request().postDataJSON(); posts.push(body); saved = { ...saved, ...body, skills: String(body.skills).split(',').map(s => s.trim()).filter(Boolean) }; return route.fulfill({ json: { profile: saved, id: person.id } }); }
+  if (url.searchParams.get('action') === 'posts') return route.fulfill({ json: { posts: [], next: null } });
+  if (url.searchParams.get('action') === 'avatar') return route.fulfill({ status: 204, body: '' });
+  if (url.searchParams.get('id')) return route.fulfill({ json: { profile: { ...saved, id: person.id, logoUrl: '' }, projects: [], followers: 2, followingCount: 1, ownProfile: true } });
+  return route.fulfill({ json: { profile: saved, id: person.id, role: 'maker' } });
+ });
+ await page.goto(base + '/creator?id=' + person.id);
+ await expect(page.locator('#creator-follow')).toBeHidden();
+ await page.getByRole('button', { name: 'Edit profile' }).click();
+ const dialog = page.getByRole('dialog', { name: 'Edit profile' });
+ await expect(dialog).toBeVisible();
+ await expect(dialog.getByLabel('Name')).toHaveValue(person.name);
+ await expect(dialog.getByLabel('Headline')).toHaveValue('Old headline');
+ await dialog.getByLabel('Headline').fill('Indie maker');
+ await dialog.getByLabel('Website').fill('adamaker.dev');
+ await dialog.getByRole('button', { name: 'Save' }).click();
+ await expect(dialog).toBeHidden();
+ await expect(page.locator('#creator-action-status')).toHaveText('Profile saved.');
+ await expect(page.locator('#creator-headline')).toHaveText('Indie maker');
+ await expect(page.locator('#creator-website')).toHaveText('adamaker.dev');
+ // Fields the dialog did not touch are sent back unchanged, so nothing is lost.
+ expect(posts).toHaveLength(1);
+ expect(posts[0]).toMatchObject({ name: person.name, website: 'https://adamaker.dev', location: 'Lisbon', building: 'A tool', skills: 'Design', openTo: ['feedback'], github: 'https://github.com/ada' });
+ expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test('other people’s profiles never show Edit profile', async ({ page }) => {
+ const person = people[0];
+ await signedInAs(page, people[1].id);
+ await page.route('**/api/creator-profile*', route => {
+  if (new URL(route.request().url()).searchParams.get('action') === 'posts') return route.fulfill({ json: { posts: [], next: null } });
+  return route.fulfill({ json: { profile: { name: person.name, bio: person.bio }, projects: [], followers: 0, ownProfile: false } });
+ });
+ await page.goto(base + '/creator?id=' + person.id);
+ await expect(page.locator('#creator-follow')).toBeVisible();
+ await expect(page.getByRole('button', { name: 'Edit profile' })).toBeHidden();
+});
+
+test('opening your own profile before setting it up points to setup', async ({ page }) => {
+ const person = people[0];
+ await signedInAs(page, person.id);
+ await page.route('**/api/creator-profile*', route => route.fulfill({ status: 404, json: { error: 'Creator profile not found.' } }));
+ await page.goto(base + '/creator?id=' + person.id);
+ await expect(page.getByRole('link', { name: 'Set up your profile →' })).toHaveAttribute('href', '/dashboard?tab=profile');
+});

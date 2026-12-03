@@ -19,6 +19,7 @@ const active = (href: string) => isNavigationCurrent(path, href);
         <div class="dg-shell-account-panel" id="header-account-panel" role="menu" aria-labelledby="header-account-trigger" hidden>
           <span class="dg-shell-account-who" role="presentation"><span id="header-account-email"></span><span class="fl-menu-points"><UiIcon name="sparkle" size={13}/><b id="header-menu-points" hidden>0</b> feedback points</span></span>
           <div class="dg-shell-account-links" role="presentation">
+            <a role="menuitem" href="/dashboard?tab=profile" id="header-profile-link"><UiIcon name="profile" size={17}/>Your profile</a>
             <a role="menuitem" href="/dashboard"><UiIcon name="grid" size={17}/>Your projects</a>
             <a role="menuitem" href="/saved" aria-current={active('/saved') ? 'page' : undefined}><UiIcon name="save" size={17}/>Saved items</a>
             <a role="menuitem" href="/dashboard?tab=settings"><UiIcon name="sliders" size={17}/>Settings</a>

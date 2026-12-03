@@ -146,6 +146,9 @@ if(link&&!(location.pathname.replace(/\/$/,'')==='/dashboard'&&location.hash.inc
     accountEmail.title=address;
     void updateAvatar(address,hasAccount?session:null,{verified:signedIn,refresh:refreshAvatar});
     document.getElementById('header-account-label').textContent=address?`Account menu for ${address}`:'Account menu';
+    // "Your profile" opens the public profile, where Edit profile lives (or the setup page if there is none yet).
+    const profileLink=document.getElementById('header-profile-link');
+    if(profileLink)profileLink.href=signedIn&&session?.user?.id?'/creator?id='+encodeURIComponent(session.user.id):'/dashboard?tab=profile';
    }
    if(notificationBadge){notificationBadge.hidden=true;notificationCount=0;if(menuNotificationBadge)menuNotificationBadge.hidden=true;if(state==='signed-in'){fetch('/api/notifications?action=summary',{headers:{Authorization:`Bearer ${session.access_token}`},cache:'no-store'}).then(response=>response.ok?response.json():null).then(data=>{if(current!==request)return;const unread=Math.max(0,Number(data?.unread)||0);notificationCount=unread;notificationBadge.textContent=label(unread);notificationBadge.hidden=!unread;if(menuNotificationBadge){menuNotificationBadge.textContent=unread>9?'9+ new':`${unread} new`;menuNotificationBadge.hidden=!unread;}showCounts();}).catch(()=>{});}}
    const points=document.getElementById('header-menu-points');

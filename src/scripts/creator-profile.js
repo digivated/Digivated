@@ -40,33 +40,43 @@ if(!id||!/^[a-f0-9-]{36}$/i.test(id))status.textContent='This profile could not 
 else (async()=>{
  const auth=await accountSession({optional:true}).catch(()=>null),headers=auth?.state==='signed-in'?{Authorization:`Bearer ${auth.session.access_token}`}:{},response=await fetch('/api/creator-profile?id='+encodeURIComponent(id),{headers,cache:'no-store'}),data=await response.json();
  if(response.ok&&/^[a-f0-9-]{36}$/i.test(String(data.movedTo||''))){location.replace('/creator?id='+data.movedTo);return;}
- if(!response.ok){if(response.status===404&&!document.querySelector('meta[name="robots"]')){const meta=document.createElement('meta');meta.name='robots';meta.content='noindex,follow';document.head.append(meta);}throw Error(data.error||'This profile could not be found.');}
- const {profile,projects=[]}=data;document.title=profile.name+' · Digivated';const summary=(profile.bio||`Projects and posts by ${profile.name} on Digivated.`).replace(/\s+/g,' ').slice(0,180);for(const selector of ['meta[name="description"]','meta[property="og:description"]','meta[name="twitter:description"]']){const node=document.querySelector(selector);if(node)node.setAttribute('content',summary);}for(const selector of ['meta[property="og:title"]','meta[name="twitter:title"]']){const node=document.querySelector(selector);if(node)node.setAttribute('content',profile.name+' · Digivated');}const canonical=document.querySelector('link[rel="canonical"]');if(canonical)canonical.href=creatorProfilePath().replace(location.origin,'https://digivated.com');document.getElementById('creator-title').textContent=profile.name;const avatar=document.getElementById('creator-avatar');avatar.textContent=profile.name.slice(0,1).toUpperCase();if(profile.logoUrl){const image=document.createElement('img');image.src=profile.logoUrl;image.alt='';avatar.replaceChildren(image);}document.getElementById('creator-bio').textContent=profile.bio||'Building and sharing on Digivated.';
+ if(!response.ok){if(response.status===404&&!document.querySelector('meta[name="robots"]')){const meta=document.createElement('meta');meta.name='robots';meta.content='noindex,follow';document.head.append(meta);}
+  if(response.status===404&&auth?.state==='signed-in'&&auth.session?.user?.id===id){const setup=document.createElement('a');setup.href='/dashboard?tab=profile';setup.textContent='Set up your profile →';status.replaceChildren(document.createTextNode('Your public profile isn’t set up yet. '),setup);return;}
+  throw Error(data.error||'This profile could not be found.');}
+ const {profile,projects=[]}=data;
+ // Profile details: headline, location, joined date, extra links, skills, open to, building, stats.
+ const text=(id,value)=>{const node=document.getElementById(id);if(!node)return;const target=node.querySelector('span')||node;target.textContent=value||'';node.hidden=!value;};
+ const chipList=(id,items,labels={})=>{const box=document.getElementById(id);if(!box)return 0;box.replaceChildren(...items.map(item=>Object.assign(document.createElement('span'),{textContent:labels[item]||item})));return items.length;};
+ const openLabels={feedback:'Feedback','beta-testers':'Beta testers',collaborators:'Collaborators',work:'New work'};
+ const showCard=(id,on)=>{const card=document.getElementById(id);if(card)card.hidden=!on;return on;};
+ // Links read like a social profile: the site's own address, or the @handle for social accounts.
+ const linkLabel=(field,href)=>{try{const url=new URL(href),host=url.hostname.replace(/^www\./,''),first=url.pathname.split('/').filter(Boolean)[0]||'';
+  if(field==='social'&&first&&/^(x|twitter|threads|instagram|tiktok)\.(com|net)$/.test(host))return '@'+first.replace(/^@/,'').slice(0,30);
+  if(field==='website'||field==='social'){const path=url.pathname.replace(/\/+$/,'');return (host+(path.length>1&&path.length<24?path:'')).slice(0,40);}
+ }catch{}return field==='github'?'GitHub':field==='linkedin'?'LinkedIn':'';};
+ const linkWords={website:'Website',social:'Social',github:'GitHub',linkedin:'LinkedIn'};
+ // Everything the owner can change is painted here, so saving from Edit profile updates the page in place.
+ const paintProfile=p=>{
+  document.title=p.name+' · Digivated';const summary=(p.bio||`Projects and posts by ${p.name} on Digivated.`).replace(/\s+/g,' ').slice(0,180);for(const selector of ['meta[name="description"]','meta[property="og:description"]','meta[name="twitter:description"]']){const node=document.querySelector(selector);if(node)node.setAttribute('content',summary);}for(const selector of ['meta[property="og:title"]','meta[name="twitter:title"]']){const node=document.querySelector(selector);if(node)node.setAttribute('content',p.name+' · Digivated');}
+  document.getElementById('creator-title').textContent=p.name;const avatar=document.getElementById('creator-avatar');avatar.textContent=p.name.slice(0,1).toUpperCase();if(p.logoUrl){const image=document.createElement('img');image.src=p.logoUrl;image.alt='';avatar.replaceChildren(image);}document.getElementById('creator-bio').textContent=p.bio||'Building and sharing on Digivated.';
+  text('creator-headline',p.headline);
+  text('creator-location',p.location);
+  const details=[showCard('creator-skills-card',chipList('creator-skills',Array.isArray(p.skills)?p.skills:[])>0),showCard('creator-opento-card',chipList('creator-opento',Array.isArray(p.openTo)?p.openTo:[],openLabels)>0),showCard('creator-building-card',!!p.building)];
+  document.getElementById('creator-building').textContent=p.building||'';
+  const detailBox=document.getElementById('creator-details');if(detailBox)detailBox.hidden=!details.some(Boolean);
+  for(const [field,value] of [['website',p.website],['social',p.social],['github',p.github],['linkedin',p.linkedin]]){const href=safeUrl(value),link=document.getElementById('creator-'+field);if(!link)continue;link.hidden=!href;const label=link.querySelector('[data-link-label]');if(href){link.href=href;const words=linkLabel(field,href);if(label)label.textContent=words||linkWords[field];}else{link.removeAttribute('href');if(label)label.textContent=linkWords[field];}}
+ };
+ paintProfile(profile);
+ const canonical=document.querySelector('link[rel="canonical"]');if(canonical)canonical.href=creatorProfilePath().replace(location.origin,'https://digivated.com');
  const recognition = document.getElementById('creator-reputation');
  if (profile.reputation) {
    const { emblem, status, label } = profile.reputation;
    recognition.textContent = `${emblem} ${status}${label ? ` · ${label}` : ''}`;
    recognition.hidden = false;
  }
- // Profile details: headline, location, joined date, extra links, skills, open to, building, stats.
- const text=(id,value)=>{const node=document.getElementById(id);if(!node)return;const target=node.querySelector('span')||node;target.textContent=value||'';node.hidden=!value;};
- text('creator-headline',profile.headline);
- text('creator-location',profile.location);
  const joined=Date.parse(profile.joinedAt);text('creator-joined',Number.isFinite(joined)?'Joined '+new Date(joined).toLocaleDateString('en-US',{month:'long',year:'numeric'}):'');
- const chipList=(id,items,labels={})=>{const box=document.getElementById(id);if(!box)return 0;box.replaceChildren(...items.map(item=>Object.assign(document.createElement('span'),{textContent:labels[item]||item})));return items.length;};
- const openLabels={feedback:'Feedback','beta-testers':'Beta testers',collaborators:'Collaborators',work:'New work'};
- const showCard=(id,on)=>{const card=document.getElementById(id);if(card)card.hidden=!on;return on;};
- const details=[showCard('creator-skills-card',chipList('creator-skills',Array.isArray(profile.skills)?profile.skills:[])>0),showCard('creator-opento-card',chipList('creator-opento',Array.isArray(profile.openTo)?profile.openTo:[],openLabels)>0),showCard('creator-building-card',!!profile.building)];
- if(profile.building)document.getElementById('creator-building').textContent=profile.building;
- const detailBox=document.getElementById('creator-details');if(detailBox)detailBox.hidden=!details.some(Boolean);
  const stat=(id,value)=>{const node=document.getElementById(id);if(node)node.textContent=new Intl.NumberFormat('en-US',{notation:'compact'}).format(Number(value)||0);};
  stat('creator-stat-projects',projects.length);
- // Links read like a social profile: the site's own address, or the @handle for social accounts.
- const linkLabel=(field,href)=>{try{const url=new URL(href),host=url.hostname.replace(/^www\./,''),first=url.pathname.split('/').filter(Boolean)[0]||'';
-  if(field==='social'&&first&&/^(x|twitter|threads|instagram|tiktok)\.(com|net)$/.test(host))return '@'+first.replace(/^@/,'').slice(0,30);
-  if(field==='website'||field==='social'){const path=url.pathname.replace(/\/+$/,'');return (host+(path.length>1&&path.length<24?path:'')).slice(0,40);}
- }catch{}return field==='github'?'GitHub':field==='linkedin'?'LinkedIn':'';};
- for(const [field,value] of [['website',profile.website],['social',profile.social],['github',profile.github],['linkedin',profile.linkedin]]){const href=safeUrl(value);if(href){const link=document.getElementById('creator-'+field);link.href=href;link.hidden=false;const label=link.querySelector('[data-link-label]'),text=linkLabel(field,href);if(label&&text)label.textContent=text;}}
  // Automatic profiles made from a launch invite the real maker to take them over.
  const claim=document.getElementById('creator-claim');if(claim)claim.hidden=!data.claimable;
  // Maker / Browser label next to the name.
@@ -85,6 +95,85 @@ else (async()=>{
  const paintFollow=(button,on)=>{button.classList.toggle('is-following',on);button.setAttribute('aria-pressed',String(on));button.innerHTML=on?`<span class="follow-state">${checkIcon}Following</span><span class="follow-hover">Unfollow</span>`:`${plusIcon}<span>Follow</span>`;};
  const follow=document.getElementById('creator-follow');let following=!!data.following;
  if(!data.ownProfile){follow.hidden=false;paintFollow(follow,following);follow.onclick=async()=>{if(auth?.state!=='signed-in')return signIn();follow.disabled=true;try{const reply=await setFollow(id,!following);following=!!reply.following;paintFollow(follow,following);followers=Number(reply.followers)||0;followerCount.textContent=compact(followers);actionStatus.textContent=following?`You’re following ${profile.name}.`:`You unfollowed ${profile.name}.`;}catch(error){actionStatus.textContent=humanError(error);}finally{follow.disabled=false;}};}
+ // Edit profile on your own profile, like X and Threads: a dialog with your saved details.
+ // It saves through the same API as the dashboard and repaints this page without a reload.
+ if(data.ownProfile&&auth?.state==='signed-in'){
+  const openButton=document.getElementById('creator-edit-open'),dialog=document.getElementById('creator-edit'),form=document.getElementById('creator-edit-form');
+  if(openButton&&dialog&&form){
+   openButton.hidden=false;
+   const fields=form.querySelector('[data-edit-fields]'),editStatus=form.querySelector('[data-edit-status]'),save=form.querySelector('[data-edit-save]'),photoInput=form.querySelector('[data-edit-photo]'),photo=form.querySelector('[data-edit-avatar]'),count=form.querySelector('[data-edit-count]');
+   const names=['name','headline','bio','location','website','social','building','skills','github','linkedin'];
+   let saved=null,newPhoto='',currentPhoto=profile.logoUrl||'',busy=false,snapshot='';
+   const values=()=>JSON.stringify([...names.map(name=>form.elements[name].value),...[...form.querySelectorAll('input[name=openTo]')].map(box=>box.checked),newPhoto]);
+   const paintPhoto=src=>{photo.replaceChildren();if(src){const image=document.createElement('img');image.src=src;image.alt='';photo.append(image);}else photo.textContent=(form.elements.name.value.trim()||profile.name||'D').slice(0,1).toUpperCase();};
+   const fill=p=>{for(const name of names)form.elements[name].value=name==='skills'?(Array.isArray(p.skills)?p.skills.join(', '):''):String(p[name]||'');for(const box of form.querySelectorAll('input[name=openTo]'))box.checked=Array.isArray(p.openTo)&&p.openTo.includes(box.value);count.textContent=`${form.elements.bio.value.length}/240`;};
+   const say=message=>{editStatus.textContent=message||'';};
+   form.elements.bio.addEventListener('input',()=>{count.textContent=`${form.elements.bio.value.length}/240`;});
+   form.elements.name.addEventListener('input',()=>{if(!newPhoto&&!currentPhoto)paintPhoto('');});
+   const load=async()=>{
+    fields.disabled=true;save.disabled=true;say('Loading your profile…');
+    try{
+     const response=await fetch('/api/creator-profile',{headers,cache:'no-store',signal:AbortSignal.timeout(10000)}),reply=await response.json().catch(()=>({}));
+     if(!response.ok)throw Error(reply.error||'Your profile could not be loaded.');
+     saved=reply.profile||{};fill(saved);paintPhoto(currentPhoto);snapshot=values();say('');fields.disabled=false;save.disabled=false;
+    }catch(error){say(humanError(error));}
+   };
+   const openEditor=()=>{
+    newPhoto='';photoInput.value='';say('');
+    if(typeof dialog.showModal==='function'){if(!dialog.open)dialog.showModal();}else dialog.setAttribute('open','');
+    if(saved){fill(saved);paintPhoto(currentPhoto);snapshot=values();fields.disabled=false;save.disabled=false;}
+    else void load();
+   };
+   // Closing with unsaved changes asks first, like the big apps do.
+   const leave=()=>!saved||busy?!busy:values()===snapshot||confirm('Discard your changes?');
+   const closeEditor=()=>{if(!leave())return;dialog.close?.();if(dialog.hasAttribute('open')&&!dialog.close)dialog.removeAttribute('open');};
+   openButton.onclick=openEditor;
+   form.querySelector('[data-edit-close]').onclick=closeEditor;
+   dialog.addEventListener('cancel',event=>{if(!leave())event.preventDefault();});
+   dialog.addEventListener('click',event=>{if(event.target===dialog)closeEditor();});
+   dialog.addEventListener('close',()=>openButton.focus({preventScroll:true}));
+   // Photos are cropped to a square and shrunk in the browser before upload.
+   const squarePhoto=async file=>{
+    if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>12_000_000)throw Error('Choose a PNG, JPG or WebP photo under 12 MB.');
+    const image=await createImageBitmap(file),canvas=document.createElement('canvas');canvas.width=canvas.height=256;
+    const side=Math.min(image.width,image.height),context=canvas.getContext('2d');context.imageSmoothingQuality='high';
+    context.drawImage(image,(image.width-side)/2,(image.height-side)/2,side,side,0,0,256,256);image.close?.();
+    return canvas.toDataURL('image/webp',.85);
+   };
+   photoInput.onchange=async()=>{const file=photoInput.files?.[0];if(!file)return;try{newPhoto=await squarePhoto(file);paintPhoto(newPhoto);say('');}catch(error){newPhoto='';photoInput.value='';paintPhoto(currentPhoto);say(humanError(error));}};
+   const link=value=>{const text=String(value||'').trim();return !text||/^[a-z][a-z0-9+.-]*:\/\//i.test(text)?text:/^[^\s/]+\.[^\s]+/.test(text)?'https://'+text:text;};
+   form.onsubmit=async event=>{
+    event.preventDefault();if(busy||!saved)return;
+    const name=form.elements.name.value.trim();
+    if(name.length<2){say('Add a name with at least 2 characters.');form.elements.name.focus();return;}
+    if(form.elements.bio.value.trim().length>240){say('Keep your bio to 240 characters.');form.elements.bio.focus();return;}
+    const body={name,bio:form.elements.bio.value.trim(),headline:form.elements.headline.value,location:form.elements.location.value,building:form.elements.building.value,skills:form.elements.skills.value,
+     website:link(form.elements.website.value),social:link(form.elements.social.value),github:link(form.elements.github.value),linkedin:link(form.elements.linkedin.value),openTo:[...form.querySelectorAll('input[name=openTo]:checked')].map(box=>box.value)};
+    busy=true;save.disabled=true;fields.disabled=true;save.textContent='Saving…';say('');
+    try{
+     const response=await fetch('/api/creator-profile',{method:'POST',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(15000)}),reply=await response.json().catch(()=>({}));
+     if(!response.ok)throw Error(reply.error||'Your profile could not be saved.');
+     saved=reply.profile||saved;
+     if(newPhoto){
+      const upload=await fetch('/api/creator-profile?action=logo',{method:'POST',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify({image:newPhoto}),signal:AbortSignal.timeout(15000)}),uploaded=await upload.json().catch(()=>({}));
+      if(!upload.ok)throw Error(uploaded.error||'Your details were saved, but the photo could not be uploaded.');
+      currentPhoto=newPhoto;newPhoto='';photoInput.value='';
+      for(const face of document.querySelectorAll('.creator-post-avatar')){const image=document.createElement('img');image.src=currentPhoto;image.alt='';face.replaceChildren(image);}
+      document.dispatchEvent(new Event('digivated:profile-logo-updated'));
+     }
+     // A new name means a new profile address; the server sends the page to it.
+     if(saved.name!==profile.name){busy=false;location.replace('/creator?id='+encodeURIComponent(id));return;}
+     const fresh=await fetch('/api/creator-profile?id='+encodeURIComponent(id),{headers,cache:'no-store',signal:AbortSignal.timeout(10000)}).then(r=>r.ok?r.json():null).catch(()=>null);
+     Object.assign(profile,fresh?.profile||{...saved,logoUrl:profile.logoUrl},{logoUrl:currentPhoto||fresh?.profile?.logoUrl||''});
+     paintProfile(profile);
+     snapshot=values();busy=false;dialog.close?.();if(dialog.hasAttribute('open'))dialog.removeAttribute('open');
+     actionStatus.textContent='Profile saved.';
+    }catch(error){say(humanError(error));}
+    finally{busy=false;save.disabled=false;fields.disabled=false;save.textContent='Save';}
+   };
+   if(location.hash==='#edit'){history.replaceState(null,'',location.pathname+location.search);openEditor();}
+  }
+ }
  // Followers / Following lists.
  const dialog=document.getElementById('creator-connections'),peopleList=document.getElementById('creator-connections-list'),listStatus=document.getElementById('creator-connections-status'),listTitle=document.getElementById('creator-connections-title');
  let listType='followers',listRequest=0;
