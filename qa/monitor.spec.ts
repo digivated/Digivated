@@ -145,18 +145,31 @@ test.describe('phone content guards', () => {
     await expect(page.locator('.rl-card').first()).toBeVisible({ timeout: 8000 });
   });
   test('category names and related products stay on readable lines', async ({ page }) => {
+    // A piece of text squeezed into a narrow column wraps onto several short lines ("Zipor" / "a").
+    // Short names that fit on one line, and longer text that wraps across a wide line, are fine.
     const narrow = (selector: string) => page.locator(selector).evaluateAll(nodes => nodes
-      .filter(node => { const box = node.getBoundingClientRect(); return box.width > 0 && box.width < 72 && (node.textContent || '').trim().length > 8; })
-      .map(node => (node.textContent || '').trim()));
+      .filter(node => {
+        const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+        for (let text = walker.nextNode(); text; text = walker.nextNode()) {
+          if (!(text.textContent || '').trim()) continue;
+          const range = document.createRange();
+          range.selectNodeContents(text);
+          const rects = [...range.getClientRects()].filter(rect => rect.width > 0);
+          const lines = new Set(rects.map(rect => Math.round(rect.top))).size;
+          if (lines > 1 && Math.max(...rects.map(rect => rect.width)) < 100) return true;
+        }
+        return false;
+      })
+      .map(node => (node.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 60)));
     await page.goto('/categories', { waitUntil: 'domcontentloaded', timeout: 15000 });
     await expect(page.locator('#category-list a').first()).toBeVisible({ timeout: 8000 });
-    expect(await narrow('#category-list a strong'), 'category names must not wrap into a narrow column').toEqual([]);
+    expect(await narrow('#category-list a'), 'category names must not wrap into a narrow column').toEqual([]);
     await page.goto('/discover', { waitUntil: 'domcontentloaded', timeout: 15000 });
     await expect(page.locator('main a[href^="/projects/"]').first()).toBeVisible({ timeout: 8000 });
     const listing = await page.locator('main a[href^="/projects/"]').first().getAttribute('href');
     await page.goto(listing!, { waitUntil: 'domcontentloaded', timeout: 15000 });
     await expect(page.locator('h1').first()).toBeVisible();
-    expect(await narrow('.launch-related-list a strong'), 'related product names must not wrap into a narrow column').toEqual([]);
+    expect(await narrow('.launch-related-list a'), 'related product names must not wrap into a narrow column').toEqual([]);
     const related = await page.locator('.launch-related-list a').count();
     if (related) expect(await page.locator('.launch-related-list a .launch-related-art').count(), 'each related product has its thumbnail').toBe(related);
   });
