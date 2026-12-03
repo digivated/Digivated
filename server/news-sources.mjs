@@ -7,7 +7,7 @@ export const NEWS_SOURCES=Object.freeze([
  {id:'google',name:'Google',feedUrl:'https://blog.google/rss/',hosts:['blog.google'],category:'ai-tech'},
  {id:'openai',name:'OpenAI',feedUrl:'https://openai.com/news/rss.xml',hosts:['openai.com'],category:'ai-tech'},
  {id:'microsoft-security',name:'Microsoft Security',feedUrl:'https://www.microsoft.com/en-us/security/blog/feed/',hosts:['www.microsoft.com'],category:'security'},
- {id:'github',name:'GitHub',feedUrl:'https://github.blog/changelog/feed/',hosts:['github.blog'],category:'indie-building'},
+ {id:'github',name:'GitHub',feedUrl:'https://blog.github.com/changelog/feed/',hosts:['blog.github.com','github.blog'],category:'indie-building'},
  {id:'vercel',name:'Vercel',feedUrl:'https://vercel.com/atom',hosts:['vercel.com'],category:'indie-building'},
  {id:'supabase',name:'Supabase',feedUrl:'https://supabase.com/rss.xml',hosts:['supabase.com'],category:'indie-building'},
  {id:'stripe',name:'Stripe',feedUrl:'https://stripe.com/blog/feed.rss',hosts:['stripe.com'],category:'indie-building'},
@@ -256,8 +256,21 @@ export function verifyArticle(candidate,html,checkedAt=new Date().toISOString())
  const verified=finalHeadlineMatched&&summarySupported&&!!matchingDate;
  return {...candidate,tickers:extractNewsTickers(candidate.headline+' '+sourceText+' '+firstParagraph),sourceText,articleText:text,sourcePublishedAt:matchingDate||feedTime,evidence:{verified,checkedAt,feedUrl:source.feedUrl,feedPublishedAt:feedTime,articleUrl:candidate.sourceUrl,articlePublishedAt:timeSource==='article_metadata'?(matchingDate||original[0]||null):null,articlePublishedDate,timeSource,originalPublicationTimeConfirmed:!!matchingDate,headlineMatched:finalHeadlineMatched,summarySupported,timePrecision:matchingDate||feedTime?'second':'unknown',contentHash:createHash('sha256').update(text).digest('hex'),verificationReasons:reasons}};
 }
+// A publisher that moved its site keeps the same article paths. Stories stored under the old
+// address count as known, so a move does not publish them a second time.
+// GitHub moved github.blog to blog.github.com in December 2026.
+const MOVED_HOSTS=new Map([['github.blog','blog.github.com']]);
+export function knownUrlKey(value){
+ try{
+  const u=new URL(value);
+  const host=MOVED_HOSTS.get(u.hostname)||u.hostname;
+  if(host===u.hostname&&![...MOVED_HOSTS.values()].includes(host))return value;
+  u.hostname=host;u.pathname=u.pathname.replace(/\/+$/,'')||'/';
+  return u.href;
+ }catch{return value;}
+}
 export async function collectCandidates({fetcher=fetch,now=Date.now(),knownUrls=[],maxPerSource=5,seen=null}={}){
- const known=new Set(knownUrls),publisherUrls=new Set();
+ const known=new Set(knownUrls.flatMap(url=>[url,knownUrlKey(url)])),publisherUrls=new Set();
  const checkedAt=new Date(now).toISOString(),candidates=[],sources=[];
  // Bound article requests across all feeds as coverage grows. A slow publisher
  // cannot create hundreds of simultaneous requests or block other sources.
@@ -284,7 +297,7 @@ export async function collectCandidates({fetcher=fetch,now=Date.now(),knownUrls=
    for(const candidate of entries)publisherUrls.add(candidate.sourceUrl);
    // The scheduled run checks a few items per publisher; the one-time starter
    // backfill can look farther into each feed without altering the source rules.
-   const fresh=entries.filter(c=>!known.has(c.sourceUrl)&&(!c.sourcePublishedAt||(Date.parse(c.sourcePublishedAt)>=now-7*24*3600000&&Date.parse(c.sourcePublishedAt)<=now+300000)));
+   const fresh=entries.filter(c=>!known.has(c.sourceUrl)&&!known.has(knownUrlKey(c.sourceUrl))&&(!c.sourcePublishedAt||(Date.parse(c.sourcePublishedAt)>=now-7*24*3600000&&Date.parse(c.sourcePublishedAt)<=now+300000)));
    // Stories an earlier run already judged are skipped, so each run reaches deeper into a busy feed instead of re-reading the same newest few.
    let checked=new Set();if(seen){try{checked=await seen(fresh.map(c=>c.sourceUrl));}catch{checked=new Set();}}
    status.alreadyChecked=fresh.filter(c=>checked.has(c.sourceUrl)).length;

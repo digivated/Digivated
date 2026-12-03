@@ -99,14 +99,20 @@ for (const viewport of viewports) {
 }
 
 test('all public sitemap pages respond without redirecting to an error', async () => {
-  test.setTimeout(90000);
+  test.setTimeout(180000);
   const base = process.env.QA_BASE_URL || 'https://digivated.com';
   test.skip(new URL(base).hostname !== 'digivated.com', 'Sitemap canonical URLs belong to production');
-  const response = await fetch(new URL('/sitemap.xml', base), {
-    headers: { 'User-Agent': 'Digivated-monitor-bot' }, signal: AbortSignal.timeout(12000),
-  });
-  expect(response.status).toBe(200);
-  const urls = [...(await response.text()).matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1]);
+  const read = async (url: string | URL) => {
+    const response = await fetch(url, { headers: { 'User-Agent': 'Digivated-monitor-bot' }, signal: AbortSignal.timeout(12000) });
+    expect(response.status, `${url} must return 200`).toBe(200);
+    return response.text();
+  };
+  const locs = (xml: string) => [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1]);
+  // /sitemap.xml is an index of smaller sitemaps (core pages, news). Check every page they list.
+  const root = await read(new URL('/sitemap.xml', base));
+  const urls = /<sitemapindex\b/.test(root)
+    ? (await Promise.all(locs(root).map(async child => locs(await read(child))))).flat()
+    : locs(root);
   expect(urls.length).toBeGreaterThan(20);
   const failures: string[] = [];
   for (let i = 0; i < urls.length; i += 5) {
@@ -117,7 +123,8 @@ test('all public sitemap pages respond without redirecting to an error', async (
         });
         if (result.status !== 200 || new URL(result.url).hostname !== 'digivated.com')
           failures.push(`${result.status} ${url} -> ${result.url}`);
-        if (result.status === 200) {
+        // Text files such as llms.txt are listed too; only HTML pages carry a canonical link.
+        if (result.status === 200 && /text\/html/i.test(result.headers.get('content-type') || '')) {
           const html = await result.text();
           const canonical = html.match(/<link\b[^>]*rel="canonical"[^>]*href="([^"]+)"[^>]*>/i)?.[1];
           if (canonical !== url) failures.push(`Canonical mismatch: ${url} -> ${canonical}`);
@@ -127,4 +134,30 @@ test('all public sitemap pages respond without redirecting to an error', async (
     }));
   }
   expect(failures).toEqual([]);
+});
+
+// Pages that regressed once without a screenshot baseline: keep their content visible on a phone.
+test.describe('phone content guards', () => {
+  test.use({ viewport: { width: 390, height: 900 } });
+  test('tools list every category and its cards', async ({ page }) => {
+    await page.goto('/tools', { waitUntil: 'domcontentloaded', timeout: 15000 });
+    expect(await page.locator('[data-link-item]').count(), '/tools must list its tools').toBeGreaterThan(100);
+    await expect(page.locator('.rl-card').first()).toBeVisible({ timeout: 8000 });
+  });
+  test('category names and related products stay on readable lines', async ({ page }) => {
+    const narrow = (selector: string) => page.locator(selector).evaluateAll(nodes => nodes
+      .filter(node => { const box = node.getBoundingClientRect(); return box.width > 0 && box.width < 72 && (node.textContent || '').trim().length > 8; })
+      .map(node => (node.textContent || '').trim()));
+    await page.goto('/categories', { waitUntil: 'domcontentloaded', timeout: 15000 });
+    await expect(page.locator('#category-list a').first()).toBeVisible({ timeout: 8000 });
+    expect(await narrow('#category-list a strong'), 'category names must not wrap into a narrow column').toEqual([]);
+    await page.goto('/discover', { waitUntil: 'domcontentloaded', timeout: 15000 });
+    await expect(page.locator('main a[href^="/projects/"]').first()).toBeVisible({ timeout: 8000 });
+    const listing = await page.locator('main a[href^="/projects/"]').first().getAttribute('href');
+    await page.goto(listing!, { waitUntil: 'domcontentloaded', timeout: 15000 });
+    await expect(page.locator('h1').first()).toBeVisible();
+    expect(await narrow('.launch-related-list a strong'), 'related product names must not wrap into a narrow column').toEqual([]);
+    const related = await page.locator('.launch-related-list a').count();
+    if (related) expect(await page.locator('.launch-related-list a .launch-related-art').count(), 'each related product has its thumbnail').toBe(related);
+  });
 });

@@ -1,4 +1,10 @@
-const errorTypes = new Set(['Error', 'TypeError', 'ReferenceError', 'RangeError', 'SyntaxError', 'URIError', 'EvalError', 'AggregateError']);
+const errorTypes = new Set(['Error', 'TypeError', 'ReferenceError', 'RangeError', 'SyntaxError', 'URIError', 'EvalError', 'AggregateError',
+  // Standard DOMException names (fixed browser vocabulary, never page content). Errors without a stack,
+  // such as a timed-out fetch, are otherwise indistinguishable.
+  'AbortError', 'TimeoutError', 'NetworkError', 'NotAllowedError', 'NotSupportedError', 'NotFoundError',
+  'InvalidStateError', 'QuotaExceededError', 'SecurityError', 'DataCloneError', 'UnknownError']);
+// How the SDK caught the error: a page error, an unhandled promise rejection, or a wrapped browser callback.
+const mechanisms = new Set(['onerror', 'onunhandledrejection', 'instrument', 'generic']);
 const actions = new Set(['activate', 'edition', 'logout']);
 const phases = new Set(['request', 'configuration', 'rate_limit', 'purchase_verification', 'edition_read', 'session']);
 const environments = new Set(['production', 'preview', 'development', 'test']);
@@ -44,6 +50,8 @@ export function sanitizeEvent(event, source) {
     // One of three fixed values: tells app bugs apart from extension or cross-origin noise without sending any content.
     const seen = values.some(value => (value.stacktrace?.frames || []).length);
     clean.tags.error_origin = clean.exception.values.some(value => value.stacktrace.frames.length) ? 'app' : seen ? 'external' : 'none';
+    const mechanism = values.map(value => value.mechanism?.type).find(type => mechanisms.has(type));
+    if (mechanism) clean.tags.mechanism = mechanism;
   }
   // Request data, cookies, user identity, breadcrumbs, custom contexts, locals and
   // raw exception messages are intentionally absent from this allowlisted object.
