@@ -45,6 +45,9 @@ const key=id=>`digivated:creator:profile:${id}`;
 
 const logoKey=id=>`digivated:creator:logo:${id}`;
 const publicIndex='digivated:creator:public';
+// Accounts kept off the People list at the owner's request (the site's second admin account,
+// so the owner shows up once). Their profile pages, posts and follows work as before.
+export const UNLISTED_FROM_PEOPLE=new Set(['ee178701-c930-4193-b809-01174a1433aa']);
 const postIndex='digivated:creator:posts';
 const postKey=id=>`digivated:creator:post:${id}`;
 const MEDIA_TYPES={'image/jpeg':{ext:'jpg',max:3145728},'image/png':{ext:'png',max:3145728},'image/webp':{ext:'webp',max:3145728},'video/mp4':{ext:'mp4',max:12582912},'video/webm':{ext:'webm',max:12582912}};
@@ -110,7 +113,7 @@ export function makeCreatorProfileHandler(deps={}){
     const ids=await redis(['ZREVRANGE',publicIndex,offset,offset+99]);
     const rows=ids.length?await redis(['MGET',...ids.map(key)]):[];
     const roles=ids.length?await readRoles(redis,ids).catch(()=>new Map()):new Map();
-    const creators=rows.flatMap((raw,index)=>{try{const p=JSON.parse(raw);return isPublicProfile(p)?[{id:ids[index],name:p.name,bio:p.bio,headline:String(p.headline||'').slice(0,80),role:roles.get(ids[index])||'maker',logoUrl:p.hasLogo?`/api/creator-profile?logo=${ids[index]}`:''}]:[];}catch{return[];}});
+    const creators=rows.flatMap((raw,index)=>{try{const p=JSON.parse(raw);return isPublicProfile(p)&&!UNLISTED_FROM_PEOPLE.has(ids[index])?[{id:ids[index],name:p.name,bio:p.bio,headline:String(p.headline||'').slice(0,80),role:roles.get(ids[index])||'maker',logoUrl:p.hasLogo?`/api/creator-profile?logo=${ids[index]}`:''}]:[];}catch{return[];}});
     return send(200,{creators,...(ids.length===100?{next:offset+100}:{})});
    }
    if(req.method==='GET'&&url.searchParams.get('action')==='posts'){
