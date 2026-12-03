@@ -1,4 +1,6 @@
 import {isPublicProfile} from './profile-visibility.mjs';
+import {loadCreatorSlugMap} from './slug-index.mjs';
+import {creatorPath} from '../src/lib/public-slug.mjs';
 import { readPublicReputations } from './reputation-store.mjs';
 import {redisClient} from './submissions.mjs';
 import {verifiedAccount} from './project-account.mjs';
@@ -113,7 +115,9 @@ export function makeCreatorProfileHandler(deps={}){
     const ids=await redis(['ZREVRANGE',publicIndex,offset,offset+99]);
     const rows=ids.length?await redis(['MGET',...ids.map(key)]):[];
     const roles=ids.length?await readRoles(redis,ids).catch(()=>new Map()):new Map();
-    const creators=rows.flatMap((raw,index)=>{try{const p=JSON.parse(raw);return isPublicProfile(p)&&!UNLISTED_FROM_PEOPLE.has(ids[index])?[{id:ids[index],name:p.name,bio:p.bio,headline:String(p.headline||'').slice(0,80),role:roles.get(ids[index])||'maker',logoUrl:p.hasLogo?`/api/creator-profile?logo=${ids[index]}`:''}]:[];}catch{return[];}});
+    // Each person's real address (/creator/name), so links skip the /creator?id= redirect.
+    const slugs=ids.length?await loadCreatorSlugMap(redis).then(index=>index.map).catch(()=>null):null;
+    const creators=rows.flatMap((raw,index)=>{try{const p=JSON.parse(raw);return isPublicProfile(p)&&!UNLISTED_FROM_PEOPLE.has(ids[index])?[{id:ids[index],name:p.name,...(slugs?.has(ids[index])?{path:creatorPath({id:ids[index],name:p.name},slugs)}:{}),bio:p.bio,headline:String(p.headline||'').slice(0,80),role:roles.get(ids[index])||'maker',logoUrl:p.hasLogo?`/api/creator-profile?logo=${ids[index]}`:''}]:[];}catch{return[];}});
     return send(200,{creators,...(ids.length===100?{next:offset+100}:{})});
    }
    if(req.method==='GET'&&url.searchParams.get('action')==='posts'){

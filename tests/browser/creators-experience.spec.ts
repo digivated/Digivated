@@ -210,7 +210,7 @@ for (const width of [390, 1280]) test(`People lists who to follow, filters and s
  await page.setViewportSize({ width, height: 900 });
  const me = { id: '99999999-9999-4999-8999-999999999999', name: 'Me Myself', bio: 'That is me', role: 'maker', logoUrl: '' };
  const crowd = [
-  { ...people[0], headline: 'Founder of ShipPress', role: 'maker' },
+  { ...people[0], headline: 'Founder of ShipPress', role: 'maker', path: '/creator/ada-maker' },
   { ...people[1], role: 'maker' },
   { id: '44444444-4444-4444-8444-444444444444', name: 'Bea Browser', bio: 'Trying new tools every week', role: 'browser', logoUrl: '' },
   me,
@@ -231,7 +231,9 @@ for (const width of [390, 1280]) test(`People lists who to follow, filters and s
  await expect(cards).toHaveCount(4);
  await expect(page.locator('[data-people-status]')).toHaveText('4 people');
  await expect(cards.first().locator('.people-about')).toHaveText('Founder of ShipPress');
- await expect(cards.first().getByRole('link')).toHaveAttribute('href', '/creator?id=' + people[0].id);
+ // Cards link straight to the profile address when the server sends one, else the id form.
+ await expect(cards.first().getByRole('link')).toHaveAttribute('href', '/creator/ada-maker');
+ await expect(cards.nth(1).getByRole('link')).toHaveAttribute('href', '/creator?id=' + people[1].id);
  // Your own card has no Follow button; people you follow say Following.
  await expect(cards.filter({ hasText: me.name }).locator('.dg-follow')).toBeHidden();
  await expect(page.getByRole('button', { name: 'Unfollow Noah Builder' })).toBeVisible();

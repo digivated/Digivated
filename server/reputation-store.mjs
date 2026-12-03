@@ -1,4 +1,6 @@
 import { isPublicProfile } from './profile-visibility.mjs';
+import { loadCreatorSlugMap } from './slug-index.mjs';
+import { creatorPath } from '../src/lib/public-slug.mjs';
 import { COMMUNITY_STATUSES, REPUTATION_ACHIEVEMENTS, REPUTATION_AWARDS, communityWeek, publicReputation } from '../src/lib/reputation.mjs';
 import { CONTRIBUTOR_MINIMUM, DAILY_POINT_CAP } from '../src/lib/feedback-score.mjs';
 
@@ -160,11 +162,13 @@ export async function contributorBoard(redis, period, now) {
     redis(['MGET', ...ids.map(id => `digivated:creator:profile:${id}`)]),
     readPublicReputations(redis, ids),
   ]);
+  // Link straight to the profile's address when it has one (no /creator?id= redirect).
+  const slugs = await loadCreatorSlugMap(redis).then(index => index.map).catch(() => null);
   return rows.flatMap(([id, points], index) => {
     let profile;
     try { profile = JSON.parse(profiles[index]); } catch { return []; }
     return isPublicProfile(profile)
-      ? [{ name: profile.name.slice(0, 60), href: `/creator?id=${id}`, points: Number(points), ...reputation.get(id) }]
+      ? [{ name: profile.name.slice(0, 60), href: slugs?.has(id) ? creatorPath({ id, name: profile.name }, slugs) : `/creator?id=${id}`, points: Number(points), ...reputation.get(id) }]
       : [];
   }).slice(0, 20);
 }
