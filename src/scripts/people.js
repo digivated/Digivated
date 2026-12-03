@@ -70,8 +70,8 @@ if (root) {
   };
 
   // Makers with a photo and a line about them, newest first. Shown only on the unfiltered view.
-  // Three or six, so the row is always full.
-  const spotlightPeople = () => { const picks = people.filter(person => roleOf(person) === 'maker' && person.logoUrl && (person.headline || person.bio)); return picks.slice(0, picks.length >= 6 ? 6 : 3); };
+  // Three or six different people (one per name), so the row is always full and never repeats.
+  const spotlightPeople = () => { const names = new Set(); const picks = people.filter(person => { const key = String(person.name).trim().toLowerCase(); if (roleOf(person) !== 'maker' || !person.logoUrl || !(person.headline || person.bio) || names.has(key)) return false; names.add(key); return true; }); return picks.slice(0, picks.length >= 6 ? 6 : 3); };
 
   const renderCrowd = () => {
     if (!people.length) { crowd.hidden = true; return; }

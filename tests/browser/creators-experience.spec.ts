@@ -253,7 +253,7 @@ for (const width of [390, 1280]) test(`People lists who to follow, filters and s
 
 for (const width of [390, 1280]) test(`People spotlights makers with a photo, invites you to finish your profile, and fits at ${width}px`, async ({ page }) => {
  await page.setViewportSize({ width, height: 900 });
- const crowd = Array.from({ length: 7 }, (_, i) => ({ id: `${i + 1}`.repeat(8) + '-1111-4111-8111-111111111111', name: `Maker ${i + 1}`, headline: `Building thing ${i + 1}`, bio: '', role: i === 6 ? 'browser' : 'maker', logoUrl: i < 5 ? `/api/creator-profile?logo=${i}` : '' }));
+ const crowd = Array.from({ length: 7 }, (_, i) => ({ id: `${i + 1}`.repeat(8) + '-1111-4111-8111-111111111111', name: i === 1 ? 'Maker 1' : `Maker ${i + 1}`, headline: `Building thing ${i + 1}`, bio: '', role: i === 6 ? 'browser' : 'maker', logoUrl: i < 5 ? `/api/creator-profile?logo=${i}` : '' }));
  await page.route('**/api/creator-profile*', route => {
   const url = new URL(route.request().url());
   if (url.searchParams.get('logo')) return route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"><rect width="8" height="8"/></svg>' });
@@ -263,6 +263,8 @@ for (const width of [390, 1280]) test(`People spotlights makers with a photo, in
  await expect(page.locator('.people-card')).toHaveCount(7);
  // Five makers have a photo and a headline: the spotlight shows a full row of three.
  await expect(page.locator('.people-spot')).toHaveCount(3);
+ // Two accounts share a name: the spotlight shows it once.
+ await expect(page.locator('.people-spot').filter({ hasText: 'Maker 1' })).toHaveCount(1);
  await expect(page.locator('[data-people-count]')).toHaveText('7 people on Digivated');
  await expect(page.locator('.people-face')).toHaveCount(5);
  await expect(page.getByRole('link', { name: /Set up your profile/ })).toHaveAttribute('href', '/dashboard?tab=profile');
