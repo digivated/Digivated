@@ -58,11 +58,19 @@ export function validateSubmission(body) {
   // Never accept caller-supplied status, ID, approval, picks, or timestamps.
   return {...(promotion ? {promotion} : {}),...(pricing ? { pricing } : {}),creator,email,name,url:safeUrl(url),description,category,social,notes,image,consent:true,consentVersion:1,emailOutreachConsent:body.emailOutreachConsent===true,status:'pending',pick:false};
 }
+const redisClients = new Map();
 export function redisClient(env=process.env,fetcher=fetch) {
   const endpoint=env.SUBMISSIONS_REDIS_REST_URL, token=env.SUBMISSIONS_REDIS_REST_TOKEN;
   let url;try {url=new URL(endpoint);}catch{throw new SubmissionError(503,'Submissions are not open yet. Please check back soon.');}
   if(url.protocol!=='https:'||!token)throw new SubmissionError(503,'Submissions are not open yet. Please check back soon.');
-  return async command=>{const response=await fetcher(url,{method:'POST',headers:{Authorization:`Bearer ${token}`,'Content-Type':'application/json'},body:JSON.stringify(command),signal:AbortSignal.timeout(8000),redirect:'error'});if(!response.ok)throw new Error('Storage unavailable');const result=await response.json();if(result.error)throw new Error('Storage unavailable');return result.result;};
+  // The public slug index caches on the client function. Production calls this
+  // once per request, so the same endpoint reuses one client and the cache hits.
+  const memoKey = fetcher === fetch ? `${endpoint}\n${token}` : '';
+  const cached = memoKey ? redisClients.get(memoKey) : null;
+  if (cached) return cached;
+  const client = async command=>{const response=await fetcher(url,{method:'POST',headers:{Authorization:`Bearer ${token}`,'Content-Type':'application/json'},body:JSON.stringify(command),signal:AbortSignal.timeout(8000),redirect:'error'});if(!response.ok)throw new Error('Storage unavailable');const result=await response.json();if(result.error)throw new Error('Storage unavailable');return result.result;};
+  if (memoKey) redisClients.set(memoKey, client);
+  return client;
 }
 const ONE_ACTIVE_SUBMISSION = `
 local accountKey=KEYS[#KEYS-(ARGV[4] and 1 or 0)]
@@ -222,7 +230,7 @@ export function makeSubmissionHandler(deps={}) {
         if(Number.isFinite(attempts)&&attempts<=20){
           try {
             const {html}=await (deps.readSite||readProjectSite)(record.url);
-            if(hasProjectBadge(html,id))badgeVerifiedAt=now.toISOString();
+            if(hasProjectBadge(html,id,record.name))badgeVerifiedAt=now.toISOString();
           } catch { /* Save the submission so the maker can retry verification from their dashboard. */ }
         }
       }

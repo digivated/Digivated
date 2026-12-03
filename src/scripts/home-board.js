@@ -88,13 +88,13 @@ function placeOf(id) { return state.podium?.week?.podium?.find(place => place.id
 
 // Link text names the product ("Visit Riff"), so crawlers and screen readers get a descriptive link; sighted users still see "Visit".
 const hiddenName = name => { const span = document.createElement('span'); span.className = 'sr-only'; span.textContent = ` ${name}`; span.style.cssText = 'position:absolute!important;width:1px!important;height:1px!important;margin:-1px!important;padding:0!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important'; return span; };
-function row(p, key) {
+function row(p, key, pool) {
   const period = key === 'current' ? 'weekly' : 'all';
   const fresh = key === 'current' && (p.fresh || state.fair.active);
   const li = el('li', null, 'dg-row dg-project-tile');
   li.dataset.launchId = p.id; li.dataset.project = ''; li.dataset.projectName = p.name;
   const page = local(p.pageUrl) || '/discover';
-  const art = el('a', null, 'dg-logo-link'); art.href = page; art.tabIndex = -1; art.setAttribute('aria-hidden', 'true'); art.append(projectLogo(p, 'dg-logo'));
+  const art = el('a', null, 'dg-logo-link'); art.href = page; art.tabIndex = -1; art.setAttribute('aria-hidden', 'true'); art.append(projectLogo(p, 'dg-logo', { reuseFrom: pool }));
   const main = el('div', null, 'dg-main');
   const title = el('h3'); const name = el('a', p.name); name.href = page; title.append(name);
   const votes = Number(p.votes?.[period]) || 0;
@@ -359,7 +359,7 @@ function render({ animateSearch = false, only = null } = {}) {
     count.textContent = key === 'archive' ? `${items.length} ${items.length === 1 ? 'project' : 'projects'}` : key === 'upcoming' ? `${items.length} scheduled` : `${items.length} ${items.length === 1 ? 'launch' : 'launches'}`;
     note.replaceChildren(...sectionNote(key, items));
     const list = section.querySelector('[data-section-list]');
-    const rows = items.slice(0, limit).map(p => key === 'upcoming' ? upcomingRow(p) : row(p, key));
+    const rows = items.slice(0, limit).map(p => key === 'upcoming' ? upcomingRow(p) : row(p, key, list));
     const ordered = [];
     let lastDay = '';
     // This week and last week are already one week each, so only Earlier gets week headers.

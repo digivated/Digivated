@@ -115,7 +115,7 @@ if (root) {
     li.id = 'project-' + p.id;
     li.style.setProperty('--i', String(Math.min(index, 12)));
     const rankBox = el('span', rank ? pad(rank) : '', 'dg-dir-rank'); rankBox.setAttribute('aria-hidden', 'true');
-    const art = el('span', null, 'dg-logo-link'); art.setAttribute('aria-hidden', 'true'); art.append(projectLogo(p, 'dg-logo'));
+    const art = el('span', null, 'dg-logo-link'); art.setAttribute('aria-hidden', 'true'); art.append(projectLogo(p, 'dg-logo', { reuseFrom: list }));
     const main = el('div', null, 'dg-main');
     const title = el('h3');
     const page = pageOf(p);

@@ -101,9 +101,12 @@ export function makeCreatorProfileHandler(deps={}){
     return sendLogo(image);
    }
    if(req.method==='GET'&&url.searchParams.get('action')==='discover'){
-    const ids=await redis(['ZREVRANGE',publicIndex,0,99]);
+    const offset=Number(url.searchParams.get('offset')||0);
+    if(!Number.isInteger(offset)||offset<0||offset>50000)return send(400,{error:'Invalid page.'});
+    const ids=await redis(['ZREVRANGE',publicIndex,offset,offset+99]);
     const rows=ids.length?await redis(['MGET',...ids.map(key)]):[];
-    return send(200,{creators:rows.flatMap((raw,index)=>{try{const p=JSON.parse(raw);return isPublicProfile(p)?[{id:ids[index],name:p.name,bio:p.bio,logoUrl:p.hasLogo?`/api/creator-profile?logo=${ids[index]}`:''}]:[];}catch{return[];}})});
+    const creators=rows.flatMap((raw,index)=>{try{const p=JSON.parse(raw);return isPublicProfile(p)?[{id:ids[index],name:p.name,bio:p.bio,logoUrl:p.hasLogo?`/api/creator-profile?logo=${ids[index]}`:''}]:[];}catch{return[];}});
+    return send(200,{creators,...(ids.length===100?{next:offset+100}:{})});
    }
    if(req.method==='GET'&&url.searchParams.get('action')==='posts'){
     const parent=url.searchParams.get('parent'),author=url.searchParams.get('author'),single=url.searchParams.get('post'),saved=url.searchParams.get('saved')==='1',followingOnly=url.searchParams.get('following')==='1',offset=Number(url.searchParams.get('offset')||0);

@@ -7,6 +7,7 @@ import { homeLaunchGroups } from '../src/lib/home-launches.mjs';
 import { fairOrder, launchBounds, launchTimestamp } from '../src/lib/launch-calendar.mjs';
 import { boostVotes } from '../src/lib/feedback-score.mjs';
 import { safeSearchHref } from '../src/lib/discovery-search.mjs';
+import { thumbSrc } from '../src/lib/project-thumb.mjs';
 import { cardIconMarkup } from '../src/lib/card-icons.mjs';
 import { projectMarks } from '../src/lib/project-marks.mjs';
 
@@ -46,7 +47,7 @@ const MARK = {
 function logo(p, eager) {
   let tone = 0; for (const c of String(p.name || '?')) tone = (tone * 31 + c.codePointAt(0)) >>> 0;
   const initials = `<span class="dg-monogram" data-tone="${tone % 6}"${local(p.image) ? ' hidden' : ''}>${esc(String(p.name || '?').slice(0, 2).toUpperCase())}</span>`;
-  const image = local(p.image) ? `<img alt="" width="44" height="44" loading="${eager ? 'eager' : 'lazy'}" decoding="async" src="${esc(local(p.image))}">` : '';
+  const image = local(p.image) ? `<img alt="${esc(p.name)}" width="44" height="44" loading="${eager ? 'eager' : 'lazy'}" decoding="async" src="${esc(thumbSrc(local(p.image)))}">` : '';
   return `<span class="dg-logo dg-project-art" aria-hidden="true">${initials}${image}</span>`;
 }
 

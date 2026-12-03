@@ -1,4 +1,5 @@
 import { safeSearchHref } from '../lib/discovery-search.mjs';
+import { thumbSrc } from '../lib/project-thumb.mjs';
 
 let eagerLogos = 4;
 export function resolveProjectLogo(art) {
@@ -22,7 +23,7 @@ export function resolveProjectLogo(art) {
 // A steady soft tone per name, so letter tiles look intentional rather than empty.
 export const monogramTone = name => { let h = 0; for (const c of String(name || '?')) h = (h * 31 + c.codePointAt(0)) >>> 0; return String(h % 6); };
 
-export function projectLogo(project, className) {
+export function projectLogo(project, className, { reuseFrom } = {}) {
   const wrap = document.createElement('span');
   wrap.className = className + ' dg-project-art';
   wrap.setAttribute('aria-hidden', 'true');
@@ -33,18 +34,19 @@ export function projectLogo(project, className) {
   initials.dataset.tone = monogramTone(project.name);
   wrap.append(initials);
 
-  const src = safeSearchHref(project.image);
+  const src = thumbSrc(safeSearchHref(project.image) || '');
   if (src?.startsWith('/')) {
     initials.hidden = true;
-    const image = document.createElement('img');
-    image.alt = '';
+    const found = reuseFrom?.querySelector?.(`img[src="${src.replace(/"/g, '\\"')}"]`);
+    const image = found || document.createElement('img');
+    image.alt = project.name || '';
     image.width = 44;
     image.height = 44;
     // The first few logos sit above the fold, so they load right away (better LCP); the rest wait.
     image.loading = eagerLogos > 0 ? 'eager' : 'lazy';
     if (eagerLogos > 0) eagerLogos--;
     image.decoding = 'async';
-    image.src = src;
+    if (!found) image.src = src;
     wrap.append(image);
     resolveProjectLogo(wrap);
   }

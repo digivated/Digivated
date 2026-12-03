@@ -1,10 +1,12 @@
 import { publicPagePaths } from '../src/data/public-pages.mjs';
+import { resourceGroups } from '../src/data/link-resources.mjs';
 import { isPublicProfile } from './profile-visibility.mjs';
 import { resourceArticlesVisible } from '../src/data/resource-publication.mjs';
 import { contentPublic, projectPublic } from './admin-store.mjs';
 import { NEWS } from './news-store.mjs';
 import { newsStoryPath, validNewsId } from '../src/lib/news-story.mjs';
-import { presentHeadline } from '../src/lib/news-editorial.mjs';
+import { newsIsIndexable, presentHeadline } from '../src/lib/news-editorial.mjs';
+import { assignSlugs, categoryPath, creatorPath } from '../src/lib/public-slug.mjs';
 import { redisClient } from './submissions.mjs';
 
 export const SITE_ORIGIN = 'https://digivated.com';
@@ -45,7 +47,7 @@ function isProjectUrl(url) {
 }
 
 function isCreatorUrl(url) {
-  return url.pathname === '/creator' && creatorId.test(url.searchParams.get('id') || '') && [...url.searchParams.keys()].length === 1;
+  return /^\/creator\/[a-z0-9][a-z0-9-]{0,80}$/.test(url.pathname) && !url.search;
 }
 
 function isLiveResourceUrl(url) {
@@ -73,9 +75,17 @@ export function buildSitemapEntries({
   newsStories = [],
   newsUpdatedAt = '',
   articlesVisible = resourceArticlesVisible,
+  categories = [],
 } = {}) {
   const pages = new Map();
-  for (const path of staticPublicPages) remember(pages, path, path === '/news' ? newsUpdatedAt : '');
+  const guidesIndexable = articlesVisible || resources.some(resource => resource?.status === 'published' && resource.slug && !['guides', 'read'].includes(resource.slug));
+  for (const path of staticPublicPages) {
+    if (path === '/invstr') continue;
+    if (path === '/resources/guides' && !guidesIndexable) continue;
+    remember(pages, path, path === '/news' ? newsUpdatedAt : '');
+  }
+  for (const group of resourceGroups) remember(pages, `/tools/${group.slug}`);
+  for (const name of categories) remember(pages, categoryPath(name));
   for (const resource of resources) {
     if (resource?.status !== 'published' || !resourceSlug.test(resource.slug || '') || ['guides', 'read'].includes(resource.slug)) continue;
     remember(pages, `/resources/${encodeURIComponent(resource.slug)}`, resource.date || resource.publishedDate || '');
@@ -86,11 +96,13 @@ export function buildSitemapEntries({
     remember(pages, project.pageUrl, project.publishedAt || project.date || '');
   }
   for (const creator of creators) {
-    if (!creatorId.test(creator?.id || '')) continue;
-    remember(pages, `/creator?id=${encodeURIComponent(creator.id)}`, creator.updatedAt || '');
+    const path = typeof creator?.path === 'string' && isCreatorUrl(new URL(creator.path, SITE_ORIGIN))
+      ? creator.path
+      : creatorId.test(creator?.id || '') && creator?.name ? creatorPath(creator) : '';
+    if (path) remember(pages, path, creator.updatedAt || '');
   }
   for (const story of newsStories) {
-    if (!validNewsId(story?.id) || typeof story.headline !== 'string' || !story.headline.trim()) continue;
+    if (!validNewsId(story?.id) || typeof story.headline !== 'string' || !story.headline.trim() || !newsIsIndexable(story)) continue;
     remember(pages, newsStoryPath(story), story.correctedAt || story.updatedAt || story.publishedAt || '');
   }
   for (const thread of threads) {
@@ -116,6 +128,23 @@ export function renderSitemap(entries) {
     return `<url><loc>${escapeXml(loc)}</loc>${lastmod ? `<lastmod>${lastmod}</lastmod>` : ''}</url>`;
   }).filter(Boolean).join('');
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${body}</urlset>\n`;
+}
+
+export function splitSitemap(entries) {
+  const core = [];
+  const news = [];
+  for (const entry of entries) {
+    let path = '';
+    try { path = new URL(entry.loc).pathname; } catch { path = ''; }
+    if (/^\/news\/.+/.test(path)) news.push(entry);
+    else core.push(entry);
+  }
+  return { core, news };
+}
+
+export function renderSitemapIndex(locs) {
+  const body = locs.map(loc => `<sitemap><loc>${escapeXml(loc)}</loc></sitemap>`).join('');
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${body}</sitemapindex>\n`;
 }
 
 async function zsetMembers(redis, key, limit) {
@@ -150,24 +179,31 @@ export async function loadDynamicSitemapSources(env, redisFactory = redisClient)
   const redis = redisFactory(env);
   const projectIds = await zsetMembers(redis, 'digivated:public:submissions', SITEMAP_LIMIT);
   const projectRaws = projectIds.length ? await mget(redis, projectIds.map(id => `digivated:submission:${id}`)) : [];
-  const projects = [];
+  const projectRecords = [];
   for (const raw of projectRaws) {
     if (typeof raw !== 'string') continue;
     try {
-      const item = projectPublic(JSON.parse(raw));
-      if (item?.pageUrl) projects.push({ pageUrl: item.pageUrl, publishedAt: item.publishedAt || '', date: item.date || '' });
+      const record = JSON.parse(raw);
+      if (projectPublic(record)) projectRecords.push(record);
     } catch { /* A malformed record stays out of the public sitemap. */ }
   }
+  const projectSlugs = assignSlugs(projectRecords.map(record => ({ id: record.id, name: record.name })));
+  const projects = projectRecords.flatMap(record => {
+    const item = projectPublic(record, projectSlugs);
+    return item?.pageUrl ? [{ pageUrl: item.pageUrl, category: item.category || '', publishedAt: item.publishedAt || '', date: item.date || '' }] : [];
+  });
   const creatorIds = await zsetMembers(redis, 'digivated:creator:public', SITEMAP_LIMIT);
   const creatorRaws = creatorIds.length ? await mget(redis, creatorIds.map(id => `digivated:creator:profile:${id}`)) : [];
-  const creators = [];
+  const creatorRecords = [];
   for (let index = 0; index < creatorIds.length; index += 1) {
     if (typeof creatorRaws[index] !== 'string') continue;
     try {
       const profile = JSON.parse(creatorRaws[index]);
-      if (isPublicProfile(profile)) creators.push({ id: creatorIds[index], updatedAt: profile.updatedAt || '' });
+      if (isPublicProfile(profile)) creatorRecords.push({ id: creatorIds[index], name: profile.name, updatedAt: profile.updatedAt || '' });
     } catch { /* Skip unreadable profiles. */ }
   }
+  const creatorSlugs = assignSlugs(creatorRecords);
+  const creators = creatorRecords.map(record => ({ ...record, path: creatorPath(record, creatorSlugs) }));
   let liveResources = [];
   if (resourceArticlesVisible) {
     const resourceIds = await zsetMembers(redis, 'digivated:public:resources', SITEMAP_LIMIT);
@@ -190,7 +226,7 @@ export async function loadDynamicSitemapSources(env, redisFactory = redisClient)
     try {
       const record = JSON.parse(raw);
       // Use the headline readers see, so the sitemap URL matches the page's canonical URL.
-      if (validNewsId(record?.id) && typeof record.headline === 'string') newsStories.push({ id: record.id, headline: presentHeadline(record) || record.headline, publishedAt: record.publishedAt || '', updatedAt: record.updatedAt || '' });
+      if (validNewsId(record?.id) && typeof record.headline === 'string') newsStories.push({ id: record.id, headline: presentHeadline(record) || record.headline, summary: record.summary, summaryMethod: record.summaryMethod, ownerEdited: record.ownerEdited === true, publishedAt: record.publishedAt || '', updatedAt: record.updatedAt || '' });
       for (const value of [record.updatedAt, record.publishedAt]) {
         const time = Date.parse(value);
         if (Number.isFinite(time) && time >= newest && time <= Date.now() + 86400000) {
@@ -230,16 +266,25 @@ export async function loadPublishedSiteSources(fetcher, origin = SITE_ORIGIN) {
   for (let page = 0; page < 500; page += 1) {
     const data = await readPublicJson(fetcher, `${origin}/api/projects?offset=${offset}`);
     for (const item of Array.isArray(data.items) ? data.items : []) {
-      if (typeof item?.pageUrl === 'string') projects.push({ pageUrl: item.pageUrl, publishedAt: item.publishedAt || '', date: item.date || '' });
+      if (typeof item?.pageUrl === 'string') projects.push({ pageUrl: item.pageUrl, category: item.category || '', publishedAt: item.publishedAt || '', date: item.date || '' });
     }
     const next = Number(data.next);
     if (!Number.isInteger(next) || next <= offset) break;
     offset = next;
   }
-  const discovered = await readPublicJson(fetcher, `${origin}/api/creator-profile?action=discover`);
-  const creators = (Array.isArray(discovered.creators) ? discovered.creators : [])
-    .filter(item => creatorId.test(item?.id || ''))
-    .map(item => ({ id: item.id }));
+  const foundCreators = [];
+  let creatorUrl = `${origin}/api/creator-profile?action=discover`;
+  for (let page = 0; page < 500; page += 1) {
+    const discovered = await readPublicJson(fetcher, creatorUrl);
+    const batch = (Array.isArray(discovered.creators) ? discovered.creators : [])
+      .filter(item => creatorId.test(item?.id || '') && typeof item.name === 'string');
+    foundCreators.push(...batch.map(item => ({ id: item.id, name: item.name })));
+    const next = Number(discovered.next);
+    if (!Number.isInteger(next) || next <= 0) break;
+    creatorUrl = `${origin}/api/creator-profile?action=discover&offset=${next}`;
+  }
+  const creatorSlugs = assignSlugs(foundCreators);
+  const creators = foundCreators.map(record => ({ ...record, path: creatorPath(record, creatorSlugs) }));
   let newsUpdatedAt = '';
   let newsStories = [];
   try {
@@ -267,5 +312,6 @@ export async function collectSitemapEntries({ resources = [], env = process.env,
   const dynamic = env?.SUBMISSIONS_REDIS_REST_URL && env?.SUBMISSIONS_REDIS_REST_TOKEN
     ? await loadDynamicSitemapSources(env, redisFactory)
     : fetcher ? await loadPublishedSiteSources(fetcher) : { projects: [], creators: [], liveResources: [], newsUpdatedAt: '' };
-  return buildSitemapEntries({ resources, articlesVisible: resourceArticlesVisible, ...dynamic });
+  const categories = [...new Set((dynamic.projects || []).map(project => project.category).filter(name => typeof name === 'string' && name))];
+  return buildSitemapEntries({ resources, articlesVisible: resourceArticlesVisible, categories, ...dynamic });
 }

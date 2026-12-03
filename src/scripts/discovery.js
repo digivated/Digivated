@@ -1,4 +1,5 @@
 import {discoverySelection,safeSearchHref} from '../lib/discovery-search.mjs';
+import {thumbSrc} from '../lib/project-thumb.mjs';
 import {cardIconMarkup} from '../lib/card-icons.mjs';
 const $ = selector => document.querySelector(selector);
 const make = (tag,text,cls) => {const node=document.createElement(tag);if(text)node.textContent=text;if(cls)node.className=cls;return node;};
@@ -16,7 +17,7 @@ function resultRow(record) {
   mark.append(fallback);
   const image=safeSearchHref(record.image);
   if(image&&new URL(image,location.origin).origin===location.origin){
-    const img=make('img');img.src=image;img.alt='';img.width=44;img.height=44;img.loading='lazy';
+    const img=make('img');img.src=record.type==='project'?thumbSrc(image):image;img.alt=record.type==='project'?record.title:'';img.width=44;img.height=44;img.loading='lazy';
     img.addEventListener('error',()=>mark.replaceChildren(fallback),{once:true});mark.replaceChildren(img);
   }
   const copy=make('span',undefined,'unified-result-copy');copy.append(make('strong',record.title),make('small',record.description||record.category||''));

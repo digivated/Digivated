@@ -102,8 +102,11 @@ test('article markup escapes everything it prints', () => {
   assert.ok(renderNewsStoryPage(template, { id:'x', status:404 }).includes('noindex'));
 });
 
-test('the sitemap lists each story page', () => {
-  const entries = buildSitemapEntries({ newsStories:[story, { id:'bad', headline:'x' }] });
-  assert.ok(entries.some(entry => entry.loc === `https://digivated.com${path}`));
+test('the sitemap lists substantial stories and leaves short excerpts out', () => {
+  const long = { ...story, id:'d'.repeat(24), headline:'A longer briefing', summary:'word '.repeat(90) };
+  const entries = buildSitemapEntries({ newsStories:[story, long, { id:'bad', headline:'x' }] });
+  assert.equal(entries.some(entry => entry.loc === `https://digivated.com${path}`), false);
+  assert.ok(entries.some(entry => entry.loc === `https://digivated.com${newsStoryPath(long)}`));
   assert.ok(!entries.some(entry => entry.loc.includes('/news/x')));
+  assert.match(renderNewsStoryPage(template, { id:story.id, story, status:200 }), /noindex,follow/);
 });

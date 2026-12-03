@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { nextFreeLaunch, badgeSnippet, verifyProjectBadge, publishQueued, makeLaunchQueueHandler } from '../server/launch-queue.mjs';
 import { publicIPv4, readProjectSite, siteDetails, hasProjectBadge } from '../server/project-site.mjs';
 import { validateEdit } from '../server/admin-store.mjs';
+import { projectPathFor } from '../src/lib/public-slug.mjs';
 const record={id:'fixture-project',accountId:'owner',email:'owner@example.com',name:'Fixture',creator:'Builder',description:'A useful independent project.',category:'Other',url:'https://example.com',image:'data:image/png;base64,fixture',consent:true,status:'pending',date:'2026-11-13T00:00:00Z',launch:{kind:'free',scheduledAt:'2026-11-23T00:00:00Z',scheduledTimestamp:Date.parse('2026-11-23')}};
 test('free dates pick the next 9 AM Eastern batch across DST and year changes',()=>{
  assert.equal(nextFreeLaunch(Date.parse('2026-11-22T04:00:00Z')),'2026-11-23T14:00:00.000Z');
@@ -50,14 +51,14 @@ test('a verified badge saves a queue timestamp and retries preserve verification
  assert.deepEqual(await verifyProjectBadge(redis,owner,record.id,noFurtherRead),{verified:true,scheduledAt});
  assert.equal(stored,previous);
  stored={...previous,status:'approved'};
- assert.equal((await verifyProjectBadge(redis,owner,record.id,noFurtherRead)).pageUrl,'/projects/listing/fixture-project');
+ assert.equal((await verifyProjectBadge(redis,owner,record.id,noFurtherRead)).pageUrl,projectPathFor(record));
 });
 test('only verified, due, pending free projects publish; legacy and paid remain untouched',async()=>{
  let calls=0;const redis=async()=>{calls++;return 1;};
  for(const candidate of [record,{...record,launch:undefined},{...record,status:'archived',launch:{...record.launch,badgeVerifiedAt:'2026-11-13'}},{...record,launch:{...record.launch,kind:'instant',badgeVerifiedAt:'2026-11-13'}}])assert.equal(await publishQueued(redis,candidate,Date.parse('2026-11-24')),null);
  assert.equal(await publishQueued(redis,{...record,launch:{...record.launch,badgeVerifiedAt:'2026-11-13'}},Date.parse('2026-11-22')),null);assert.equal(calls,0);
  let saved;const projection=await publishQueued(async c=>{if(c[0]==='EVAL')saved=JSON.parse(c[8]);return 1;},{...record,launch:{...record.launch,badgeVerifiedAt:'2026-11-13'}},Date.parse('2026-11-24'));
- assert.equal(projection.publishedAt,'2026-11-24T00:00:00.000Z');assert.equal(projection.pageUrl,'/projects/listing/fixture-project');assert.equal(saved.status,'approved');
+ assert.equal(projection.publishedAt,'2026-11-24T00:00:00.000Z');assert.equal(projection.pageUrl,projectPathFor(record));assert.equal(saved.status,'approved');
 });
 test('cron rejects missing or wrong credentials without database access',async()=>{
  const handler=makeLaunchQueueHandler({env:{CRON_SECRET:'test-secret'},redis:()=>{throw Error('must not access');}});
@@ -119,11 +120,11 @@ test('real Redis: badge verification queues a project and the cycle publishes it
   const published=await cycle();assert.equal(published.statusCode,200);assert.equal(published.body.published,1);
   const saved=JSON.parse(await redis(['GET',`digivated:submission:${fixture.id}`]));
   assert.equal(saved.status,'approved');assert.equal(saved.publishedAt,scheduledAt);
-  assert.equal(JSON.parse(await redis(['GET',`digivated:public:submission:${fixture.id}`])).pageUrl,`/projects/listing/${fixture.id}`);
+  assert.equal(JSON.parse(await redis(['GET',`digivated:public:submission:${fixture.id}`])).pageUrl,projectPathFor(fixture));
   assert.deepEqual(await redis(['ZRANGE','digivated:public:submissions',0,-1]),[fixture.id]);
   assert.equal(await redis(['ZSCORE','digivated:launch:free',fixture.id]),null);
   assert.deepEqual((await cycle()).body,{checked:0,published:0,failed:0});
-  assert.equal((await verifyProjectBadge(redis,{id:'owner'},fixture.id,()=>assert.fail('Already verified'))).pageUrl,`/projects/listing/${fixture.id}`);
+  assert.equal((await verifyProjectBadge(redis,{id:'owner'},fixture.id,()=>assert.fail('Already verified'))).pageUrl,projectPathFor(fixture));
   // Two workers holding the same revision cannot publish twice.
   await redis(['SET',`digivated:submission:${fixture.id}`,JSON.stringify({...fixture,launch:{...fixture.launch,badgeVerifiedAt:new Date().toISOString()}})]);
   const concurrent=await Promise.all([1,2].map(()=>publishQueued(redis,{...fixture,launch:{...fixture.launch,badgeVerifiedAt:new Date().toISOString()}},now)));

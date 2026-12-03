@@ -6,6 +6,7 @@ import { withLaunchScores } from './launch-score.mjs';
 import { withProjectBoosts } from './feedback-points.mjs';
 import { redisClient } from './submissions.mjs';
 import { publicRecords, validId, storageKey, projectPublic, contentPublic } from './admin-store.mjs';
+import { loadProjectSlugMap } from './slug-index.mjs';
 // Upvote and comment counts for a whole page of projects in one round trip.
 // ARGV: number of period starts, now, start1…startN, id1, id2, …
 // Per id returns {likes, count in each period, comments}.
@@ -101,7 +102,9 @@ export function makePublicHandler(type, deps = {}) {
         if (!url.searchParams.has('image')) {
           const source = await redis(['GET', storageKey(kind,id)]);
           const record = source ? JSON.parse(source) : null;
-          const item = record ? (kind === 'submission' ? projectPublic(record) : contentPublic(kind,record)) : null;
+          let slugs = null;
+          if (kind === 'submission' && record) { try { slugs = (await loadProjectSlugMap(redis)).map; } catch { slugs = null; } }
+          const item = record ? (kind === 'submission' ? projectPublic(record, slugs) : contentPublic(kind,record)) : null;
           if (!item) return send(404, { error:'Not found.' });
           return send(200, { item: kind === 'submission' ? (await withProjectViews(redis, [item]))[0] : kind === 'resource' ? (await withResourceViews(redis, [item]))[0] : item });
         }
@@ -110,6 +113,17 @@ export function makePublicHandler(type, deps = {}) {
         const published = kind === 'submission' ? !!record && !!projectPublic(record) : record?.status === 'published';
         const match = published && record.image?.match(/^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/]+={0,2})$/);
         if (!match) return send(404, { error: 'Not found.' });
+        const width = Number(url.searchParams.get('w') || 0);
+        if ([48, 96, 128, 256].includes(width)) {
+          try {
+            const sharp = (await import('sharp')).default;
+            const resized = await sharp(Buffer.from(match[2], 'base64')).rotate().resize({ width, height: width, fit: 'inside', withoutEnlargement: true }).webp({ quality: 68 }).toBuffer();
+            res.setHeader('Content-Type', 'image/webp'); res.setHeader('Content-Disposition', 'inline');
+            res.setHeader('Cache-Control', 'public, max-age=86400, stale-while-revalidate=604800');
+            res.setHeader('Vercel-CDN-Cache-Control', 'public, s-maxage=86400, stale-while-revalidate=604800');
+            res.statusCode = 200; return res.end(resized);
+          } catch { /* The original upload still answers if resizing is unavailable. */ }
+        }
         res.setHeader('Content-Type', match[1]); res.setHeader('Content-Disposition', 'inline');
         // Logos repeat on every page; let browsers and the CDN reuse them briefly.
         res.setHeader('Cache-Control', 'public, max-age=600, stale-while-revalidate=86400');

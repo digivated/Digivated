@@ -3,7 +3,8 @@ import {accountSession} from './account-session.js';
 import {projectFeedbackHref} from '../lib/project-links.mjs';
 import {projectMarks} from '../lib/project-marks.mjs';
 import {paintMakerBadges} from './maker-badges-view.js';
-const status=document.getElementById('creator-public-status'),id=new URLSearchParams(location.search).get('id');
+const status=document.getElementById('creator-public-status'),id=document.querySelector('[data-creator-id]')?.getAttribute('data-creator-id')||new URLSearchParams(location.search).get('id');
+const creatorProfilePath=()=>{const path=document.querySelector('[data-creator-path]')?.getAttribute('data-creator-path')||'';return path.startsWith('/creator/')?location.origin+path:location.origin+'/creator?id='+encodeURIComponent(id||'');};
 const safeUrl=value=>{try{const url=new URL(value);return ['https:','http:'].includes(url.protocol)?url.href:null;}catch{return null;}};
 const actionStatus=document.getElementById('creator-action-status');
 // Share profile: the phone's share sheet where there is one, otherwise copy the link. The button itself
@@ -11,7 +12,7 @@ const actionStatus=document.getElementById('creator-action-status');
 {
  const shareButton=document.getElementById('creator-share');
  const shareLabel=shareButton.innerHTML;
- const profileLink=()=>location.origin+'/creator?id='+encodeURIComponent(new URLSearchParams(location.search).get('id')||'');
+ const profileLink=()=>creatorProfilePath();
  const copyText=async text=>{
   try{await navigator.clipboard.writeText(text);return true;}catch{}
   const field=document.createElement('textarea');field.value=text;field.setAttribute('readonly','');field.style.cssText='position:fixed;top:0;left:0;opacity:0;pointer-events:none';
@@ -32,7 +33,7 @@ else (async()=>{
  const auth=await accountSession({optional:true}).catch(()=>null),headers=auth?.state==='signed-in'?{Authorization:`Bearer ${auth.session.access_token}`}:{},response=await fetch('/api/creator-profile?id='+encodeURIComponent(id),{headers,cache:'no-store'}),data=await response.json();
  if(response.ok&&/^[a-f0-9-]{36}$/i.test(String(data.movedTo||''))){location.replace('/creator?id='+data.movedTo);return;}
  if(!response.ok){if(response.status===404&&!document.querySelector('meta[name="robots"]')){const meta=document.createElement('meta');meta.name='robots';meta.content='noindex,follow';document.head.append(meta);}throw Error(data.error||'This profile could not be found.');}
- const {profile,projects=[]}=data;document.title=profile.name+' · Digivated';const summary=(profile.bio||`Projects and posts by ${profile.name} on Digivated.`).replace(/\s+/g,' ').slice(0,180);for(const selector of ['meta[name="description"]','meta[property="og:description"]','meta[name="twitter:description"]']){const node=document.querySelector(selector);if(node)node.setAttribute('content',summary);}for(const selector of ['meta[property="og:title"]','meta[name="twitter:title"]']){const node=document.querySelector(selector);if(node)node.setAttribute('content',profile.name+' · Digivated');}const canonical=document.querySelector('link[rel="canonical"]');if(canonical)canonical.href='https://digivated.com/creator?id='+encodeURIComponent(profile.id||id);document.getElementById('creator-title').textContent=profile.name;const avatar=document.getElementById('creator-avatar');avatar.textContent=profile.name.slice(0,1).toUpperCase();if(profile.logoUrl){const image=document.createElement('img');image.src=profile.logoUrl;image.alt='';avatar.replaceChildren(image);}document.getElementById('creator-bio').textContent=profile.bio||'Building and sharing on Digivated.';
+ const {profile,projects=[]}=data;document.title=profile.name+' · Digivated';const summary=(profile.bio||`Projects and posts by ${profile.name} on Digivated.`).replace(/\s+/g,' ').slice(0,180);for(const selector of ['meta[name="description"]','meta[property="og:description"]','meta[name="twitter:description"]']){const node=document.querySelector(selector);if(node)node.setAttribute('content',summary);}for(const selector of ['meta[property="og:title"]','meta[name="twitter:title"]']){const node=document.querySelector(selector);if(node)node.setAttribute('content',profile.name+' · Digivated');}const canonical=document.querySelector('link[rel="canonical"]');if(canonical)canonical.href=creatorProfilePath().replace(location.origin,'https://digivated.com');document.getElementById('creator-title').textContent=profile.name;const avatar=document.getElementById('creator-avatar');avatar.textContent=profile.name.slice(0,1).toUpperCase();if(profile.logoUrl){const image=document.createElement('img');image.src=profile.logoUrl;image.alt='';avatar.replaceChildren(image);}document.getElementById('creator-bio').textContent=profile.bio||'Building and sharing on Digivated.';
  const recognition = document.getElementById('creator-reputation');
  if (profile.reputation) {
    const { emblem, status, label } = profile.reputation;

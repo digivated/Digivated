@@ -4,10 +4,12 @@ import EmptyState from '../../components/EmptyState.astro';
 import ResourceCard from '../../components/ResourceCard.astro';
 import resources from '../../data/resources.json';
 import { resourcePathInfo } from '../../data/learning-paths.mjs';
+import { resourceArticlesVisible } from '../../data/resource-publication.mjs';
 const orderedResources = resources.filter(r=>r.status==='published').sort((a,b)=>resourcePathInfo(a).order-resourcePathInfo(b).order);
 const showDirectoryTools = orderedResources.length > 1;
+const guidesIndexable = orderedResources.length > 0 || resourceArticlesVisible;
 ---
-<Platform title="Guides for makers" description="Short, practical guides on launching, marketing and growing an independent product.">
+<Platform title="Guides for makers" description="Short, practical guides on launching, marketing and growing an independent product." noindex={!guidesIndexable}>
 <section class="resources-workspace" aria-labelledby="resources-title">
 <header class="resources-intro"><div><h1 id="resources-title">Digivated guides</h1><p>Practical guides for building and sharing your work.</p></div><div class="resources-intro-links"><a class="text-link" href="/tools">Resource links →</a><a class="text-link" href="/saved">Saved resources →</a></div></header>
 {showDirectoryTools && <><nav class="resource-topics" aria-label="Choose a learning goal">

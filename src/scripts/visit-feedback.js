@@ -103,7 +103,7 @@ async function open(pending) {
   returnFocus = document.querySelector(`[data-visit-project="${CSS.escape(visit.id)}"]`) || document.activeElement;
   title.textContent = `How was ${visit.name}?`;
   logo.replaceChildren(el('span', visit.name.slice(0, 2).toUpperCase()));
-  if (visit.image) { const img = el('img'); img.src = visit.image; img.alt = ''; img.width = 40; img.height = 40; img.addEventListener('error', () => img.remove(), { once: true }); logo.append(img); }
+  if (visit.image) { const img = el('img'); img.src = visit.image; img.alt = visit.name || ''; img.width = 40; img.height = 40; img.addEventListener('error', () => img.remove(), { once: true }); logo.append(img); }
   content.replaceChildren(el('p', 'Loading…', 'dg-review-note'));
   panel.hidden = false;
   const token = await session();

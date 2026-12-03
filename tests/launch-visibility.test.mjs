@@ -10,6 +10,7 @@ import { makeMakerStatsHandler } from '../server/maker-stats.mjs';
 import { makeBadgeHandler, renderAwardBadge } from '../server/badge.mjs';
 import { listNotifications, notifyProjectApproval, saveNotificationPreferences } from '../server/notifications.mjs';
 import { awardBadgeSnippet } from '../server/badge-snippets.mjs';
+import { projectPathFor } from '../src/lib/public-slug.mjs';
 import {
   VOTE_WEIGHT, bumpStat, finalizeLastWeek, forgetVoteWeight, isFresh, launchScores, notePost, readStats,
   recordVoteWeight, voteWeightKey, withLaunchScores, trustFirstKey, bestPlace,
@@ -135,7 +136,7 @@ test('real Redis: last week freezes once, the podium is notified and badges only
     const launches = caller(makeLaunchesHandler({ redis, verifyAccount, now: () => now }));
     const podium = await launches('GET', '/api/launches?view=podium');
     assert.equal(podium.status, 200);
-    assert.deepEqual(podium.data.week.podium.map(p => [p.id, p.rank, p.name, p.pageUrl]), [['beta', 1, 'Beta', '/projects/listing/beta'], ['alpha', 2, 'Alpha', '/projects/listing/alpha'], ['gamma', 3, 'Gamma', '/projects/listing/gamma']]);
+    assert.deepEqual(podium.data.week.podium.map(p => [p.id, p.rank, p.name, p.pageUrl]), [['beta', 1, 'Beta', projectPathFor({ id: 'beta', name: 'Beta' })], ['alpha', 2, 'Alpha', projectPathFor({ id: 'alpha', name: 'Alpha' })], ['gamma', 3, 'Gamma', projectPathFor({ id: 'gamma', name: 'Gamma' })]]);
     assert.deepEqual(podium.data.order, ['beta', 'alpha', 'gamma', 'delta']);
     await redis(['DEL', 'digivated:public:submission:alpha']);
     const winners = await launches('GET', '/api/launches?view=winners');
@@ -176,7 +177,7 @@ test('real Redis: upcoming launches, Notify me, and one alert to watchers and fo
       const feed = await listNotifications(redis, person.id);
       const alerts = feed.items.filter(i => i.type === 'launch');
       assert.equal(alerts.length, 1, person.email);
-      assert.equal(alerts[0].href, '/projects/listing/nextup');
+      assert.equal(alerts[0].href, projectPathFor(live));
       assert.equal(alerts[0].actor, 'Nextup');
     }
     assert.equal((await listNotifications(redis, people.maker.id)).items.filter(i => i.type === 'launch').length, 0, 'never to the maker');
