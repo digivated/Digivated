@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {assessCandidate} from '../server/news-verification.mjs';
-import {extractNewsTickers,NEWS_SOURCES,parseFeed,verifyArticle,collectCandidates} from '../server/news-sources.mjs';
+import {extractNewsTickers,NEWS_SOURCES,parseFeed,verifyArticle,collectCandidates,canonicalNewsUrl,knownUrlKey} from '../server/news-sources.mjs';
 const now=Date.parse('2026-11-09T02:00:00Z'),at=new Date(now-3600000).toISOString();
 const evidence={verified:true,timePrecision:'second',originalPublicationTimeConfirmed:true,headlineMatched:true,summarySupported:true,articlePublishedAt:at};
 function candidate(sourceId,headline,sourceText){const s=NEWS_SOURCES.find(s=>s.id===sourceId);const path=sourceId==='github'?'/changelog/new-api':sourceId==='globenewswire'?'/news-release/2026/11/09/test.html':sourceId==='bleepingcomputer'?'/news/security/new-patch/':sourceId==='openai'?'/index/new-tool/':'/2026/11/09/new-tool/';return {sourceId,sourceName:s.name,sourceType:s.sourceType||'official-publisher',sourceUrl:'https://'+s.hosts[0]+path,headline,sourceText,category:s.category,sourcePublishedAt:at,evidence};}
@@ -93,4 +93,27 @@ test('CNBC finance feed is a market source with strict article URLs',()=>{
  const xml=`<rss><channel><item><title>Stocks rise as bond yields fall ahead of the Fed decision</title><link>https://www.cnbc.com/2026/11/09/stocks-rise-bond-yields-fall.html</link><pubDate>Mon, 09 Nov 2026 01:00:00 GMT</pubDate><description>Stocks rose and bond yields fell as investors awaited the Federal Reserve decision.</description></item><item><title>Video page</title><link>https://www.cnbc.com/video/2026/11/09/some-video.html</link><pubDate>Mon, 09 Nov 2026 01:00:00 GMT</pubDate><description>Clip.</description></item><item><title>Off host</title><link>https://example.com/2026/11/09/x.html</link><pubDate>Mon, 09 Nov 2026 01:00:00 GMT</pubDate><description>Nope.</description></item></channel></rss>`;
  const entries=parseFeed(xml,source);
  assert.deepEqual(entries.map(e=>e.sourceUrl),['https://www.cnbc.com/2026/11/09/stocks-rise-bond-yields-fall.html']);
+});
+
+test('GitHub moved its changelog to blog.github.com without republishing stored stories',async()=>{
+ const source=NEWS_SOURCES.find(s=>s.id==='github');
+ assert.equal(source.feedUrl,'https://blog.github.com/changelog/feed/');
+ assert.equal(canonicalNewsUrl('https://blog.github.com/changelog/2026-11-08-new-api/',source),'https://blog.github.com/changelog/2026-11-08-new-api/');
+ assert.equal(canonicalNewsUrl('https://github.blog/changelog/2026-11-08-old-api',source),'https://github.blog/changelog/2026-11-08-old-api','stories stored before the move stay valid');
+ assert.equal(canonicalNewsUrl('https://blog.github.com/news-insights/post/',source),'');
+ assert.equal(knownUrlKey('https://github.blog/changelog/2026-11-08-old-api'),knownUrlKey('https://blog.github.com/changelog/2026-11-08-old-api/'));
+ assert.equal(knownUrlKey('https://www.cnbc.com/2026/11/08/story.html'),'https://www.cnbc.com/2026/11/08/story.html','other publishers are untouched');
+ const summary='This developer feature updates the GitHub API with additional capabilities for software teams and enterprise administrators.';
+ const item=slug=>`<item><title>GitHub API ${slug}</title><link>https://blog.github.com/changelog/2026-11-08-${slug}/</link><pubDate>${at}</pubDate><description>${summary}</description></item>`;
+ const calls=[];
+ const result=await collectCandidates({now,knownUrls:['https://github.blog/changelog/2026-11-08-old-api'],fetcher:async url=>{
+  calls.push(url);
+  if(url===source.feedUrl)return new Response('<rss>'+item('old-api')+item('new-api')+'</rss>');
+  if(NEWS_SOURCES.some(s=>s.feedUrl===url))return new Response('<rss/>');
+  const slug=url.match(/2026-11-08-([a-z-]+)/)?.[1];
+  return new Response(`<article><h1>GitHub API ${slug}</h1><p>${summary}</p></article><script>{"datePublished":"${at}"}</script>`);
+ }});
+ assert.equal(calls.some(url=>url.includes('old-api')),false,'a story stored under github.blog is not fetched again');
+ assert.deepEqual(result.candidates.filter(c=>c.sourceId==='github').map(c=>c.sourceUrl),['https://blog.github.com/changelog/2026-11-08-new-api/']);
+ assert.ok(result.candidates.every(c=>c.evidence.verified));
 });

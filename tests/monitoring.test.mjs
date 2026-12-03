@@ -58,3 +58,16 @@ test('browser errors are tagged with a fixed origin value and nothing else', () 
   assert.equal(origin([frame('chrome-extension://abc/content.js')]), 'external');
   assert.equal(origin([{}]), 'none');
 });
+
+test('browser errors keep only fixed names: standard error types and how they were caught', () => {
+  const secret = 'PRIVATE_NOTES';
+  const result = sanitizeEvent({ exception: { values: [{ type: 'TimeoutError', value: secret, mechanism: { type: 'onunhandledrejection', data: { secret } } }] } }, 'browser');
+  assert.equal(result.exception.values[0].type, 'TimeoutError');
+  assert.equal(result.tags.mechanism, 'onunhandledrejection');
+  assert.equal(result.tags.error_origin, 'none');
+  assert(!JSON.stringify(result).includes(secret));
+  const odd = sanitizeEvent({ exception: { values: [{ type: secret, mechanism: { type: secret } }] } }, 'browser');
+  assert.equal(odd.exception.values[0].type, 'Error');
+  assert.equal(odd.tags.mechanism, undefined);
+  assert(!JSON.stringify(odd).includes(secret));
+});
