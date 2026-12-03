@@ -17,7 +17,7 @@ import '../styles/creator-identity.css';
               <div class="creator-name-row"><h1 id="creator-title">Creator profile</h1><span id="creator-role" class="creator-role-pill" hidden></span></div>
               <p id="creator-headline" class="creator-headline" hidden></p>
             </div>
-            <div class="creator-profile-actions"><button class="button" id="creator-follow" type="button" hidden>Follow</button><button class="button" id="creator-share" type="button" aria-label="Share profile"><UiIcon name="share" size={15}/><span class="creator-share-label">Share profile</span></button></div>
+            <div class="creator-profile-actions"><button class="button" id="creator-follow" type="button" hidden>Follow</button><button class="button" id="creator-edit-open" type="button" aria-haspopup="dialog" aria-controls="creator-edit" hidden>Edit profile</button><button class="button" id="creator-share" type="button" aria-label="Share profile"><UiIcon name="share" size={15}/><span class="creator-share-label">Share profile</span></button></div>
           </div>
           <p class="creator-meta-row"><span id="creator-location" hidden><UiIcon name="pin" size={14}/><span></span></span><span id="creator-joined" hidden><UiIcon name="calendar" size={14}/><span></span></span><span id="creator-reputation" class="creator-followers" hidden></span></p>
           <p id="creator-bio"></p>
@@ -46,6 +46,46 @@ import '../styles/creator-identity.css';
       </div>
       <ul class="creator-connections-list" id="creator-connections-list"></ul>
       <p class="creator-connections-status" id="creator-connections-status" role="status"></p>
+    </dialog>
+    <dialog class="creator-edit" id="creator-edit" aria-labelledby="creator-edit-title">
+      <form class="creator-edit-form" id="creator-edit-form" novalidate>
+        <header class="creator-edit-head">
+          <button type="button" class="creator-edit-close" data-edit-close aria-label="Close"><UiIcon name="close" size={18}/></button>
+          <h2 id="creator-edit-title">Edit profile</h2>
+          <button type="submit" class="creator-edit-save" data-edit-save>Save</button>
+        </header>
+        <div class="creator-edit-body">
+          <fieldset class="creator-edit-fields" data-edit-fields>
+            <legend class="sr-only">Your public profile</legend>
+            <div class="creator-edit-photo">
+              <span class="creator-edit-avatar" data-edit-avatar aria-hidden="true"></span>
+              <label class="creator-edit-photo-button"><span>Change photo</span><input type="file" accept="image/png,image/jpeg,image/webp" data-edit-photo/></label>
+            </div>
+            <label class="creator-edit-field"><span>Name</span><input name="name" maxlength="60" autocomplete="name" required/></label>
+            <label class="creator-edit-field"><span>Headline</span><input name="headline" maxlength="80" placeholder="Indie maker · Mac apps"/></label>
+            <label class="creator-edit-field"><span>Bio <small data-edit-count>0/240</small></span><textarea name="bio" maxlength="240" rows="3" placeholder="What you build and what you care about"></textarea></label>
+            <label class="creator-edit-field"><span>Location</span><input name="location" maxlength="60" autocomplete="address-level2" placeholder="City, country"/></label>
+            <label class="creator-edit-field"><span>Website</span><input name="website" maxlength="300" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="yourproduct.com"/></label>
+            <label class="creator-edit-field"><span>X or social link</span><input name="social" maxlength="300" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="x.com/yourname"/></label>
+            <details class="creator-edit-more">
+              <summary>More details</summary>
+              <label class="creator-edit-field"><span>Currently building</span><input name="building" maxlength="120" placeholder="What you are working on now"/></label>
+              <label class="creator-edit-field"><span>Skills</span><input name="skills" maxlength="240" placeholder="Design, SwiftUI, Marketing"/><small>Up to 8, separated by commas.</small></label>
+              <fieldset class="creator-edit-open-to">
+                <legend>Open to</legend>
+                <label><input type="checkbox" name="openTo" value="feedback"/>Feedback</label>
+                <label><input type="checkbox" name="openTo" value="beta-testers"/>Beta testers</label>
+                <label><input type="checkbox" name="openTo" value="collaborators"/>Collaborators</label>
+                <label><input type="checkbox" name="openTo" value="work"/>New work</label>
+              </fieldset>
+              <label class="creator-edit-field"><span>GitHub</span><input name="github" maxlength="300" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="github.com/yourname"/></label>
+              <label class="creator-edit-field"><span>LinkedIn</span><input name="linkedin" maxlength="300" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="linkedin.com/in/yourname"/></label>
+            </details>
+          </fieldset>
+          <p class="creator-edit-status" data-edit-status role="status" aria-live="polite"></p>
+          <p class="creator-edit-foot"><a href="/dashboard?tab=profile">Maker or Browser role and more in your dashboard</a></p>
+        </div>
+      </form>
     </dialog>
     <nav class="creator-tabs" aria-label="Creator profile sections"><button class="active" type="button" data-profile-tab="posts" aria-pressed="true" disabled>Posts</button><button type="button" data-profile-tab="projects" aria-pressed="false" disabled>Projects</button></nav>
     <p id="creator-public-status" role="status">Loading profile…</p>
