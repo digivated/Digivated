@@ -19,6 +19,18 @@ test('google verification handler returns the exact plain body', async () => {
 test('verification files are exact root responses', () => {
   const google = readFileSync(new URL('../public/googlef8b001e22ee0d4b9.html', import.meta.url));
   assert.equal(google.toString('utf8'), 'google-site-verification: googlef8b001e22ee0d4b9.html');
+  const bing = readFileSync(new URL('../public/BingSiteAuth.xml', import.meta.url));
+  assert.equal(bing.toString('utf8'), '<?xml version="1.0"?>\n<users>\n\t<user>38C20098BD53CC6F8FB4CB162CDDEBDE</user>\n</users>\n');
+  const config = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'));
+  const routes = [...config.rewrites, ...config.redirects].map(rule => `${rule.source} ${rule.destination}`);
+  assert.equal(routes.some(item => /bingsiteauth/i.test(item)), false);
+  const header = config.headers.find(item => item.source === '/BingSiteAuth.xml');
+  assert.equal(header.headers.find(item => item.key === 'Content-Type').value, 'application/xml; charset=utf-8');
+  const robots = readFileSync(new URL('../public/robots.txt', import.meta.url), 'utf8');
+  assert.doesNotMatch(robots, /Disallow:\s*\/BingSiteAuth/i);
+  assert.match(robots, /User-agent: Bingbot\nAllow: \//);
+  const build = readFileSync(new URL('../scripts/build-launch-template.mjs', import.meta.url), 'utf8');
+  assert.doesNotMatch(build, /rm\([^)]*BingSiteAuth/);
   const keys = readdirSync(new URL('../public/', import.meta.url)).filter(name => /^[a-f0-9]{32}\.txt$/.test(name));
   assert.equal(keys.length, 1);
   const key = keys[0].slice(0, -4);
