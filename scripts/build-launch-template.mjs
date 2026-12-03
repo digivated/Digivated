@@ -22,3 +22,6 @@ if (process.env.VERCEL === '1') {
   await rm('dist/sitemap.xml', { force: true });
   await rm('dist/googlef8b001e22ee0d4b9.html', { force: true });
 }
+const bingAuth = await readFile('dist/BingSiteAuth.xml');
+if (!bingAuth.equals(await readFile('public/BingSiteAuth.xml'))) throw new Error('dist/BingSiteAuth.xml does not match the public verification file.');
+console.log('BingSiteAuth.xml is at the build root');
