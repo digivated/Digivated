@@ -21,7 +21,7 @@ import '../styles/creator-identity.css';
           </div>
           <p class="creator-meta-row"><span id="creator-location" hidden><UiIcon name="pin" size={14}/><span></span></span><span id="creator-joined" hidden><UiIcon name="calendar" size={14}/><span></span></span><span id="creator-reputation" class="creator-followers" hidden></span></p>
           <p id="creator-bio"></p>
-          <div class="creator-profile-links"><a id="creator-website" hidden target="_blank" rel="noopener noreferrer"><UiIcon name="external" size={14}/><span data-link-label>Website</span></a><a id="creator-social" hidden target="_blank" rel="noopener noreferrer"><UiIcon name="share" size={14}/><span data-link-label>Social</span></a><a id="creator-github" hidden target="_blank" rel="noopener noreferrer"><UiIcon name="tool" size={14}/><span data-link-label>GitHub</span></a><a id="creator-linkedin" hidden target="_blank" rel="noopener noreferrer"><UiIcon name="profile" size={14}/><span data-link-label>LinkedIn</span></a></div>
+          <div class="creator-profile-links" aria-label="Links"><a id="creator-website" hidden target="_blank" rel="noopener noreferrer me"><span class="creator-link-icon" data-link-icon></span><span data-link-label>Website</span></a><a id="creator-social" hidden target="_blank" rel="noopener noreferrer me"><span class="creator-link-icon" data-link-icon></span><span data-link-label>Social</span></a><a id="creator-github" hidden target="_blank" rel="noopener noreferrer me"><span class="creator-link-icon" data-link-icon></span><span data-link-label>GitHub</span></a><a id="creator-linkedin" hidden target="_blank" rel="noopener noreferrer me"><span class="creator-link-icon" data-link-icon></span><span data-link-label>LinkedIn</span></a><a id="creator-email" hidden><span class="creator-link-icon" data-link-icon></span><span data-link-label>Email</span></a></div>
           <p class="creator-claim" id="creator-claim" hidden><UiIcon name="sparkle" size={14}/><span>Made this? <a href="/login?next=%2Fdashboard">Sign in with the email you launched with</a> to claim this profile and keep its followers.</span></p>
           <p id="creator-action-status" role="status"></p>
         </div>
@@ -65,8 +65,9 @@ import '../styles/creator-identity.css';
             <label class="creator-edit-field"><span>Headline</span><input name="headline" maxlength="80" placeholder="Indie maker · Mac apps"/></label>
             <label class="creator-edit-field"><span>Bio <small data-edit-count>0/240</small></span><textarea name="bio" maxlength="240" rows="3" placeholder="What you build and what you care about"></textarea></label>
             <label class="creator-edit-field"><span>Location</span><input name="location" maxlength="60" autocomplete="address-level2" placeholder="City, country"/></label>
-            <label class="creator-edit-field"><span>Website</span><input name="website" maxlength="300" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="yourproduct.com"/></label>
-            <label class="creator-edit-field"><span>X or social link</span><input name="social" maxlength="300" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="x.com/yourname"/></label>
+            <label class="creator-edit-field"><span>Website</span><span class="creator-edit-link"><span class="creator-edit-link-icon" data-edit-link-icon="website" aria-hidden="true"></span><input name="website" maxlength="300" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="yourproduct.com"/></span></label>
+            <label class="creator-edit-field"><span>Social link</span><span class="creator-edit-link"><span class="creator-edit-link-icon" data-edit-link-icon="social" aria-hidden="true"></span><input name="social" maxlength="300" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="x.com/yourname"/></span><small>X, Threads, Instagram, YouTube, TikTok and more show their own icon.</small></label>
+            <label class="creator-edit-field"><span>Contact email</span><span class="creator-edit-link"><span class="creator-edit-link-icon" data-edit-link-icon="email" aria-hidden="true"></span><input name="email" type="email" maxlength="120" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="hello@yourproduct.com"/></span><small>Shown on your profile so people can reach you. Leave empty to hide.</small></label>
             <details class="creator-edit-more">
               <summary>More details</summary>
               <label class="creator-edit-field"><span>Currently building</span><input name="building" maxlength="120" placeholder="What you are working on now"/></label>
@@ -78,8 +79,8 @@ import '../styles/creator-identity.css';
                 <label><input type="checkbox" name="openTo" value="collaborators"/>Collaborators</label>
                 <label><input type="checkbox" name="openTo" value="work"/>New work</label>
               </fieldset>
-              <label class="creator-edit-field"><span>GitHub</span><input name="github" maxlength="300" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="github.com/yourname"/></label>
-              <label class="creator-edit-field"><span>LinkedIn</span><input name="linkedin" maxlength="300" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="linkedin.com/in/yourname"/></label>
+              <label class="creator-edit-field"><span>GitHub</span><span class="creator-edit-link"><span class="creator-edit-link-icon" data-edit-link-icon="github" aria-hidden="true"></span><input name="github" maxlength="300" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="github.com/yourname"/></span></label>
+              <label class="creator-edit-field"><span>LinkedIn</span><span class="creator-edit-link"><span class="creator-edit-link-icon" data-edit-link-icon="linkedin" aria-hidden="true"></span><input name="linkedin" maxlength="300" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="linkedin.com/in/yourname"/></span></label>
             </details>
           </fieldset>
           <p class="creator-edit-status" data-edit-status role="status" aria-live="polite"></p>

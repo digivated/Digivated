@@ -173,14 +173,16 @@ for (const width of [390, 1280]) test(`your own profile has Edit profile, saves 
  await expect(dialog.getByLabel('Headline')).toHaveValue('Old headline');
  await dialog.getByLabel('Headline').fill('Indie maker');
  await dialog.getByLabel('Website').fill('adamaker.dev');
+ await dialog.getByLabel('Contact email').fill('ada@adamaker.dev');
  await dialog.getByRole('button', { name: 'Save' }).click();
  await expect(dialog).toBeHidden();
  await expect(page.locator('#creator-action-status')).toHaveText('Profile saved.');
  await expect(page.locator('#creator-headline')).toHaveText('Indie maker');
  await expect(page.locator('#creator-website')).toHaveText('adamaker.dev');
+ await expect(page.locator('#creator-email')).toHaveAttribute('href', 'mailto:ada@adamaker.dev');
  // Fields the dialog did not touch are sent back unchanged, so nothing is lost.
  expect(posts).toHaveLength(1);
- expect(posts[0]).toMatchObject({ name: person.name, website: 'https://adamaker.dev', location: 'Lisbon', building: 'A tool', skills: 'Design', openTo: ['feedback'], github: 'https://github.com/ada' });
+ expect(posts[0]).toMatchObject({ name: person.name, website: 'https://adamaker.dev', location: 'Lisbon', building: 'A tool', skills: 'Design', openTo: ['feedback'], github: 'https://github.com/ada', email: 'ada@adamaker.dev' });
  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
@@ -267,5 +269,26 @@ for (const width of [390, 1280]) test(`People spotlights makers with a photo, in
  await page.getByPlaceholder('Search by name or what they build').fill('Maker 7');
  await expect(page.locator('[data-people-spotlight]')).toBeHidden();
  await expect(page.locator('.people-card')).toHaveCount(1);
+ expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+for (const width of [390, 1280]) test(`profile links show real brand marks and a contact email at ${width}px`, async ({ page }) => {
+ await page.setViewportSize({ width, height: 900 });
+ const person = people[0];
+ await page.route('**/api/creator-profile*', route => {
+  const url = new URL(route.request().url());
+  if (url.searchParams.get('action') === 'posts') return route.fulfill({ json: { posts: [], next: null } });
+  return route.fulfill({ json: { profile: { name: person.name, bio: person.bio, website: 'https://shippress.app/', social: 'https://www.threads.net/@ada', github: 'https://github.com/ada', linkedin: 'https://www.linkedin.com/in/ada', email: 'hello@ada.dev', logoUrl: '' }, projects: [], followers: 1, ownProfile: false } });
+ });
+ await page.goto(base + '/creator?id=' + person.id);
+ await expect(page.locator('#creator-social')).toHaveText('@ada');
+ await expect(page.locator('#creator-social svg.dg-brand')).toHaveAttribute('data-brand', 'threads');
+ await expect(page.locator('#creator-github svg.dg-brand')).toHaveAttribute('data-brand', 'github');
+ await expect(page.locator('#creator-linkedin svg.dg-brand')).toHaveAttribute('data-brand', 'linkedin');
+ await expect(page.locator('#creator-website svg.dg-brand')).toHaveCount(0);
+ const email = page.getByRole('link', { name: `Email ${person.name}` });
+ await expect(email).toHaveAttribute('href', 'mailto:hello@ada.dev');
+ await expect(email).toHaveText('hello@ada.dev');
+ await expect(page.getByRole('link', { name: 'Threads: @ada (opens a new tab)' })).toHaveAttribute('href', 'https://www.threads.net/@ada');
  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
