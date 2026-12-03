@@ -108,8 +108,8 @@ test('listing and stored slugs permanently redirect to the readable project URL'
   assert.match(page.body, /href="\/projects\/brief"/);
   assert.match(page.body, /rel="canonical" href="https:\/\/digivated.com\/projects\/tldw"/);
   assert.match(page.body, /href="\/categories\/ai-agents"/);
-  assert.match(page.headers['Cache-Control'], /s-maxage=300/);
-  assert.doesNotMatch(page.headers['Cache-Control'], /no-store/);
+  assert.equal(page.headers['Cache-Control'], 'private, no-store');
+  assert.equal(page.headers['Vercel-CDN-Cache-Control'], 'no-store');
   assert.equal(hasProjectBadge(badgeSnippet(id), id), true);
   assert.equal(hasProjectBadge(`<a href="https://digivated.com/projects/tldw-projec" data-digivated-project="${id}">Badge</a>`, id, 'TLDW'), true);
   assert.equal(hasProjectBadge(`<a href="https://www.digivated.com/projects/tldw" data-digivated-project="${id}">Badge</a>`, id, 'TLDW'), true);

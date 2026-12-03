@@ -284,10 +284,10 @@ export function makeLaunchHandler(deps = {}) {
         sponsored: project.sponsored, featured: project.status === 'featured', gallery: [], related,
       };
       res.setHeader('Content-Type','text/html; charset=utf-8');
-      // The document is the same for every visitor. Upvotes, discussion, and the account
-      // menu are filled in the browser, so a shared cache cannot leak one person's state.
-      res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=300, stale-while-revalidate=600');
-      res.setHeader('Vercel-CDN-Cache-Control', 'public, s-maxage=300, stale-while-revalidate=600');
+      // Not cached at the CDN (as before PR 437): an edited, unpublished or removed launch must
+      // change for everyone on the next request, and makers expect to see their saves at once.
+      res.setHeader('Cache-Control', 'private, no-store');
+      res.setHeader('Vercel-CDN-Cache-Control', 'no-store');
       res.statusCode=200;
       if (req.method === 'HEAD') return res.end();
       const origin=env.VERCEL_ENV==='preview' && env.VERCEL_URL?`https://${env.VERCEL_URL}`:'https://digivated.com';
