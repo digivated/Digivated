@@ -2,7 +2,18 @@
    Round photos, name with a quiet role label, one line about them, and a Follow pill. */
 @layer clean-first {
   #digivated-root body #main .people-page { width: min(100%, 860px) !important; margin-inline: auto !important; }
-  #digivated-root body #main .people-head { margin: 4px 0 18px !important; }
+  #digivated-root body #main .people-head { display: flex !important; flex-wrap: wrap !important; align-items: flex-end !important; justify-content: space-between !important; gap: 14px 24px !important; margin: 4px 0 22px !important; }
+  #digivated-root body #main .people-head-copy { flex: 1 1 320px !important; min-width: 0 !important; }
+  #digivated-root body #main .people-crowd { display: flex !important; align-items: center !important; gap: 10px !important; color: #52525b !important; font: 600 13px/1.2 var(--fl-sans, Inter, sans-serif) !important; }
+  #digivated-root body #main .people-crowd[hidden] { display: none !important; }
+  #digivated-root body #main .people-faces { display: flex !important; }
+  #digivated-root body #main .people-face {
+    position: relative !important; display: grid !important; place-items: center !important; width: 30px !important; height: 30px !important; margin-left: -9px !important; overflow: hidden !important;
+    border: 2px solid #fff !important; border-radius: 50% !important; background: color-mix(in srgb, var(--tone, #71717a) 14%, #fff) !important; color: var(--tone, #52525b) !important;
+    font: 700 12px/1 var(--fl-sans, Inter, sans-serif) !important;
+  }
+  #digivated-root body #main .people-face:first-child { margin-left: 0 !important; }
+  #digivated-root body #main .people-face img { position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important; object-fit: cover !important; background: #fff !important; }
   #digivated-root body #main .people-head h1 { margin: 0 0 6px !important; color: #0b0b0c !important; font-size: clamp(28px, 3.4vw, 36px) !important; font-weight: 700 !important; letter-spacing: -.03em !important; }
   #digivated-root body #main .people-lede { margin: 0 !important; max-width: 60ch; color: #6b6b74 !important; font-size: 15px !important; line-height: 1.5 !important; }
 
@@ -41,8 +52,10 @@
   #digivated-root body #main .people-link { display: flex !important; flex: 1 !important; align-items: center !important; gap: 12px !important; min-width: 0 !important; color: inherit !important; text-decoration: none !important; }
   #digivated-root body #main .people-avatar {
     position: relative !important; display: grid !important; flex: none !important; place-items: center !important; width: 48px !important; height: 48px !important; overflow: hidden !important;
-    border-radius: 50% !important; background: #ececf0 !important; color: #52525b !important; font: 650 18px/1 var(--fl-sans, Inter, sans-serif) !important;
+    border-radius: 50% !important; background: color-mix(in srgb, var(--tone, #71717a) 13%, #fff) !important; color: var(--tone, #52525b) !important; font: 700 18px/1 var(--fl-sans, Inter, sans-serif) !important;
+    box-shadow: inset 0 0 0 1px rgba(15, 15, 20, .06) !important;
   }
+  #digivated-root body #main .people-avatar.is-large { width: 64px !important; height: 64px !important; font-size: 24px !important; }
   #digivated-root body #main .people-avatar img { position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important; object-fit: cover !important; background: #fff !important; }
   #digivated-root body #main .people-copy { display: grid !important; gap: 2px !important; min-width: 0 !important; }
   #digivated-root body #main .people-name { display: flex !important; align-items: center !important; gap: 7px !important; min-width: 0 !important; }
@@ -52,6 +65,46 @@
   #digivated-root body #main .people-about { display: -webkit-box !important; -webkit-line-clamp: 2 !important; -webkit-box-orient: vertical !important; overflow: hidden !important; color: #52525b !important; font: 400 14px/1.4 var(--fl-sans, Inter, sans-serif) !important; }
   #digivated-root body #main .people-card .dg-follow { flex: none !important; margin: 0 !important; }
 
+  #digivated-root body #main .people-role.is-browser { background: #fff !important; color: #52525b !important; }
+
+  /* Makers to know: a row of taller cards. Scrolls sideways on phones, three across on desktop. */
+  #digivated-root body #main .people-spotlight { margin: 0 0 26px !important; }
+  #digivated-root body #main .people-spotlight[hidden] { display: none !important; }
+  #digivated-root body #main .people-spotlight h2 { margin: 0 0 10px !important; color: #0b0b0c !important; font: 700 17px/1.3 var(--fl-sans, Inter, sans-serif) !important; letter-spacing: -.015em !important; }
+  #digivated-root body #main .people-spot-row {
+    display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 12px !important; margin: 0 !important; padding: 0 !important; list-style: none !important;
+  }
+  #digivated-root body #main .people-spot {
+    position: relative !important; display: grid !important; grid-template-rows: 1fr auto !important; gap: 14px !important; min-width: 0 !important; margin: 0 !important; padding: 18px 16px 16px !important;
+    border: 1px solid #e6e6eb !important; border-radius: 18px !important; background: #fff !important;
+    transition: border-color .2s ease, transform .2s ease, box-shadow .2s ease !important;
+  }
+  #digivated-root body #main .people-spot::before { content: none !important; }
+  #digivated-root body #main .people-spot:hover { border-color: #d4d4da !important; box-shadow: 0 8px 22px -16px rgba(15, 15, 20, .3) !important; transform: translateY(-2px) !important; }
+  #digivated-root body #main .people-spot-link { display: grid !important; justify-items: center !important; align-content: start !important; gap: 8px !important; min-width: 0 !important; color: inherit !important; text-align: center !important; text-decoration: none !important; }
+  #digivated-root body #main .people-spot-link .people-avatar { margin-bottom: 4px !important; }
+  #digivated-root body #main .people-spot .people-name { justify-content: center !important; max-width: 100% !important; }
+  #digivated-root body #main .people-spot .people-about { text-align: center !important; }
+  #digivated-root body #main .people-spot .dg-follow { justify-self: center !important; min-width: 112px !important; justify-content: center !important; margin: 0 !important; }
+  #digivated-root body #main .people-spot .dg-follow[hidden] { display: none !important; }
+
+  /* "Want people to find you?" */
+  #digivated-root body #main .people-join {
+    display: flex !important; flex-wrap: wrap !important; align-items: center !important; gap: 12px 16px !important; margin: 28px 0 0 !important; padding: 16px 18px !important;
+    border: 1px dashed #d4d4da !important; border-radius: 16px !important; background: #fff !important;
+  }
+  #digivated-root body #main .people-join-faces { display: flex !important; flex: none !important; }
+  #digivated-root body #main .people-join-faces span { display: grid !important; place-items: center !important; width: 30px !important; height: 30px !important; margin-left: -8px !important; border: 2px solid #fff !important; border-radius: 50% !important; background: #e4e4e9 !important; }
+  #digivated-root body #main .people-join-faces span:first-child { margin-left: 0 !important; background: #d0d0d7 !important; }
+  #digivated-root body #main .people-join-faces .is-you { background: #0b0b0c !important; color: #fff !important; font: 700 15px/1 var(--fl-sans, Inter, sans-serif) !important; }
+  #digivated-root body #main .people-join-copy { display: grid !important; flex: 1 1 220px !important; gap: 2px !important; min-width: 0 !important; color: #52525b !important; font: 400 14px/1.4 var(--fl-sans, Inter, sans-serif) !important; }
+  #digivated-root body #main .people-join-copy strong { color: #0b0b0c !important; font-weight: 700 !important; font-size: 15px !important; }
+  #digivated-root body #main .people-join-link {
+    display: inline-flex !important; align-items: center !important; gap: 6px !important; min-height: 40px !important; padding: 0 16px !important; border-radius: 999px !important;
+    background: #0b0b0c !important; color: #fff !important; font: 600 14px/1 var(--fl-sans, Inter, sans-serif) !important; text-decoration: none !important; white-space: nowrap !important;
+  }
+  #digivated-root body #main .people-join-link .dg-icon { color: inherit !important; }
+
   #digivated-root body #main .people-more {
     display: flex !important; margin: 16px auto 0 !important; min-height: 40px !important; padding: 0 18px !important;
     border: 1px solid #d4d4da !important; border-radius: 999px !important; background: #fff !important; color: #0b0b0c !important;
@@ -59,10 +112,26 @@
   }
   #digivated-root body #main .people-more[hidden] { display: none !important; }
   #digivated-root body #main .people-more:hover { border-color: #0b0b0c !important; }
+  @media (max-width: 720px) {
+    #digivated-root body #main .people-spot-row {
+      display: flex !important; gap: 10px !important; margin-inline: -16px !important; padding: 2px 16px 6px !important; overflow-x: auto !important;
+      scroll-snap-type: x mandatory !important; scroll-padding-inline: 16px !important; scrollbar-width: none !important;
+    }
+    #digivated-root body #main .people-spot-row::-webkit-scrollbar { display: none !important; }
+    #digivated-root body #main .people-spot { flex: 0 0 min(72%, 230px) !important; scroll-snap-align: start !important; }
+  }
   @media (max-width: 480px) {
+    #digivated-root body #main .people-join-link { width: 100% !important; justify-content: center !important; }
     #digivated-root body #main .people-filter { width: 100% !important; }
     #digivated-root body #main .people-filter button { flex: 1 !important; }
     #digivated-root body #main .people-card { padding: 12px 14px !important; }
     #digivated-root body #main .people-avatar { width: 44px !important; height: 44px !important; }
   }
+}
+
+/* Gentle entrance: spotlight cards and the first rows settle in once. Off with reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+  html[data-motion-ready] .people-spot { animation: people-rise .5s cubic-bezier(.2, .7, .2, 1) calc(var(--i, 0) * 70ms) both; }
+  html[data-motion-ready] .people-grid.is-entering .people-card { animation: people-rise .45s cubic-bezier(.2, .7, .2, 1) calc(120ms + var(--i, 0) * 35ms) both; }
+  @keyframes people-rise { from { opacity: 0; translate: 0 8px; } to { opacity: 1; translate: 0 0; } }
 }

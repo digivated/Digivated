@@ -302,7 +302,7 @@ export function makeLaunchHandler(deps = {}) {
       let makerId=String(record?.accountId||'');
       if(!makerId&&record?.id){try{makerId=String(await redis(['GET',`digivated:submission:maker:${record.id}`])||'');}catch{}}
       if(!makerId&&record){try{makerId=await guestMakerFor(redis,record,env.SUBMISSIONS_REDIS_REST_TOKEN);}catch{makerId='';}}
-      else if(makerId&&record?.creator){try{const name=String(record.creator).replace(/\s+/g,' ').trim().slice(0,60);if(name.length>=2)await redis(['SET',`digivated:creator:profile:${makerId}`,JSON.stringify({name,bio:'',website:'',social:'',public:true,hasLogo:false,createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()}),'NX']);}catch{}}
+      else if(makerId&&record?.creator){try{const name=String(record.creator).replace(/\s+/g,' ').trim().slice(0,60);if(name.length>=2&&await redis(['SET',`digivated:creator:profile:${makerId}`,JSON.stringify({name,bio:'',website:'',social:'',public:true,hasLogo:false,createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()}),'NX']))await redis(['ZADD','digivated:creator:public','NX',Date.now(),makerId]);}catch{}}
       if(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(makerId)){
         try{const profile=JSON.parse(await redis(['GET',`digivated:creator:profile:${makerId}`])||'null');
           if(isPublicProfile(profile))maker={id:makerId,name:String(profile.name).slice(0,60),headline:String(profile.headline||'').slice(0,80),hasLogo:!!profile.hasLogo};}catch{}

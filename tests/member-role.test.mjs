@@ -153,8 +153,11 @@ test('Makers without an account get one followable automatic profile, which they
   if(command==='SADD'){const set=members.get(args[0])||new Set();set.add(args[1]);members.set(args[0],set);return 1;}
   if(command==='SREM'){members.get(args[0])?.delete(args[1]);return 1;}
   if(command==='DEL'){members.delete(args[0]);values.delete(args[0]);return 1;}
+  if(command==='ZADD'){const nx=args[1]==='NX',[score,member]=nx?args.slice(2):args.slice(1);if(nx&&index.has(member))return 0;index.set(member,score);return 1;}
+  if(command==='ZREM'){return index.delete(args[1])?1:0;}
   throw Error(command);
  };
+ const index=new Map();
  const sheng={id:'sheng',creator:'Chuanyi Su',email:'Chuanyi@Example.com',name:'Sheng',description:'Learn Cantonese.',url:'https://sheng.example',image:'/l.png',status:'approved',consent:true,date:'2026-11-20'};
  const second={...sheng,id:'second',name:'Second',email:'chuanyi@example.com'};
  const guest=await guestMakerFor(redis,sheng,'secret');
@@ -173,6 +176,7 @@ test('Makers without an account get one followable automatic profile, which they
  assert.deepEqual([...members.get('digivated:creator:following:'+bob)],[alice]);
  assert.equal(isPublicProfile(JSON.parse(values.get('digivated:creator:profile:'+guest))),false);
  assert.equal(JSON.parse(values.get('digivated:creator:profile:'+alice)).name,'Chuanyi Su');
+ assert.deepEqual([...index.keys()],[alice],'the member shows on People as soon as they take over the profile');
  assert.equal((await call('GET','/?id='+guest)).movedTo,alice);
  assert.equal(await claimGuestMaker(redis,guest,alice),false,'claiming twice does nothing');
  assert.equal(values.get(guestLinkKey('sheng')),guest);
