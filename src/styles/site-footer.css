@@ -264,3 +264,24 @@
     #digivated-root .dg-site-footer :is(.dg-footer-badges a:hover, .dg-footer-wordmark span:hover) { transform: none; }
   }
 }
+
+/* Follow Digivated: icon-only brand marks under the sign-up. Quiet until hovered. */
+@layer clean-first {
+  #digivated-root .dg-site-footer .dg-footer-social { margin-top: 22px !important; }
+  #digivated-root .dg-site-footer .dg-footer-social-title {
+    margin: 0 0 8px !important; color: var(--footer-muted) !important;
+    font-size: 12px !important; font-weight: 600 !important; letter-spacing: .02em !important; line-height: 1.2 !important;
+  }
+  #digivated-root .dg-site-footer .dg-footer-social ul { display: flex !important; gap: 8px !important; margin: 0 !important; padding: 0 !important; list-style: none !important; }
+  #digivated-root .dg-site-footer .dg-footer-social li { margin: 0 !important; padding: 0 !important; }
+  #digivated-root .dg-site-footer .dg-footer-social li::before { content: none !important; }
+  #digivated-root .dg-site-footer .dg-footer-social a {
+    display: grid !important; place-items: center !important; width: 38px !important; height: 38px !important; padding: 0 !important;
+    border: 1px solid var(--footer-line) !important; border-radius: 50% !important; background: transparent !important;
+    color: var(--footer-soft) !important; text-decoration: none !important;
+    transition: color .15s ease, border-color .15s ease, background-color .15s ease, transform .15s ease !important;
+  }
+  #digivated-root .dg-site-footer .dg-footer-social a:hover { border-color: rgb(255 255 255 / .35) !important; background: rgb(255 255 255 / .06) !important; color: #fff !important; transform: translateY(-1px) !important; }
+  #digivated-root .dg-site-footer .dg-footer-social a:focus-visible { outline: 2px solid #fff !important; outline-offset: 2px !important; }
+  #digivated-root .dg-site-footer .dg-footer-social svg { display: block !important; width: 18px !important; height: 18px !important; color: inherit !important; filter: none !important; }
+}

@@ -90,7 +90,7 @@ for (const width of [320, 768, 1440]) {
       };
     });
     expect(layout).toMatchObject({ sideBySide: width === 1440, stacked: width !== 1440, controlsFit: true, creditsBelow: true, groupsAligned: true, wordmarkFits: true, footerVisible: true });
-    expect(layout.height, JSON.stringify(layout.dimensions)).toBeLessThan(width === 320 ? 880 : 740); // Contact, Editorial policy, How to launch, and FAQ sit in the footer links
+    expect(layout.height, JSON.stringify(layout.dimensions)).toBeLessThan(width === 320 ? 950 : 820); // Contact, Editorial policy, How to launch, FAQ and the Follow Digivated icons sit in the footer
     await expect(footer.getByRole('navigation', { name: 'Footer', exact: true }).getByRole('link')).toHaveText([
       'Categories', 'All projects', 'Pricing', 'Submit a product', 'How to launch', 'Embed badges', 'Email settings', 'About', 'FAQ', 'Contact', 'Editorial policy', 'Privacy', 'Terms',
     ]);
@@ -566,4 +566,15 @@ test('Top displays feedback boosts separately from actual upvotes', async ({ pag
   await expect(rows.first()).toHaveAttribute('data-project-id', 'feedback-boosted');
   await expect(rows.first().getByRole('button', { name: /10 upvotes/ })).toHaveCount(1);
   await expect(rows.first().getByRole('link', { name: /\+2 to directory rank/ })).toHaveAttribute('href', '/points');
+});
+
+test('the footer links to Digivated on X, Pinterest and Product Hunt with icon-only, labelled links', async ({ page }) => {
+  await page.goto(base + '/');
+  const social = page.getByRole('navigation', { name: 'Follow Digivated' });
+  await expect(social.getByRole('link')).toHaveCount(3);
+  await expect(social.getByRole('link', { name: 'Digivated on X' })).toHaveAttribute('href', 'https://x.com/digivatedx');
+  await expect(social.getByRole('link', { name: 'Digivated on Pinterest' })).toHaveAttribute('href', 'https://www.pinterest.com/digivated/');
+  await expect(social.getByRole('link', { name: 'Digivated on Product Hunt' })).toHaveAttribute('href', 'https://www.producthunt.com/products/digivated');
+  await expect(social.locator('a svg.dg-brand')).toHaveCount(3);
+  expect((await social.getByRole('link').allInnerTexts()).join('').trim()).toBe('');
 });

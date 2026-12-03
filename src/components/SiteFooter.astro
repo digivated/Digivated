@@ -1,5 +1,6 @@
 ---
-import { footerGroups } from '../data/site-navigation.mjs';
+import { footerGroups, footerSocial } from '../data/site-navigation.mjs';
+import { brandSvg } from '../lib/social-brands.mjs';
 import BugReport from './BugReport.astro';
 import '../styles/site-footer.css';
 
@@ -20,6 +21,12 @@ const bugHref = 'mailto:digivatedbiz@gmail.com?subject=Digivated%20bug%20report'
           <p role="status" data-footer-digest-status></p>
           <noscript><p><a href="/dashboard?tab=settings">Subscribe in Email settings</a></p></noscript>
         </form>
+        <nav class="dg-footer-social" aria-labelledby="footer-social-title">
+          <p id="footer-social-title" class="dg-footer-social-title">Follow Digivated</p>
+          <ul>
+            {footerSocial.map(([brand, href, label]) => <li><a href={href} target="_blank" rel="noopener noreferrer me" aria-label={label} title={label} set:html={brandSvg(brand, 18)}/></li>)}
+          </ul>
+        </nav>
       </section>
       <nav class="dg-footer-groups" aria-label="Footer">
         {footerGroups.map(group => <div class="dg-footer-group">
