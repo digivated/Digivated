@@ -2,7 +2,7 @@
 import { humanError } from '../lib/human-error.mjs';
 import { forumBySlug, forums, starterById, starters, THREAD_TITLE_MAX } from '../data/forums.mjs';
 import { discussPath, launchFromToday, starterPath, storyFromToday } from '../lib/threads-ui.mjs';
-import { api, avatar, mountDiscussion, personName, session, signInPrompt, timeAgo } from './discussion.js';
+import { api, avatar, feedIcons, mountDiscussion, personName, session, signInPrompt, timeAgo } from './discussion.js';
 import { cardIconMarkup } from '../lib/card-icons.mjs';
 import { followButton } from './follow-controls.js';
 import { emptyState } from './empty-state.js';
@@ -52,7 +52,8 @@ function voteButton(thread, big = false) {
   const update = () => {
     button.setAttribute('aria-pressed', String(Boolean(thread.voted)));
     button.setAttribute('aria-label', `${thread.voted ? 'Remove upvote from' : 'Upvote'} “${thread.title}”, ${thread.votes} upvote${thread.votes === 1 ? '' : 's'}`);
-    button.replaceChildren(icon('like', 'dg-vote-caret'), el('strong', String(thread.votes)));
+    const caret = el('span', null, 'dg-vote-caret'); caret.setAttribute('aria-hidden', 'true'); caret.innerHTML = feedIcons.upvote;
+    button.replaceChildren(caret, el('strong', String(thread.votes)));
   };
   update();
   button.addEventListener('click', async () => {
