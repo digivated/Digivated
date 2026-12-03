@@ -21,6 +21,10 @@ export function profileExtras(body){
  const seen=new Set();fields.skills=[];
  for(const item of rawSkills){const skill=clip(item,24);if(!skill||seen.has(skill.toLowerCase()))continue;seen.add(skill.toLowerCase());fields.skills.push(skill);if(fields.skills.length>=8)break;}
  fields.openTo=(Array.isArray(body?.openTo)?body.openTo:[]).filter((v,i,a)=>OPEN_TO.includes(v)&&a.indexOf(v)===i);
+ // Optional public contact email, shown on the profile as a mail link.
+ const email=String(body?.email??'').trim();
+ if(email&&(email.length>120||!/^[^\s@<>"'(),;:]+@[^\s@<>"'(),;:]+\.[a-z]{2,}$/i.test(email)))return {error:'Check your contact email.'};
+ fields.email=email;
  for(const field of ['github','linkedin']){
   const value=String(body?.[field]||'').trim();
   if(value.length>300)return {error:'Check your links.'};
@@ -32,7 +36,7 @@ export function profileExtras(body){
 }
 function safeLink(value){try{const url=new URL(value);return ['https:','http:'].includes(url.protocol)&&!url.username&&!url.password?url.href:'';}catch{return '';}}
 export function publicExtras(profile){
- return {headline:String(profile?.headline||''),location:String(profile?.location||''),building:String(profile?.building||''),skills:Array.isArray(profile?.skills)?profile.skills.slice(0,8):[],openTo:Array.isArray(profile?.openTo)?profile.openTo.filter(v=>OPEN_TO.includes(v)):[],github:String(profile?.github||''),linkedin:String(profile?.linkedin||'')};
+ return {headline:String(profile?.headline||''),location:String(profile?.location||''),building:String(profile?.building||''),skills:Array.isArray(profile?.skills)?profile.skills.slice(0,8):[],openTo:Array.isArray(profile?.openTo)?profile.openTo.filter(v=>OPEN_TO.includes(v)):[],github:String(profile?.github||''),linkedin:String(profile?.linkedin||''),email:String(profile?.email||'')};
 }
 
 
@@ -287,6 +291,8 @@ export function makeCreatorProfileHandler(deps={}){
    const extra=profileExtras(body);if(extra.error)return send(400,{error:extra.error});
    const previous=await redis(['GET',key(account.id)]);
    let before={};try{before=previous?JSON.parse(previous):{};}catch{}
+   // Forms that predate the contact email (or leave it out) keep the saved one.
+   if(!Object.hasOwn(body||{},'email'))extra.fields.email=String(before.email||'');
    const profile={name,bio,website:website?safeUrl(website):'',social:social?safeUrl(social):'',...extra.fields,public:true,hasLogo:!!before.hasLogo,createdAt:before.createdAt||before.updatedAt||new Date().toISOString(),updatedAt:new Date().toISOString()};
    await redis(['SET',key(account.id),JSON.stringify(profile)]);
    await redis(['ZADD',publicIndex,Date.now(),account.id]);

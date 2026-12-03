@@ -3,6 +3,18 @@ import {accountSession} from './account-session.js';
 import {projectFeedbackHref} from '../lib/project-links.mjs';
 import {projectMarks} from '../lib/project-marks.mjs';
 import {paintMakerBadges} from './maker-badges-view.js';
+import {brandFor,brandSvg} from '../lib/social-brands.mjs';
+// Link marks: the real brand mark in its own color (very light brand colors fall back to ink),
+// a globe for any other site and an envelope for email. No tiles or backgrounds.
+const inkFor=hex=>{const n=parseInt(String(hex).slice(1),16),r=n>>16&255,g=n>>8&255,b=n&255;return (0.299*r+0.587*g+0.114*b)/255>.72?'#0b0b0c':hex;};
+const globeSvg=size=>`<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>`;
+const mailSvg=size=>`<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3" stroke="currentColor" stroke-width="1.8"/><path d="m4 7 8 6 8-6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const linkIconSvg=(field,href,size=16)=>{
+ if(field==='email')return mailSvg(size);
+ const brand=href?brandFor(href):null;
+ return brand?brandSvg(brand.id,size).replace("<svg ",`<svg style="--brand:${inkFor(brand.color)}" `):globeSvg(size);
+};
+const validEmail=value=>/^[^\s@<>"'(),;:]+@[^\s@<>"'(),;:]+\.[a-z]{2,}$/i.test(String(value||''));
 const status=document.getElementById('creator-public-status'),id=document.querySelector('[data-creator-id]')?.getAttribute('data-creator-id')||new URLSearchParams(location.search).get('id');
 const creatorProfilePath=()=>{const path=document.querySelector('[data-creator-path]')?.getAttribute('data-creator-path')||'';return path.startsWith('/creator/')?location.origin+path:location.origin+'/creator?id='+encodeURIComponent(id||'');};
 const safeUrl=value=>{try{const url=new URL(value);return ['https:','http:'].includes(url.protocol)?url.href:null;}catch{return null;}};
@@ -52,9 +64,11 @@ else (async()=>{
  // Links read like a social profile: the site's own address, or the @handle for social accounts.
  const linkLabel=(field,href)=>{try{const url=new URL(href),host=url.hostname.replace(/^www\./,''),first=url.pathname.split('/').filter(Boolean)[0]||'';
   if(field==='social'&&first&&/^(x|twitter|threads|instagram|tiktok)\.(com|net)$/.test(host))return '@'+first.replace(/^@/,'').slice(0,30);
+  if(field==='social'&&/^youtube\.com$/.test(host)&&first.startsWith('@'))return first.slice(0,30);
+  if(field==='social'&&brandFor(href))return brandFor(href).name;
   if(field==='website'||field==='social'){const path=url.pathname.replace(/\/+$/,'');return (host+(path.length>1&&path.length<24?path:'')).slice(0,40);}
  }catch{}return field==='github'?'GitHub':field==='linkedin'?'LinkedIn':'';};
- const linkWords={website:'Website',social:'Social',github:'GitHub',linkedin:'LinkedIn'};
+ const linkWords={website:'Website',social:'Social',github:'GitHub',linkedin:'LinkedIn',email:'Email'};
  // Everything the owner can change is painted here, so saving from Edit profile updates the page in place.
  const paintProfile=p=>{
   document.title=p.name+' · Digivated';const summary=(p.bio||`Projects and posts by ${p.name} on Digivated.`).replace(/\s+/g,' ').slice(0,180);for(const selector of ['meta[name="description"]','meta[property="og:description"]','meta[name="twitter:description"]']){const node=document.querySelector(selector);if(node)node.setAttribute('content',summary);}for(const selector of ['meta[property="og:title"]','meta[name="twitter:title"]']){const node=document.querySelector(selector);if(node)node.setAttribute('content',p.name+' · Digivated');}
@@ -64,7 +78,13 @@ else (async()=>{
   const details=[showCard('creator-skills-card',chipList('creator-skills',Array.isArray(p.skills)?p.skills:[])>0),showCard('creator-opento-card',chipList('creator-opento',Array.isArray(p.openTo)?p.openTo:[],openLabels)>0),showCard('creator-building-card',!!p.building)];
   document.getElementById('creator-building').textContent=p.building||'';
   const detailBox=document.getElementById('creator-details');if(detailBox)detailBox.hidden=!details.some(Boolean);
-  for(const [field,value] of [['website',p.website],['social',p.social],['github',p.github],['linkedin',p.linkedin]]){const href=safeUrl(value),link=document.getElementById('creator-'+field);if(!link)continue;link.hidden=!href;const label=link.querySelector('[data-link-label]');if(href){link.href=href;const words=linkLabel(field,href);if(label)label.textContent=words||linkWords[field];}else{link.removeAttribute('href');if(label)label.textContent=linkWords[field];}}
+  for(const [field,value] of [['website',p.website],['social',p.social],['github',p.github],['linkedin',p.linkedin],['email',p.email]]){
+   const href=field==='email'?(validEmail(value)?'mailto:'+String(value).trim():null):safeUrl(value),link=document.getElementById('creator-'+field);if(!link)continue;
+   link.hidden=!href;const label=link.querySelector('[data-link-label]'),icon=link.querySelector('[data-link-icon]');
+   if(href){link.href=href;const words=field==='email'?String(value).trim():linkLabel(field,href);if(label)label.textContent=words||linkWords[field];if(icon)icon.innerHTML=linkIconSvg(field,href);
+    const brand=field==='email'?null:brandFor(href);link.setAttribute('aria-label',field==='email'?`Email ${p.name}`:`${brand?brand.name:'Website'}: ${words||linkWords[field]} (opens a new tab)`);}
+   else{link.removeAttribute('href');link.removeAttribute('aria-label');if(label)label.textContent=linkWords[field];if(icon)icon.innerHTML='';}
+  }
  };
  paintProfile(profile);
  const canonical=document.querySelector('link[rel="canonical"]');if(canonical)canonical.href=creatorProfilePath().replace(location.origin,'https://digivated.com');
@@ -102,12 +122,15 @@ else (async()=>{
   if(openButton&&dialog&&form){
    openButton.hidden=false;
    const fields=form.querySelector('[data-edit-fields]'),editStatus=form.querySelector('[data-edit-status]'),save=form.querySelector('[data-edit-save]'),photoInput=form.querySelector('[data-edit-photo]'),photo=form.querySelector('[data-edit-avatar]'),count=form.querySelector('[data-edit-count]');
-   const names=['name','headline','bio','location','website','social','building','skills','github','linkedin'];
+   const names=['name','headline','bio','location','website','social','email','building','skills','github','linkedin'];
    let saved=null,newPhoto='',currentPhoto=profile.logoUrl||'',busy=false,snapshot='';
    const values=()=>JSON.stringify([...names.map(name=>form.elements[name].value),...[...form.querySelectorAll('input[name=openTo]')].map(box=>box.checked),newPhoto]);
    const paintPhoto=src=>{photo.replaceChildren();if(src){const image=document.createElement('img');image.src=src;image.alt='';photo.append(image);}else photo.textContent=(form.elements.name.value.trim()||profile.name||'D').slice(0,1).toUpperCase();};
-   const fill=p=>{for(const name of names)form.elements[name].value=name==='skills'?(Array.isArray(p.skills)?p.skills.join(', '):''):String(p[name]||'');for(const box of form.querySelectorAll('input[name=openTo]'))box.checked=Array.isArray(p.openTo)&&p.openTo.includes(box.value);count.textContent=`${form.elements.bio.value.length}/240`;};
+   const fill=p=>{setTimeout(()=>paintLinkIcons());for(const name of names)form.elements[name].value=name==='skills'?(Array.isArray(p.skills)?p.skills.join(', '):''):String(p[name]||'');for(const box of form.querySelectorAll('input[name=openTo]'))box.checked=Array.isArray(p.openTo)&&p.openTo.includes(box.value);count.textContent=`${form.elements.bio.value.length}/240`;};
    const say=message=>{editStatus.textContent=message||'';};
+   // Each link field shows the brand it points to as you type (X, Threads, GitHub…), or a globe / mail mark.
+   const paintLinkIcons=()=>{for(const slot of form.querySelectorAll('[data-edit-link-icon]')){const name=slot.dataset.editLinkIcon,value=form.elements[name]?.value||'';slot.innerHTML=linkIconSvg(name,name==='email'?value:link(value),18);slot.classList.toggle('is-brand',!!(name!=='email'&&value&&brandFor(link(value))));}};
+   for(const slot of form.querySelectorAll('[data-edit-link-icon]'))form.elements[slot.dataset.editLinkIcon]?.addEventListener('input',paintLinkIcons);
    form.elements.bio.addEventListener('input',()=>{count.textContent=`${form.elements.bio.value.length}/240`;});
    form.elements.name.addEventListener('input',()=>{if(!newPhoto&&!currentPhoto)paintPhoto('');});
    const load=async()=>{
@@ -148,7 +171,7 @@ else (async()=>{
     if(name.length<2){say('Add a name with at least 2 characters.');form.elements.name.focus();return;}
     if(form.elements.bio.value.trim().length>240){say('Keep your bio to 240 characters.');form.elements.bio.focus();return;}
     const body={name,bio:form.elements.bio.value.trim(),headline:form.elements.headline.value,location:form.elements.location.value,building:form.elements.building.value,skills:form.elements.skills.value,
-     website:link(form.elements.website.value),social:link(form.elements.social.value),github:link(form.elements.github.value),linkedin:link(form.elements.linkedin.value),openTo:[...form.querySelectorAll('input[name=openTo]:checked')].map(box=>box.value)};
+     website:link(form.elements.website.value),social:link(form.elements.social.value),github:link(form.elements.github.value),linkedin:link(form.elements.linkedin.value),email:form.elements.email.value.trim(),openTo:[...form.querySelectorAll('input[name=openTo]:checked')].map(box=>box.value)};
     busy=true;save.disabled=true;fields.disabled=true;save.textContent='Saving…';say('');
     try{
      const response=await fetch('/api/creator-profile',{method:'POST',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(15000)}),reply=await response.json().catch(()=>({}));

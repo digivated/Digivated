@@ -537,3 +537,34 @@
   #digivated-root body #main .creator-public--v2 #creator-share.is-copied { border-color: #141414 !important; background: #141414 !important; color: #fff !important; }
   #digivated-root body #main .creator-public--v2 .creator-share-field { width: min(100%, 360px) !important; margin-left: 4px !important; padding: 6px 10px !important; border: 1px solid #dcdce2 !important; border-radius: 8px !important; font-size: 13px !important; }
 }
+
+/* Profile links as clean pills with the real brand marks (Dec 3). Organized: one row, one style. */
+@layer clean-first {
+  #digivated-root body #main .creator-public--v2 .creator-profile-links { gap: 8px !important; margin-top: 2px !important; }
+  #digivated-root body #main .creator-public--v2 .creator-profile-links a:not([hidden]) {
+    gap: 7px !important; min-height: 34px !important; max-width: 100% !important; padding: 0 13px 0 11px !important;
+    border: 1px solid #e4e4e9 !important; border-radius: 999px !important; background: #fff !important;
+    color: #0b0b0c !important; font: 600 13.5px/1 var(--fl-sans, Inter, sans-serif) !important;
+    transition: border-color .15s ease, background-color .15s ease !important;
+  }
+  #digivated-root body #main .creator-public--v2 .creator-profile-links a:not([hidden]):hover { border-color: #0b0b0c !important; background: #fafafb !important; }
+  #digivated-root body #main .creator-public--v2 .creator-profile-links a:hover span { text-decoration: none !important; }
+  #digivated-root body #main .creator-public--v2 .creator-profile-links a:focus-visible { outline: 2px solid #0b0b0c !important; outline-offset: 2px !important; }
+  #digivated-root body #main .creator-public--v2 .creator-profile-links [data-link-label] { overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
+  #digivated-root body #main .creator-public--v2 .creator-link-icon { display: inline-grid !important; flex: none !important; place-items: center !important; width: 16px !important; height: 16px !important; color: #52525b !important; }
+  #digivated-root body #main .creator-public--v2 .creator-profile-links .creator-link-icon svg { display: block !important; color: inherit; }
+  #digivated-root body #main .creator-public--v2 .creator-profile-links .creator-link-icon svg.dg-brand { filter: none !important; }
+
+  /* Editor: each link field leads with the mark it points to. */
+  #digivated-root body #main .creator-public--v2 .creator-edit-field > span.creator-edit-link { position: relative !important; display: block !important; color: inherit !important; font: inherit !important; }
+  #digivated-root body #main .creator-public--v2 .creator-edit-link-icon {
+    position: absolute !important; top: 50% !important; left: 12px !important; display: grid !important; place-items: center !important; width: 18px !important; height: 18px !important;
+    color: #a1a1aa !important; transform: translateY(-50%) !important; pointer-events: none !important;
+  }
+  #digivated-root body #main .creator-public--v2 .creator-edit-link-icon svg { display: block !important; }
+  #digivated-root body #main .creator-public--v2 .creator-edit .creator-edit-link input:not([type=checkbox]):not([type=file]) { width: 100% !important; padding-left: 40px !important; }
+}
+@layer clean-first {
+  #digivated-root body #main .creator-public--v2 :is(.creator-profile-links .creator-link-icon, .creator-edit-link-icon) svg.dg-brand { color: var(--brand, #0b0b0c) !important; }
+  #digivated-root body #main .creator-public--v2 .creator-profile-links .creator-link-icon svg:not(.dg-brand) { color: #52525b !important; }
+}

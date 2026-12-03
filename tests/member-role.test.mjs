@@ -181,3 +181,18 @@ test('Makers without an account get one followable automatic profile, which they
  assert.equal(await claimGuestMaker(redis,guest,alice),false,'claiming twice does nothing');
  assert.equal(values.get(guestLinkKey('sheng')),guest);
 });
+
+test('Members can list a contact email on their profile; older forms keep it, bad addresses are refused',async()=>{
+ const {call,values}=fixture();
+ const base={name:'Alice Maker',bio:'',website:'',social:''};
+ assert.equal((await call('POST','/',{...base,email:'not an email'},'Alice')).status,400);
+ assert.equal((await call('POST','/',{...base,email:'a@b.c<script>'},'Alice')).status,400);
+ const saved=await call('POST','/',{...base,email:' hello@alice.dev '},'Alice');
+ assert.equal(saved.status,200);assert.equal(saved.profile.email,'hello@alice.dev');
+ assert.equal((await call('GET','/?id='+alice)).profile.email,'hello@alice.dev');
+ // The dashboard form without an email field leaves the saved address alone.
+ assert.equal((await call('POST','/',{...base,bio:'New bio'},'Alice')).profile.email,'hello@alice.dev');
+ // Clearing the field removes it.
+ assert.equal((await call('POST','/',{...base,email:''},'Alice')).profile.email,'');
+ assert.equal(JSON.parse(values.get('digivated:creator:profile:'+alice)).email,'');
+});
