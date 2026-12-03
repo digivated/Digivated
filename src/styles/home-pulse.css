@@ -159,3 +159,8 @@
     text-decoration-color: #d4d4da;
   }
 }
+
+/* Keep "How we count" together when the stats note wraps on a phone. */
+@layer clean-first {
+  #digivated-root .home-refresh .dg-hero-stats-source a { white-space: nowrap; }
+}

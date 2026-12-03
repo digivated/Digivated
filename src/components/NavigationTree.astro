@@ -1,5 +1,5 @@
 ---
-import { primaryLinks, isNavigationCurrent } from '../data/site-navigation.mjs';
+import { primaryLinks, moreLinks, isNavigationCurrent } from '../data/site-navigation.mjs';
 import UiIcon from './UiIcon.astro';
 
 const { path } = Astro.props;
@@ -17,22 +17,38 @@ const dashboardSections = [
   { href: '/dashboard?tab=profile', label: 'Profile', icon: 'user', tab: 'profile' },
   { href: '/dashboard?tab=settings', label: 'Settings', icon: 'sliders', tab: 'settings', current: path === '/notifications' },
 ];
+// "More" starts open on its own pages, so the current page is always visible.
+const moreOpen = inDashboard || moreLinks.some(([href]) => isNavigationCurrent(path, href));
 ---
 <ul class="navigation-tree">
   {primaryLinks.map(([href, label]) => (
-    <li class:list={{ 'has-sections': href === '/dashboard' && inDashboard }}>
+    <li>
       <a href={href} aria-current={isNavigationCurrent(path, href) ? 'page' : undefined}>
         <UiIcon name={icons[href]} size={18}/><span>{label}</span>
       </a>
-      {href === '/dashboard' && inDashboard && (
-        <ul class="navigation-sections" aria-label="Dashboard pages">
-          {dashboardSections.map(section => (
-            <li><a href={section.href} data-account-link={section.tab} aria-current={section.current || (path === '/dashboard' && section.tab === 'projects') ? 'page' : undefined}>
-              <UiIcon name={section.icon} size={16}/><span>{section.label}</span>
-            </a></li>
-          ))}
-        </ul>
-      )}
     </li>
   ))}
+  <li class="navigation-more">
+    <details open={moreOpen} data-navigation-more>
+      <summary><UiIcon name="more" size={18}/><span>More</span><span class="navigation-more-chevron" aria-hidden="true"><UiIcon name="chevron" size={14}/></span></summary>
+      <ul class="navigation-more-list">
+        {moreLinks.map(([href, label]) => (
+          <li class:list={{ 'has-sections': href === '/dashboard' && inDashboard }}>
+            <a href={href} aria-current={isNavigationCurrent(path, href) ? 'page' : undefined}>
+              <UiIcon name={icons[href]} size={18}/><span>{label}</span>
+            </a>
+            {href === '/dashboard' && inDashboard && (
+              <ul class="navigation-sections" aria-label="Dashboard pages">
+                {dashboardSections.map(section => (
+                  <li><a href={section.href} data-account-link={section.tab} aria-current={section.current || (path === '/dashboard' && section.tab === 'projects') ? 'page' : undefined}>
+                    <UiIcon name={section.icon} size={16}/><span>{section.label}</span>
+                  </a></li>
+                ))}
+              </ul>
+            )}
+          </li>
+        ))}
+      </ul>
+    </details>
+  </li>
 </ul>

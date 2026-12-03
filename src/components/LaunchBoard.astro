@@ -12,10 +12,26 @@ const sections = [
   { key: 'archive', id: 'earlier', title: 'Earlier launches', live: false, more: '/discover', moreLabel: 'Browse the directory' },
 ];
 ---
+<!-- Filters this page's launches as you type; without JavaScript it searches the directory. -->
+<form class="dg-launch-search board-search" action="/discover" method="get" role="search" aria-label="Find a product" data-launch-search>
+  <UiIcon name="search" size={18}/>
+  <label class="sr-only" for="dg-launch-search">Search products or makers</label>
+  <input type="search" id="dg-launch-search" name="q" placeholder="Search launches" maxlength="120" autocomplete="off" enterkeyhint="search"/>
+  <button type="button" data-clear-launch-search aria-label="Clear launch search" hidden><UiIcon name="close" size={16}/></button>
+  <button type="submit" aria-label="Search products"><UiIcon name="arrow" size={16}/></button>
+</form>
+<p class="dg-launch-search-status" data-launch-search-status role="status" hidden></p>
 <div class="board-filters" data-board-filters hidden>
   <div class="board-sort" role="group" aria-label="Sort launches">
     <button type="button" data-board-sort="recent" aria-pressed="true">Most recent</button>
     <button type="button" data-board-sort="top" aria-pressed="false">Top voted</button>
+    <details class="board-rank-info" data-board-rank-info>
+      <summary aria-label="How does the board rank?" title="How does the board rank?"><UiIcon name="info" size={16}/></summary>
+      <div class="board-rank-panel">
+        <p class="board-rank-q">How does the board rank?</p>
+        <p>Newest comes first. Top mixes upvotes with <a href="/points">Feedback Points</a>, so giving useful feedback on other launches helps your own product rise.</p>
+      </div>
+    </details>
     <span data-board-results aria-live="polite"></span>
   </div>
   <div class="board-category-bar">
@@ -52,4 +68,48 @@ const sections = [
   </>))}
   <noscript><p><a href="/discover">Browse the product directory.</a></p></noscript>
 </div>
-<script>import '../scripts/home-board.js'; import '../scripts/visit-feedback.js';</script>
+<script>
+import '../scripts/home-board.js';
+import '../scripts/visit-feedback.js';
+// The ranking note closes on a click elsewhere or Escape, like other small popovers.
+const rankInfo = document.querySelector<HTMLDetailsElement>('[data-board-rank-info]');
+if (rankInfo) {
+  document.addEventListener('click', event => {
+    if (rankInfo.open && event.target instanceof Node && !rankInfo.contains(event.target)) rankInfo.open = false;
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && rankInfo.open) { rankInfo.open = false; rankInfo.querySelector('summary')?.focus(); }
+  });
+}
+</script>
+<style is:global>
+  /* Global (not scoped): scoped styles would add attributes to the board markup that the
+     server render pattern (server/home-render.mjs) expects to stay exactly as built.
+     Same first layer as the clean theme so these win over its broad rules. */
+  @layer clean-first {
+    #digivated-root .dg-launch-feed .board-search { max-width: none !important; margin: 0 0 12px !important; }
+    #digivated-root .dg-launch-feed .board-search input { border: 1px solid #e4e4e9 !important; border-radius: 12px !important; background: #fff !important; }
+    #digivated-root .dg-launch-feed .board-search input:focus { border-color: #a1a1aa !important; outline: none !important; box-shadow: 0 0 0 3px rgba(24,24,27,.08) !important; }
+    #digivated-root .dg-launch-feed .dg-launch-search-status { margin: -4px 0 12px !important; }
+    #digivated-root .board-sort { position: relative; }
+    #digivated-root .board-rank-info { display: inline-flex; align-self: center; }
+    #digivated-root .board-rank-info > summary {
+      display: grid !important; place-items: center; width: 30px !important; height: 30px !important; min-height: 30px !important; padding: 0 !important;
+      border-radius: 8px !important; color: #71717a; text-decoration: none !important; list-style: none !important; cursor: pointer; -webkit-tap-highlight-color: transparent;
+    }
+    #digivated-root .board-rank-info > summary::-webkit-details-marker { display: none !important; }
+    #digivated-root .board-rank-info > summary::marker { content: ""; }
+    #digivated-root .board-rank-info[open] > summary { background: #fff !important; box-shadow: 0 1px 2px rgba(17,17,26,.1) !important; }
+    @media (hover: hover) {
+      #digivated-root .board-rank-info > summary:hover { background: #fff !important; box-shadow: 0 1px 2px rgba(17,17,26,.1) !important; }
+    }
+    #digivated-root .board-rank-panel {
+      position: absolute; z-index: 30; top: calc(100% + 8px); left: 0; width: min(100%, 360px);
+      display: grid; gap: 4px; padding: 12px 14px !important; border: 1px solid #e4e4e9 !important; border-radius: 12px !important;
+      background: #fff !important; box-shadow: 0 10px 30px -12px rgba(17,17,26,.28), 0 1px 2px rgba(17,17,26,.06) !important; text-align: left;
+    }
+    #digivated-root .board-rank-panel p { margin: 0 !important; color: #52525b !important; font-size: 13.5px !important; line-height: 1.5 !important; }
+    #digivated-root .board-rank-panel .board-rank-q { color: #0b0b0c !important; font-weight: 650 !important; }
+    #digivated-root .board-rank-panel a { color: inherit !important; text-decoration: underline; text-underline-offset: 2px; text-decoration-color: #c9c9cf; }
+  }
+</style>

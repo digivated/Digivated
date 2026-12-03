@@ -171,6 +171,17 @@
 #digivated-root .navigation-tree a { min-height: 38px !important; padding: 0 12px !important; gap: 10px !important; border-radius: 10px !important; font-size: 14px !important; font-weight: 550 !important; color: #3f3f46 !important; }
 #digivated-root .navigation-tree a:hover { background: #f3f3f6 !important; color: #0b0b0c !important; }
 #digivated-root .navigation-tree a[aria-current="page"] { background: #0b0b0c !important; color: #fff !important; }
+/* "More" pill: holds Tools, Feedback Points, Directory and Dashboard; looks like a link row. */
+#digivated-root .navigation-tree .navigation-more > details > summary { display: flex !important; align-items: center !important; min-height: 38px !important; padding: 0 12px !important; gap: 10px !important; border-radius: 10px !important; color: #3f3f46 !important; font-size: 14px !important; font-weight: 550 !important; text-decoration: none !important; list-style: none !important; cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent; }
+#digivated-root .navigation-tree .navigation-more > details > summary::-webkit-details-marker { display: none !important; }
+#digivated-root .navigation-tree .navigation-more > details > summary::marker { content: "" !important; }
+#digivated-root .navigation-tree .navigation-more > details > summary:hover { text-decoration: none !important; }
+@media (hover: hover) { #digivated-root .navigation-tree .navigation-more > details > summary:hover { background: #f3f3f6 !important; color: #0b0b0c !important; } }
+#digivated-root .navigation-tree .navigation-more-chevron { display: inline-flex !important; margin-left: auto !important; color: #a1a1aa !important; transition: transform .2s ease; }
+#digivated-root .navigation-tree .navigation-more-chevron svg { color: inherit !important; filter: none !important; }
+#digivated-root .navigation-tree .navigation-more > details[open] > summary .navigation-more-chevron { transform: rotate(180deg); }
+#digivated-root .navigation-tree .navigation-more-list { display: grid !important; gap: 2px !important; margin: 2px 0 0 !important; padding: 0 !important; list-style: none !important; }
+@media (prefers-reduced-motion: reduce) { #digivated-root .navigation-tree .navigation-more-chevron { transition: none; } }
 
 /* ---- Board rows, reference-style (Nov 22, second pass) ---- */
 /* Day header: date left, launch count right */
@@ -341,6 +352,8 @@
   #digivated-root .dg-workspace-rail .navigation-tree a { min-height: 40px !important; padding: 0 12px !important; gap: 12px !important; border-radius: 12px !important; color: #52525b !important; font-size: 14.5px !important; font-weight: 550 !important; }
   #digivated-root .dg-workspace-rail .navigation-tree a svg { color: #71717a !important; }
   #digivated-root .dg-workspace-rail .navigation-tree a:hover { background: #e8e8ed !important; color: #0b0b0c !important; }
+  #digivated-root .dg-workspace-rail .navigation-tree .navigation-more > details > summary { min-height: 40px !important; gap: 12px !important; border-radius: 12px !important; color: #52525b !important; font-size: 14.5px !important; }
+  #digivated-root .dg-workspace-rail .navigation-tree .navigation-more > details > summary:hover { background: #e8e8ed !important; color: #0b0b0c !important; text-decoration: none !important; }
   #digivated-root .dg-workspace-rail .navigation-tree a[aria-current="page"] { background: #fff !important; color: #0b0b0c !important; font-weight: 600 !important; box-shadow: 0 1px 2px rgba(17,17,26,.08), 0 0 0 1px #ececf0 !important; }
   #digivated-root .dg-workspace-rail .navigation-tree a[aria-current="page"] svg { color: #0b0b0c !important; }
   /* Inside the dashboard, Dashboard is the open group and its section gets the pill */

@@ -39,6 +39,10 @@ Object.assign(iconStrokes, {
 Object.assign(iconStrokes, { user: iconStrokes.profile, bookmark: iconStrokes.save, message: iconStrokes.comment });
 // Original duotone flame for the News lead.
 iconStrokes.flame = '<path fill="currentColor" opacity=".42" d="M12.8 2.2c.5-.5 1.4-.1 1.4.6.1 3.6 1.6 5.8 3.5 7.2.4-.6.6-1.3.7-2.3.1-.7 1-1 1.4-.4 1.4 1.9 2 4 2 6.3a9.8 9.8 0 0 1-19.6 0c0-2.9 1.4-5.8 3.5-7.6.5-.4 1.2-.1 1.3.6.1 1 .4 1.6.9 2.2.9-2.7 2.5-4.9 4.9-6.6Z"/><path fill="currentColor" d="M12.7 10.2c.4-.3 1 0 1 .5 0 1.7.6 2.7 1.6 3.6.3-.4.4-.8.5-1.3.1-.5.7-.6 1-.2.8 1.1 1.2 2.3 1.2 3.6a6 6 0 0 1-12 0c0-1.6.8-3.1 1.9-4.2.4-.3.9-.1 1 .4.1.6.3 1 .6 1.3.6-1.5 1.6-2.7 3.2-3.7Z"/>';
+// Duotone circle marks for the navigation "More" group and small info buttons.
+iconStrokes.more = '<path stroke="none" fill="currentColor" opacity=".5" d="M22 12C22 17.52 17.52 22 12 22C6.48 22 2 17.52 2 12C2 6.48 6.48 2 12 2C17.52 2 22 6.48 22 12Z"/><path stroke="none" fill="currentColor" d="M8 13.25C8.69 13.25 9.25 12.69 9.25 12C9.25 11.31 8.69 10.75 8 10.75C7.31 10.75 6.75 11.31 6.75 12C6.75 12.69 7.31 13.25 8 13.25ZM12 13.25C12.69 13.25 13.25 12.69 13.25 12C13.25 11.31 12.69 10.75 12 10.75C11.31 10.75 10.75 11.31 10.75 12C10.75 12.69 11.31 13.25 12 13.25ZM16 13.25C16.69 13.25 17.25 12.69 17.25 12C17.25 11.31 16.69 10.75 16 10.75C15.31 10.75 14.75 11.31 14.75 12C14.75 12.69 15.31 13.25 16 13.25Z"/>';
+iconStrokes.info = '<path stroke="none" fill="currentColor" opacity=".5" d="M22 12C22 17.52 17.52 22 12 22C6.48 22 2 17.52 2 12C2 6.48 6.48 2 12 2C17.52 2 22 6.48 22 12Z"/><path stroke="none" fill="currentColor" d="M12 17.75C12.41 17.75 12.75 17.41 12.75 17V11C12.75 10.59 12.41 10.25 12 10.25C11.59 10.25 11.25 10.59 11.25 11V17C11.25 17.41 11.59 17.75 12 17.75ZM12 7C12.55 7 13 7.45 13 8C13 8.55 12.55 9 12 9C11.45 9 11 8.55 11 8C11 7.45 11.45 7 12 7Z"/>';
+
 export function cardIconMarkup(name) {
   return `<svg class="dg-icon" data-icon="${iconStrokes[name] ? name : ''}" viewBox="0 0 24 24" width="21" height="21" fill="none" aria-hidden="true">${iconStrokes[name] || ''}</svg>`;
 }
