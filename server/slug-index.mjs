@@ -78,6 +78,12 @@ export async function loadCreatorSlugMap(redis, now = Date.now()) {
   return remember(redis, slot).creators;
 }
 
+// A save on this instance (rename, publish, withdraw) should show up on the next request here,
+// not after the 60s cache. Other instances still refresh within the TTL.
+export function forgetProjectSlugs(redis) {
+  try { if (redis?.[KEY]) delete redis[KEY].projects; } catch { /* A frozen test double keeps nothing to forget. */ }
+}
+
 export function idForSlug(index, slug) {
   if (!index || !slug) return '';
   return index.bySlug.get(slug) || index.byFallback?.get(slug) || '';

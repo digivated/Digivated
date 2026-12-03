@@ -62,7 +62,7 @@ test('Redis: explicit page publication, collision-safe stable URLs, private fiel
  assert.equal(draftPage.headers.Location, `/projects/${nameSlug('Same name')}`);
  const draftCanonical=await call(handler, draftPage.headers.Location);
  assert.equal(draftCanonical.status,200);
- assert.match(draftCanonical.headers['Cache-Control'],/s-maxage=/);
+ assert.equal(draftCanonical.headers['Cache-Control'],'private, no-store');
  assert.doesNotMatch(draftCanonical.body,/An approved bio/);
  assert.equal((await call(handler,`/api/project-page?slug=${slug}&asset=0`)).status,404);
  await assert.rejects(saveRecord(redis,'submission',{...first,page:{...page,consent:false},pageAction:'publish'}),e=>e.status===400);
@@ -70,7 +70,7 @@ test('Redis: explicit page publication, collision-safe stable URLs, private fiel
  await assert.rejects(saveRecord(redis,'submission',{...first,status:'rejected',page,pageAction:'publish'}),e=>e.status===400);
  first=await saveRecord(redis,'submission',{...first,name:'Renamed <script>alert(1)</script>',page,pageAction:'publish'});
  assert.equal(first.slug,slug);
- let response=await call(handler,`/projects/${slug}`);assert.equal(response.status,301);assert.equal(response.headers.Location, `/projects/${nameSlug(first.name)}`);response=await call(handler, response.headers.Location);assert.equal(response.status,200);assert.match(response.body,/&lt;script&gt;/);assert.match(response.body,/An approved bio/);assert.match(response.body,/<h1>/);assert.doesNotMatch(response.body,/SECRET_EMAIL|SECRET_NOTES|reviewedAt|consentedAt|pagePublished/);assert.match(response.headers['Cache-Control'],/s-maxage=300/);assert.doesNotMatch(response.headers['Cache-Control'],/no-store/);
+ let response=await call(handler,`/projects/${slug}`);assert.equal(response.status,301);assert.equal(response.headers.Location, `/projects/${nameSlug(first.name)}`);response=await call(handler, response.headers.Location);assert.equal(response.status,200);assert.match(response.body,/&lt;script&gt;/);assert.match(response.body,/An approved bio/);assert.match(response.body,/<h1>/);assert.doesNotMatch(response.body,/SECRET_EMAIL|SECRET_NOTES|reviewedAt|consentedAt|pagePublished/);assert.equal(response.headers['Cache-Control'],'private, no-store');
  assert.equal((await call(handler,`/api/project-page?slug=${slug}&asset=0`)).status,200);
  const second=await saveRecord(redis,'submission',{...record('project-two'),revision:0,status:'approved',page,pageAction:'publish'});assert.notEqual(second.slug,slug);
  assert.equal((await call(saved,'/api/saved-item?type=project&id=project-one')).status,200);

@@ -25,6 +25,7 @@ html[data-ascii] body .dg-dir-surprise{white-space:nowrap}
 /* Rows */
 html[data-ascii] body .dg-dir-list{margin:0!important;padding:0!important;list-style:none!important;border-top:1px solid #1c1c1c!important}
 html[data-ascii] body .dg-dir-row{grid-template-columns:26px 44px minmax(0,1fr) auto!important}
+html[data-ascii] body .dg-dir-row.dg-dir-static{grid-template-columns:48px minmax(0,1fr)!important}
 html[data-ascii] body .dg-dir-rank{font-family:var(--fl-mono)!important;font-size:11px!important;color:#555!important;font-variant-numeric:tabular-nums;text-align:right}
 html[data-ascii] body .dg-dir-row:nth-child(-n+4) .dg-dir-rank:not(:empty){color:#d9c6ff!important}
 html[data-ascii] body .dg-dir-open{display:inline!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;background:transparent!important;color:var(--dgb-ink,#f2f2f2)!important;font:inherit!important;text-align:left;text-decoration:none!important;cursor:pointer;touch-action:manipulation!important}
@@ -53,6 +54,7 @@ html[data-ascii] body .dg-dir-dialog-hint{margin:6px 0 0!important;font-family:v
 @media (max-width:640px){
  html[data-ascii] body .dg-dir{margin-top:12px!important;gap:18px}
  html[data-ascii] body .dg-dir-row{grid-template-columns:40px minmax(0,1fr) auto!important}
+ html[data-ascii] body .dg-dir-row.dg-dir-static{grid-template-columns:44px minmax(0,1fr)!important}
  html[data-ascii] body .dg-dir-rank{display:none}
  html[data-ascii] body .dg-dir-row .dg-dir-visit{display:inline-flex!important;padding:4px!important}
  html[data-ascii] body .dg-dir-row .dg-dir-visit>span:first-child,html[data-ascii] body .dg-dir-row .dg-dir-visit-pts{display:none}

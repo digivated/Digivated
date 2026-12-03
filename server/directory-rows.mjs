@@ -14,13 +14,18 @@ export function directoryRows(projects, { limit = 48, offset = 0 } = {}) {
     const logo = src
       ? `<img alt="${name}" width="44" height="44" loading="${eager ? 'eager' : 'lazy'}" decoding="async" src="${esc(src)}">`
       : `<span class="dg-monogram">${esc(String(project.name || '?').slice(0, 2).toUpperCase())}</span>`;
-    return `<li class="dg-row dg-dir-row dg-project-tile"><span class="dg-logo-link" aria-hidden="true"><span class="dg-logo dg-project-art">${logo}</span></span><div class="dg-main"><h3><a href="${page}">${name}</a></h3>${description ? `<p class="dg-tagline">${description}</p>` : ''}<p class="dg-meta">${category}</p></div></li>`;
+    return `<li class="dg-row dg-dir-row dg-dir-static dg-project-tile"><span class="dg-logo-link" aria-hidden="true"><span class="dg-logo dg-project-art">${logo}</span></span><div class="dg-main"><h3><a href="${page}">${name}</a></h3>${description ? `<p class="dg-tagline">${description}</p>` : ''}<p class="dg-meta">${category}</p></div></li>`;
   }).join('');
 }
 
+function categoryMark(project) {
+  const src = thumbSrc(project?.image || '');
+  if (!src.startsWith('/')) return '<span class="category-logo" aria-hidden="true"></span>';
+  return `<span class="category-logo dg-project-art" aria-hidden="true"><img alt="" width="40" height="40" loading="lazy" decoding="async" src="${esc(src)}"></span>`;
+}
 export function categoryLinks(groups) {
   return groups.map(([name, items]) => {
     const sample = items.slice(0, 3).map(item => item.name).join(', ');
-    return `<li><a href="${esc(categoryPath(name))}"><strong>${esc(name)}</strong>${sample ? `<small>${esc(sample)}</small>` : ''}<span aria-label="${items.length} products">${items.length}</span></a></li>`;
+    return `<li><a href="${esc(categoryPath(name))}">${categoryMark(items[0])}<span><strong>${esc(name)}</strong>${sample ? `<small>${esc(sample)}</small>` : ''}</span><span aria-label="${items.length} products">${items.length}</span></a></li>`;
   }).join('');
 }

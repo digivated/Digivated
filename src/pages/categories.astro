@@ -8,7 +8,7 @@ import { categoryPath } from '../lib/public-slug.mjs';
     <header><h1>Categories</h1></header>
     <p class="category-intro">Digivated groups products by what they help people do. Names, makers, and short descriptions are on <a href="/projects">All projects</a>.</p>
     <p role="status" id="category-status" hidden></p>
-    <ul id="category-list"><!--CATEGORY_INDEX-->{projectCategories.map(name => <li><a href={categoryPath(name)}>{name}</a></li>)}<!--/CATEGORY_INDEX--></ul>
+    <ul id="category-list"><!--CATEGORY_INDEX-->{projectCategories.map(name => <li><a href={categoryPath(name)}><span class="category-logo" aria-hidden="true"></span><span><strong>{name}</strong></span><span></span></a></li>)}<!--/CATEGORY_INDEX--></ul>
     <a href="/discover">Browse all products →</a>
   </section>
 </Platform>
@@ -26,6 +26,7 @@ import { categoryPath } from '../lib/public-slug.mjs';
       group.push(project);
       groups.set(project.category, group);
     }
+    if (groups.size) list.replaceChildren();
     for (const [name, items] of [...groups].sort((a,b) => b[1].length-a[1].length || a[0].localeCompare(b[0]))) {
       const row = document.createElement('li');
       const link = document.createElement('a');
@@ -44,5 +45,5 @@ import { categoryPath } from '../lib/public-slug.mjs';
       list.append(row);
     }
     status.hidden = true;
-  }).catch(() => { status.hidden = false; status.textContent = 'Live counts are unavailable. The category links above still work.'; });
+  }).catch(() => { status.hidden = false; status.textContent = 'Live counts are unavailable. The category links below still work.'; });
 </script>
