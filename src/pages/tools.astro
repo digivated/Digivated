@@ -1,31 +1,47 @@
 ---
 import Platform from '../layouts/Platform.astro';
-import { resourceGroups, resourceLinkCount } from '../data/link-resources.mjs';
+import {resourceGroups,resourceLinkCount} from '../data/link-resources.mjs';
 import '../styles/all-time-directory.css';
 import '../styles/resource-links.css';
 const nice = new Intl.NumberFormat('en-US');
-const index = resourceGroups.flatMap(group => group.links.map(link => {
-  const url = new URL(link.href);
-  return { n: url.hostname.replace(/^www\./, ''), h: link.href, c: group.title, s: group.slug };
-}));
+const parts = link => { const url = new URL(link.href); return { name: url.hostname.replace(/^www\./,''), path: url.pathname === '/' ? '' : url.pathname.replace(/\/$/,'') }; };
+const mono = name => name.replace(/^(app|get|use|try|go)\.|^the/,'').replace(/[^a-z0-9]/gi,'').slice(0,2).toUpperCase() || '··';
 ---
-<Platform title="Tools for makers" description={`${nice.format(resourceLinkCount)} handpicked tools and sites for designers, makers, and founders.`} canonicalPath="/tools">
-<div class="rl" data-tools-index>
+<Platform title="Tools for makers" description={`${nice.format(resourceLinkCount)} handpicked tools and sites for designers, makers, and founders. Upvote the ones that helped you.`} canonicalPath="/tools">
+<div class="rl" data-link-directory>
   <section class="dg-hero" aria-labelledby="links-title">
     <div class="dg-hero-copy">
       <h1 id="links-title">Tools</h1>
-      <p>{nice.format(resourceLinkCount)} handpicked links across {resourceGroups.length} categories.</p>
     </div>
   </section>
+
   <div class="rl-controls">
-    <label class="dg-dir-search"><span class="sr-only">Search resources</span><input data-tool-search type="search" placeholder="Search tools" autocomplete="off" enterkeyhint="search"/></label>
+    <label class="dg-dir-search"><span class="sr-only">Search resources</span><input data-link-search type="search" placeholder="Search tools" autocomplete="off" enterkeyhint="search"/></label>
+    <div class="rl-sorts" role="group" aria-label="Sort resources">
+      <button type="button" data-rl-sort="top" aria-pressed="true">Most helpful</button>
+      <button type="button" data-rl-sort="az" aria-pressed="false">A–Z</button>
+    </div>
+    <label class="rl-select"><span class="sr-only">Choose a category</span><select data-link-select>{resourceGroups.map(group=><option value={group.id}>{group.title} ({group.links.length})</option>)}</select></label>
   </div>
-  <p class="rl-status" data-tool-status role="status" hidden></p>
-  <ul class="rl-grid" data-tool-results hidden></ul>
-  <nav class="rl-cats" aria-label="Resource categories">
-    {resourceGroups.map(group => <a href={`/tools/${group.slug}`}><span>{group.title}</span><small>{group.links.length}</small></a>)}
-  </nav>
-  <script type="application/json" id="tool-index" set:html={JSON.stringify(index).replace(/</g, '\\u003c')}></script>
+
+  <div class="rl-layout">
+    <nav class="rl-cats" aria-label="Resource categories">{resourceGroups.map((group,index)=><button type="button" data-link-category={group.id} aria-current={index===0?'true':'false'}><span>{group.title}</span><small>{group.links.length}</small></button>)}</nav>
+    <div class="rl-content">
+      <p class="rl-status" data-link-status role="status">{nice.format(resourceLinkCount)} links across {resourceGroups.length} categories</p>
+      {resourceGroups.map((group,index)=><section class="rl-group" data-link-group={group.id} hidden={index!==0} aria-labelledby={`links-${group.id}`}>
+        <header class="dg-list-head"><h2 id={`links-${group.id}`}><span class="dg-list-title">{group.title}</span></h2><span class="rl-count">{group.links.length}</span></header>
+        <ul class="rl-grid">{group.links.map((link,order)=>{const p=parts(link);return <li data-link-item data-id={link.id} data-order={order} data-name={p.name} data-cat={group.title} data-link-search-text={`${group.title} ${link.href}`.toLowerCase()}>
+          <a class="rl-card" href={link.href} target="_blank" rel="noopener noreferrer"><span class="rl-mono" aria-hidden="true"><span class="rl-fallback">{mono(p.name)}</span><img class="rl-icon" src={`https://icons.duckduckgo.com/ip3/${new URL(link.href).hostname}.ico`} alt="" width="20" height="20" loading="lazy" decoding="async" referrerpolicy="no-referrer"/></span><span class="rl-text"><strong>{p.name}</strong>{p.path && <small>{p.path}</small>}</span><span class="rl-open" aria-hidden="true">↗</span></a>
+          <button type="button" class="rl-vote" data-vote={link.id} aria-pressed="false" aria-label={`Upvote ${p.name}`}><span class="rl-caret" aria-hidden="true">▲</span><span data-vote-count></span></button>
+        </li>})}</ul>
+      </section>)}
+      <p class="rl-empty" data-link-empty hidden>Nothing matches that. Try another word or category.</p>
+    </div>
+  </div>
+  <details class="rl-top" data-rl-top hidden>
+    <summary>Most helpful across all categories</summary>
+    <ol class="rl-top-list" data-rl-top-list></ol>
+  </details>
 </div>
 </Platform>
-<script>import '../scripts/tools-index.js';</script>
+<script>import '../scripts/resource-links.js';</script>

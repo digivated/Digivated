@@ -57,10 +57,22 @@ export function launchHeadline(item) {
   if (tagline.toLowerCase().startsWith(name.toLowerCase())) return clipText(tagline, 80);
   return clipText(`${name}: ${tagline}`, 80);
 }
+function relatedSummary(value) {
+  const summary = String(value || '').trim().replace(/\s+/g, ' ');
+  return summary.length > 100 ? `${summary.slice(0, 99).trimEnd()}…` : summary;
+}
+function relatedArt(item) {
+  const name = String(item.name || '?');
+  let tone = 0;
+  for (const c of name) tone = (tone * 31 + c.codePointAt(0)) >>> 0;
+  const src = thumbSrc(String(item.image || ''));
+  const local = src.startsWith('/');
+  return `<span class="launch-related-art dg-project-art" aria-hidden="true"><span class="dg-monogram" data-tone="${tone % 6}"${local ? ' hidden' : ''}>${escape(name.slice(0, 2).toUpperCase())}</span>${local ? `<img alt="" width="44" height="44" loading="lazy" decoding="async" src="${escape(src)}">` : ''}</span>`;
+}
 function relatedMarkup(related) {
   const items = Array.isArray(related) ? related.filter(item => item?.name && item?.path).slice(0, 4) : [];
   if (!items.length) return '<ul class="launch-related-list" hidden></ul>';
-  return `<ul class="launch-related-list">${items.map(item => `<li><a href="${escape(item.path)}">${escape(item.name)}</a></li>`).join('')}</ul>`;
+  return `<ul class="launch-related-list">${items.map(item => `<li><a href="${escape(item.path)}" aria-label="${escape(item.name)}">${relatedArt(item)}<span><strong>${escape(item.name)}</strong><small>${escape(relatedSummary(item.description))}</small></span></a></li>`).join('')}</ul>`;
 }
 export async function renderLaunch(item, { draft = false, origin = 'https://digivated.com', template } = {}) {
   const e = escape, canonical = new URL(item.path || `/projects/${item.slug}`, origin).href;
@@ -263,7 +275,7 @@ export function makeLaunchHandler(deps = {}) {
         .map(entry => projectPublic(entry, index.map))
         .filter(entry => entry && entry.id !== record.id && entry.category === (project?.category || projectCategory(record)))
         .slice(0, 4)
-        .map(entry => ({ name: entry.name, path: entry.pageUrl, description: entry.description }));
+        .map(entry => ({ name: entry.name, path: entry.pageUrl, description: entry.description, image: entry.image }));
       const item = publishedPage ? { ...publishedPage, path: canonical, related } : {
         id: project.id, path: canonical, name: project.name, creator: project.creator,
         description: project.description, category: project.category, ctaLabel: 'Visit project',
@@ -272,6 +284,8 @@ export function makeLaunchHandler(deps = {}) {
         sponsored: project.sponsored, featured: project.status === 'featured', gallery: [], related,
       };
       res.setHeader('Content-Type','text/html; charset=utf-8');
+      // The document is the same for every visitor. Upvotes, discussion, and the account
+      // menu are filled in the browser, so a shared cache cannot leak one person's state.
       res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=300, stale-while-revalidate=600');
       res.setHeader('Vercel-CDN-Cache-Control', 'public, s-maxage=300, stale-while-revalidate=600');
       res.statusCode=200;

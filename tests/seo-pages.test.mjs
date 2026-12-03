@@ -103,6 +103,8 @@ test('listing and stored slugs permanently redirect to the readable project URL'
   await handler({ method: 'GET', url: '/projects/tldw' }, page);
   assert.equal(page.statusCode, 200);
   assert.match(page.body, /<title>TLDW: Watch a long video as a short brief you can skim\. · Digivated<\/title>/);
+  assert.match(page.body, /class="launch-related-art[\s"]/);
+  assert.match(page.body, /<strong>Brief<\/strong>/);
   assert.match(page.body, /href="\/projects\/brief"/);
   assert.match(page.body, /rel="canonical" href="https:\/\/digivated.com\/projects\/tldw"/);
   assert.match(page.body, /href="\/categories\/ai-agents"/);

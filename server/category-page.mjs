@@ -42,7 +42,7 @@ export function renderCategoryIndex(template, projects) {
   const groups = groupProjects(projects);
   const links = groups.length
     ? categoryLinks(groups)
-    : projectCategories.map(name => `<li><a href="${esc(categoryPath(name))}">${esc(name)}</a></li>`).join('');
+    : projectCategories.map(name => `<li><a href="${esc(categoryPath(name))}"><span class="category-logo" aria-hidden="true"></span><span><strong>${esc(name)}</strong></span><span></span></a></li>`).join('');
   return template.replace(/<!--CATEGORY_INDEX-->[\s\S]*?<!--\/CATEGORY_INDEX-->/, `<!--CATEGORY_INDEX-->${links}<!--/CATEGORY_INDEX-->`);
 }
 
