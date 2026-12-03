@@ -1,0 +1,27 @@
+---
+import Platform from '../layouts/Platform.astro';
+import UiIcon from '../components/UiIcon.astro';
+import { faq } from '../data/public-answers.mjs';
+import '../styles/about.css';
+---
+<Platform
+  title="FAQ about launches, feedback, and badges"
+  description="Answers about launching free on Digivated, Feedback Points, the embed badge, pricing, and links to your product."
+  faq={faq}
+>
+  <article class="about-page" aria-labelledby="faq-title">
+    <header class="about-intro">
+      <h1 id="faq-title">Questions about Digivated</h1>
+      <p>Short answers from how the site actually works. For the steps, see <a href="/how-to-launch">how to launch</a>.</p>
+    </header>
+    <div class="about-sections">
+      {faq.map(item => (
+        <section id={item.id} aria-labelledby={`faq-${item.id}`}>
+          <h2 id={`faq-${item.id}`}><span class="about-icon"><UiIcon name="message" size={16}/></span>{item.question}</h2>
+          <p>{item.answer}</p>
+        </section>
+      ))}
+    </div>
+    <p class="about-more">Related: <a href="/about">About</a>, <a href="/pricing">Pricing</a>, <a href="/points">Feedback Points</a>, <a href="/badges">Embed badges</a>, <a href="/launch">New Launch</a>.</p>
+  </article>
+</Platform>

@@ -1,10 +1,17 @@
 ---
 import Platform from '../layouts/Platform.astro';
+import { projectCategories } from '../data/community.mjs';
 ---
 <Platform title="Product categories" description="Explore Digivated projects by category and discover the makers behind them." showBreadcrumb={false}>
   <section class="category-index">
     <header><h1>Categories</h1></header>
+    <p class="category-intro">Digivated groups products by what they help people do. Names, makers, and short descriptions are on <a href="/projects">All projects</a>.</p>
     <p role="status" id="category-status">Loading categories…</p>
+    <noscript>
+      <ul class="category-fallback">
+        {projectCategories.map(name => <li><a href={`/discover?category=${encodeURIComponent(name)}`}>{name}</a></li>)}
+      </ul>
+    </noscript>
     <ul id="category-list"></ul>
     <a href="/discover">Browse all products →</a>
   </section>

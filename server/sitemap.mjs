@@ -1,3 +1,4 @@
+import { publicPagePaths } from '../src/data/public-pages.mjs';
 import { isPublicProfile } from './profile-visibility.mjs';
 import { resourceArticlesVisible } from '../src/data/resource-publication.mjs';
 import { contentPublic, projectPublic } from './admin-store.mjs';
@@ -10,10 +11,7 @@ export const SITE_ORIGIN = 'https://digivated.com';
 const SITEMAP_LIMIT = 50000;
 
 // Public HTML that is not a private account, an auth form, or a redirected alias.
-export const staticPublicPages = [
-  '/', '/categories', '/discover', '/projects', '/news', '/tools', '/points', '/resources/guides',
-  '/threads', '/invstr', '/pricing', '/launch', '/badges', '/about', '/privacy', '/terms',
-];
+export const staticPublicPages = publicPagePaths;
 
 const blockedPath = /^\/(?:admin|api|rankings|community|carousels|video-player|launch-template)(?:\/|$)|^\/(?:connect-x\.html|research\.html|dashboard|account|login|inbox|notifications|saved|emails|email-preferences)(?:\/|$)/;
 

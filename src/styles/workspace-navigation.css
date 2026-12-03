@@ -70,6 +70,10 @@
   .category-index li a {display:grid;grid-template-columns:40px minmax(0,1fr) auto;align-items:center;gap:14px;padding:14px;background:#fff !important;border:1px solid #ddd;border-radius:12px;text-decoration:none !important;color:#171717 !important;}
   .category-index li a:hover strong {text-decoration:underline}
   .category-index small {display:block;line-height:1.5;color:#505050 !important}
+  .category-index .category-intro {max-width:62ch;margin:0 0 18px;color:#3a3a3a;font-size:15px;line-height:1.65}
+  .category-index .category-intro a {color:#171717}
+  .category-index .category-fallback {display:block;margin:12px 0 0;padding-left:1.2rem !important;list-style:disc}
+  .category-index .category-fallback a {display:inline;padding:0;border:0;background:transparent !important;border-radius:0;color:#171717 !important;text-decoration:underline !important}
   .category-logo {height:40px}
   @media(max-width:1119px) {
     .dg-workspace .dg-shell {width:100% !important;max-width:none !important;padding-inline:0 !important;}

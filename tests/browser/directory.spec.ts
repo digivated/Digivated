@@ -87,9 +87,9 @@ for (const width of [320, 768, 1440]) {
       };
     });
     expect(layout).toMatchObject({ sideBySide: width === 1440, stacked: width !== 1440, controlsFit: true, creditsBelow: true, groupsAligned: true, wordmarkFits: true, footerVisible: true });
-    expect(layout.height, JSON.stringify(layout.dimensions)).toBeLessThan(width === 320 ? 880 : 740); // Contact and Editorial policy joined the footer links
+    expect(layout.height, JSON.stringify(layout.dimensions)).toBeLessThan(width === 320 ? 880 : 740); // Contact, Editorial policy, How to launch, and FAQ sit in the footer links
     await expect(footer.getByRole('navigation', { name: 'Footer', exact: true }).getByRole('link')).toHaveText([
-      'Categories', 'Pricing', 'Submit a product', 'Embed badges', 'Email settings', 'About', 'Contact', 'Editorial policy', 'Privacy', 'Terms',
+      'Categories', 'Pricing', 'Submit a product', 'How to launch', 'Embed badges', 'Email settings', 'About', 'FAQ', 'Contact', 'Editorial policy', 'Privacy', 'Terms',
     ]);
     await expect(footer).toHaveCSS('background-color', 'rgb(255, 255, 255)');
     await expect(footer.getByRole('link', { name: 'Report a bug' })).toBeVisible();

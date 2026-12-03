@@ -1,0 +1,80 @@
+import { PLANS } from '../src/lib/plans.mjs';
+import { faq, launchSteps } from '../src/data/public-answers.mjs';
+import { publicPagePaths } from '../src/data/public-pages.mjs';
+
+const ORIGIN = 'https://digivated.com';
+const link = path => path === '/' ? `${ORIGIN}/` : `${ORIGIN}${path}`;
+
+const pages = [
+  ['/', 'Home', 'This week’s launches, rising products, and last week’s ranked launches. Free launches are called out for Mondays at 9 AM Eastern.'],
+  ['/discover', 'Directory', 'Search and filter launched products by name, maker, or category. Search uses /discover?q=.'],
+  ['/projects', 'All projects', 'Every published product as HTML, grouped by category, with the maker and a short description. This list does not need JavaScript.'],
+  ['/categories', 'Categories', 'Product categories, with a link to the directory for each one. The full names and descriptions are on All projects.'],
+  ['/launch', 'New Launch', 'Submit a product. Free launches go live on a chosen Monday at 9 AM Eastern after badge verification. Starter and Pro publish immediately.'],
+  ['/how-to-launch', 'How to launch', 'The steps to create an account, submit a product, add a badge, and go live.'],
+  ['/pricing', 'Pricing', `Free is $${PLANS.free.priceUSD} for ${PLANS.free.limit} project and needs a verified badge for a Monday launch. Starter is a one-time $${PLANS.starter.priceUSD} payment for up to ${PLANS.starter.limit} projects. Pro is a one-time $${PLANS.member.priceUSD} payment for unlimited projects, a promotional post on X, and product testing and feedback for one project. Paid plans publish instantly and do not require a badge. Stripe handles checkout.`],
+  ['/badges', 'Embed badges', 'Featured on Digivated badge styles. Any visible style qualifies a free launch. The badge links to the maker’s listing.'],
+  ['/points', 'Feedback Points', 'Earn points by leaving specific feedback after visiting someone else’s project. Points from the past seven days can add a boost to your own projects in the Top directory.'],
+  ['/threads', 'Threads', 'Community discussions for makers. Search uses /threads?q=.'],
+  ['/tools', 'Tools', 'A curated list of tools and sites for designers, makers, and founders. Visitors can upvote a link.'],
+  ['/news', 'News', 'Short summaries of AI, tech, markets, security, and indie building news. Each item links to its original publisher.'],
+  ['/resources/guides', 'Guides', 'Short guides for makers, when articles are published.'],
+  ['/about', 'About', 'What Digivated is, how launches are ranked, who runs the site, and the editorial policy.'],
+  ['/faq', 'FAQ', 'Direct answers about free launches, feedback, badges, pricing, and links to a product site.'],
+  ['/invstr', 'For investors', 'A page that embeds the Invstr market dashboard.'],
+  ['/privacy', 'Privacy', 'What Digivated collects, who handles it, and how to delete an account.'],
+  ['/terms', 'Terms', 'Listing rules, plan limits, and the fact that makers run their own products.'],
+];
+
+function assertPagesCovered() {
+  const listed = new Set(pages.map(([path]) => path));
+  for (const path of publicPagePaths) {
+    if (path === '/llms.txt' || path === '/llms-full.txt') continue;
+    if (!listed.has(path)) throw new Error(`llms.txt is missing ${path}`);
+  }
+}
+
+export function renderLlmsTxt() {
+  assertPagesCovered();
+  const lines = [
+    '# Digivated',
+    '',
+    '> Digivated is a free launch platform for independent builders. Makers publish a product, visitors try it and leave feedback, and makers can earn Feedback Points. Verified free launches go live on Mondays at 9 AM Eastern. Starter and Pro are one-time payments that publish immediately.',
+    '',
+    'Digivated (https://digivated.com) publishes this site. Launch pages are written by the makers who submit them. News items summarize and link to their original publishers. Digivated does not promise traffic, rankings, or sales.',
+    '',
+    `Plans: Free is $${PLANS.free.priceUSD} for ${PLANS.free.limit} project and needs a visible Digivated badge. Starter is $${PLANS.starter.priceUSD} once for up to ${PLANS.starter.limit} projects. Pro is $${PLANS.member.priceUSD} once for unlimited projects. Paid plans do not require a badge.`,
+    '',
+    '## Main pages',
+    '',
+    ...pages.map(([path, name, summary]) => `- [${name}](${link(path)}): ${summary}`),
+    '',
+    '## More detail',
+    '',
+    `- [Full description](${ORIGIN}/llms-full.txt): the same facts, plus the FAQ and the launch steps`,
+    `- [Sitemap](${ORIGIN}/sitemap.xml): public URLs, including live project, thread, and news pages`,
+    '',
+  ];
+  return lines.join('\n');
+}
+
+export function renderLlmsFullTxt() {
+  const lines = [
+    renderLlmsTxt().trimEnd(),
+    '',
+    '## How to launch',
+    '',
+    ...launchSteps.flatMap((step, index) => [`${index + 1}. ${step.title}`, '', step.body, '']),
+    '## FAQ',
+    '',
+    ...faq.flatMap(item => [`### ${item.question}`, '', item.answer, '']),
+    '## Contact',
+    '',
+    '- Email: digivatedbiz@gmail.com',
+    '- X: https://x.com/digivatedx',
+    '- Product Hunt listing: https://www.producthunt.com/products/digivated',
+    '- LaunchAI mark in the site footer: https://launchai.tools',
+    '',
+  ];
+  return lines.join('\n');
+}

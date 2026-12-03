@@ -25,8 +25,8 @@ test('breadcrumb, dates and project node are accurate and omit unknowns', () => 
   assert.equal(graph.find(node => node['@type'] === 'WebPage').datePublished, '2026-04-02');
   assert.deepEqual(graph.find(node => node['@type'] === 'BreadcrumbList').itemListElement.map(entry => entry.position), [1, 2, 3]);
   const bare = launchSchemaGraph({ item: { name: 'X', website: 'javascript:alert(1)' }, canonical, description: 'd' })['@graph'];
-  const project = bare.find(node => node['@type'] === 'CreativeWork');
-  assert.equal(project.sameAs, undefined);
+  const project = bare.find(node => node['@type'] === 'SoftwareApplication');
+  assert.equal(project.url, undefined);
   assert.equal(project.datePublished, undefined);
   assert.equal(bare.filter(node => ['Organization', 'WebSite'].includes(node['@type'])).length, 2);
 });

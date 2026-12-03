@@ -86,6 +86,23 @@
 
   #digivated-root .about-sections p + p { margin-block-start: 8px !important; }
 
+  #digivated-root .about-sections :is(ol, ul) {
+    margin: 8px 0 0;
+    padding-left: 1.2rem;
+    display: grid;
+    gap: 10px;
+  }
+
+  #digivated-root .about-sections li {
+    color: var(--fl-copy);
+    font-size: 15px;
+    line-height: 1.65;
+  }
+
+  #digivated-root .about-sections li p {
+    margin-block-start: 2px !important;
+  }
+
   #digivated-root .about-page a {
     text-decoration: underline;
     text-decoration-thickness: 1px;
