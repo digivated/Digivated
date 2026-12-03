@@ -1,6 +1,7 @@
 // The sidebar (and the phone menu) shows New Launch plus these main destinations.
 export const primaryLinks = [
   ['/', 'Home'],
+  ['/discover', 'Directory'],
   ['/threads', 'Threads'],
   ['/news', 'News'],
   ['/pricing', 'Pricing'],
@@ -9,7 +10,6 @@ export const primaryLinks = [
 export const moreLinks = [
   ['/tools', 'Tools'],
   ['/points', 'Feedback Points'],
-  ['/discover', 'Directory'],
   ['/dashboard', 'Dashboard'],
 ];
 export function isNavigationCurrent(path, href) {

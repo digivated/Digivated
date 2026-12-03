@@ -3,6 +3,8 @@ import Platform from '../layouts/Platform.astro';
 import UiIcon from './UiIcon.astro';
 import { PLANS } from '../lib/plans.mjs';
 import '../styles/membership.css';
+
+const no = 'Not included';
 ---
 <Platform canonicalPath="/pricing" title="Pricing: free and one-time launch plans" description="Launch one project free on Digivated. Starter is $3 once for up to three projects, and Pro is $5 once for unlimited projects. Paid launches go live instantly.">
 <div class="shop">
@@ -11,44 +13,56 @@ import '../styles/membership.css';
       <h1 id="shop-title">Pricing</h1>
       <p class="dg-hero-lede">Launch your first project for free. Upgrade when you need more room.</p>
     </div>
+    <ul class="shop-assurances" aria-label="How paying works">
+      <li><UiIcon name="check" size={16}/>Pay once, no subscription</li>
+      <li><UiIcon name="check" size={16}/>Secure checkout with Stripe</li>
+      <li><UiIcon name="check" size={16}/>Paid launches go live instantly</li>
+    </ul>
   </section>
 
   <div class="shop-grid">
     <article class="shop-card shop-free" aria-labelledby="shop-free-title">
-      <h2 id="shop-free-title">Free</h2>
+      <div class="shop-card-head"><h2 id="shop-free-title">Free</h2></div>
+      <p class="shop-for">For your first launch.</p>
       <div class="shop-price"><strong>${PLANS.free.priceUSD}</strong></div>
-      <ul class="shop-list">
-        <li>{PLANS.free.limit} project at a time</li>
-        <li>Monday launches at 9 AM ET</li>
-        <li>Badge required</li>
-      </ul>
+      <p class="shop-billing">No card needed</p>
       <a class="button shop-cta" href="/launch#project-form"><span class="dg-glass-action-label"><span>Start free</span><UiIcon name="arrow" size={16}/></span></a>
+      <p class="shop-list-title">Includes</p>
+      <ul class="shop-list">
+        <li><UiIcon name="check" size={16}/><span>{PLANS.free.limit} project at a time</span></li>
+        <li><UiIcon name="check" size={16}/><span>Monday launches at 9&nbsp;AM&nbsp;ET</span></li>
+        <li><UiIcon name="check" size={16}/><span>Badge required</span></li>
+      </ul>
     </article>
 
     <article class="shop-card shop-spot" aria-labelledby="shop-spot-title">
-      <h2 id="shop-spot-title">Starter</h2>
-      <div class="shop-price"><strong data-shop-price>${PLANS.starter.priceUSD}</strong><span>one-time payment</span></div>
-      <ul class="shop-list">
-        <li>{PLANS.starter.limit} projects at a time</li>
-        <li>Instant launches</li>
-        <li>No badge required</li>
-      </ul>
+      <div class="shop-card-head"><h2 id="shop-spot-title">Starter</h2></div>
+      <p class="shop-for">For a few projects at once.</p>
+      <div class="shop-price"><strong data-shop-price>${PLANS.starter.priceUSD}</strong><span>one-time</span></div>
+      <p class="shop-billing">Pay once. No subscription.</p>
       <button type="button" class="button primary shop-cta" data-checkout-plan="starter"><span class="dg-glass-action-label"><span data-shop-label>Get Starter</span><UiIcon name="arrow" size={16}/></span></button>
       <p class="shop-note" role="status" hidden></p>
+      <p class="shop-list-title">Includes</p>
+      <ul class="shop-list">
+        <li><UiIcon name="check" size={16}/><span>{PLANS.starter.limit} projects at a time</span></li>
+        <li><UiIcon name="check" size={16}/><span>Instant launches</span></li>
+        <li><UiIcon name="check" size={16}/><span>No badge required</span></li>
+      </ul>
     </article>
 
     <article class="shop-card membership-offer" aria-labelledby="shop-member-title">
-      <h2 id="shop-member-title">Pro</h2>
-      <div class="shop-price membership-price"><strong data-shop-price>${PLANS.member.priceUSD}</strong><span>one-time payment</span></div>
-      <ul class="shop-list membership-benefits">
-        <li>Unlimited projects</li>
-        <li>Instant launches</li>
-        <li>No badge required</li>
-        <li>Promotional post on X</li>
-        <li>Product testing and feedback for one project</li>
-      </ul>
+      <div class="shop-card-head"><h2 id="shop-member-title">Pro</h2><span class="shop-tag">Best value</span></div>
+      <p class="shop-for">For makers who ship often.</p>
+      <div class="shop-price membership-price"><strong data-shop-price>${PLANS.member.priceUSD}</strong><span>one-time</span></div>
+      <p class="shop-billing">Pay once. No subscription.</p>
       <button type="button" class="button primary shop-cta" data-checkout-plan="member"><span class="dg-glass-action-label"><span data-shop-label>Get Pro</span><UiIcon name="arrow" size={16}/></span></button>
       <p class="shop-note" role="status" hidden></p>
+      <p class="shop-list-title">Everything in Starter, plus</p>
+      <ul class="shop-list membership-benefits">
+        <li><UiIcon name="check" size={16}/><span>Unlimited projects</span></li>
+        <li><UiIcon name="check" size={16}/><span>Promotional post on X</span></li>
+        <li><UiIcon name="check" size={16}/><span>Product testing and feedback for one project</span></li>
+      </ul>
     </article>
   </div>
 
@@ -56,30 +70,54 @@ import '../styles/membership.css';
     <h2 id="shop-compare-title">Compare plans</h2>
     <div class="shop-compare-scroll">
       <table>
-        <thead><tr><th scope="col"><span class="sr-only">Feature</span></th><th scope="col">Free</th><th scope="col">Starter</th><th scope="col" class="is-pro">Pro</th></tr></thead>
+        <thead>
+          <tr>
+            <th scope="col"><span class="sr-only">Feature</span></th>
+            <th scope="col"><span class="shop-col-name">Free</span><span class="shop-col-price">{`$${PLANS.free.priceUSD}`}</span></th>
+            <th scope="col"><span class="shop-col-name">Starter</span><span class="shop-col-price">{`$${PLANS.starter.priceUSD} once`}</span></th>
+            <th scope="col" class="is-pro"><span class="shop-col-name">Pro</span><span class="shop-col-price">{`$${PLANS.member.priceUSD} once`}</span></th>
+          </tr>
+        </thead>
         <tbody>
-        <tr><th scope="row">Price</th><td>{`$${PLANS.free.priceUSD}`}</td><td>{`$${PLANS.starter.priceUSD} once`}</td><td>{`$${PLANS.member.priceUSD} once`}</td></tr>
-        <tr><th scope="row">Projects at a time</th><td>{PLANS.free.limit}</td><td>{PLANS.starter.limit}</td><td>Unlimited</td></tr>
-        <tr><th scope="row">When it goes live</th><td>Mondays, 9 AM ET</td><td>Instantly</td><td>Instantly</td></tr>
-        <tr><th scope="row">Digivated badge on your site</th><td>Required</td><td>Not needed</td><td>Not needed</td></tr>
-        <tr><th scope="row">Promotional post on X</th><td class="is-no">Not included</td><td class="is-no">Not included</td><td>Included</td></tr>
-        <tr><th scope="row">Product testing and feedback</th><td class="is-no">Not included</td><td class="is-no">Not included</td><td>One project</td></tr>
+          <tr class="shop-compare-group"><th scope="rowgroup">Launching</th><td></td><td></td><td class="is-pro"></td></tr>
+          <tr><th scope="row">Projects at a time</th><td>{PLANS.free.limit}</td><td>{PLANS.starter.limit}</td><td class="is-pro">Unlimited</td></tr>
+          <tr><th scope="row">When it goes live</th><td>Mondays, 9&nbsp;AM&nbsp;ET</td><td>Instantly</td><td class="is-pro">Instantly</td></tr>
+          <tr><th scope="row">Digivated badge on your site</th><td>Required</td><td>Not needed</td><td class="is-pro">Not needed</td></tr>
+        </tbody>
+        <tbody>
+          <tr class="shop-compare-group"><th scope="rowgroup">Promotion</th><td></td><td></td><td class="is-pro"></td></tr>
+          <tr><th scope="row">Promotional post on X</th><td class="is-no"><span aria-hidden="true">–</span><span class="sr-only">{no}</span></td><td class="is-no"><span aria-hidden="true">–</span><span class="sr-only">{no}</span></td><td class="is-pro is-yes"><UiIcon name="check" size={18}/><span class="sr-only">Included</span></td></tr>
+          <tr><th scope="row">Product testing and feedback</th><td class="is-no"><span aria-hidden="true">–</span><span class="sr-only">{no}</span></td><td class="is-no"><span aria-hidden="true">–</span><span class="sr-only">{no}</span></td><td class="is-pro">One project</td></tr>
+        </tbody>
+        <tbody>
+          <tr class="shop-compare-group"><th scope="rowgroup">Payment</th><td></td><td></td><td class="is-pro"></td></tr>
+          <tr><th scope="row">Price</th><td>{`$${PLANS.free.priceUSD}`}</td><td>{`$${PLANS.starter.priceUSD} once`}</td><td class="is-pro">{`$${PLANS.member.priceUSD} once`}</td></tr>
+          <tr><th scope="row">Subscription</th><td>None</td><td>None</td><td class="is-pro">None</td></tr>
         </tbody>
       </table>
     </div>
   </section>
 
-  <div class="shop-details">
-    <p>Checkout is handled by Stripe.</p>
-    <details>
-      <summary>How do project limits work?</summary>
-      <p>Live and pending projects both count. Archive or delete a project to free up a slot.</p>
-    </details>
-    <details>
-      <summary>What can I publish?</summary>
-      <p>Every launch follows the same rules. See the <a href="/terms">listing rules</a> before you submit.</p>
-    </details>
-  </div>
+  <section class="shop-details" aria-labelledby="shop-faq-title">
+    <div class="shop-faq-intro">
+      <h2 id="shop-faq-title">Questions</h2>
+      <p>Checkout is handled by Stripe.</p>
+    </div>
+    <div class="shop-faq-list">
+      <details>
+        <summary>How do project limits work?</summary>
+        <p>Live and pending projects both count. Archive or delete a project to free up a slot.</p>
+      </details>
+      <details>
+        <summary>Is this a subscription?</summary>
+        <p>No. Starter and Pro are one-time payments, so there is nothing to renew or cancel.</p>
+      </details>
+      <details>
+        <summary>What can I publish?</summary>
+        <p>Every launch follows the same rules. See the <a href="/terms">listing rules</a> before you submit.</p>
+      </details>
+    </div>
+  </section>
 </div>
 <script>import '../scripts/shop.js';</script>
 </Platform>
