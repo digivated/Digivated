@@ -28,6 +28,13 @@ export const footerGroups = [
   { title: 'Company', links: [['/about', 'About'], ['/faq', 'FAQ'], ['/about#about-contact', 'Contact'], ['/about#editorial-policy', 'Editorial policy'], ['/privacy', 'Privacy'], ['/terms', 'Terms']] },
 ];
 
+// Digivated's own accounts, shown as icon-only links in the footer (brand id, link, accessible name).
+export const footerSocial = [
+  ['x', 'https://x.com/digivatedx', 'Digivated on X'],
+  ['pinterest', 'https://www.pinterest.com/digivated/', 'Digivated on Pinterest'],
+  ['producthunt', 'https://www.producthunt.com/products/digivated', 'Digivated on Product Hunt'],
+];
+
 export const socialProfiles = [
   'https://x.com/digivatedx',
   'https://www.pinterest.com/digivated/',
