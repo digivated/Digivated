@@ -196,3 +196,14 @@ test('Members can list a contact email on their profile; older forms keep it, ba
  assert.equal((await call('POST','/',{...base,email:''},'Alice')).profile.email,'');
  assert.equal(JSON.parse(values.get('digivated:creator:profile:'+alice)).email,'');
 });
+
+test('People lists every public profile except accounts kept off it, which still have working profiles',async()=>{
+ const {call,values,sets}=fixture();
+ const hidden='ee178701-c930-4193-b809-01174a1433aa';
+ values.set('digivated:creator:profile:'+alice,JSON.stringify({name:'Digivated',bio:'Generate consistent traffic!',headline:'Founder of Digivated',public:true}));
+ values.set('digivated:creator:profile:'+hidden,JSON.stringify({name:'Digivated',bio:'',headline:'Founder of Digivated',public:true}));
+ sets.set('digivated:creator:public',[hidden,alice]);
+ const listed=await call('GET','/?action=discover');
+ assert.deepEqual(listed.creators.map(c=>c.id),[alice]);
+ assert.equal((await call('GET','/?id='+hidden)).profile.name,'Digivated','the profile page still works');
+});
