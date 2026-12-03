@@ -47,5 +47,8 @@ export async function claimGuestMaker(redis, guestId, accountId) {
   await redis(['SET', profileKey(guestId), JSON.stringify({ ...profile, mergedInto: accountId, updatedAt: new Date().toISOString() })]);
   // Members who never saved a profile start from the name they launched under.
   await redis(['SET', profileKey(accountId), JSON.stringify({ name: profile.name, bio: '', website: '', social: '', public: true, hasLogo: false, createdAt: profile.createdAt || new Date().toISOString(), updatedAt: new Date().toISOString() }), 'NX']);
+  // The member shows on People right away; the forwarded guest profile no longer does.
+  await redis(['ZREM', 'digivated:creator:public', guestId]).catch(() => null);
+  await redis(['ZADD', 'digivated:creator:public', 'NX', Date.now(), accountId]).catch(() => null);
   return true;
 }
