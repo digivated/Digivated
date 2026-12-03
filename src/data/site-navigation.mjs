@@ -3,6 +3,7 @@ export const primaryLinks = [
   ['/', 'Home'],
   ['/discover', 'Directory'],
   ['/threads', 'Threads'],
+  ['/people', 'People'],
   ['/news', 'News'],
   ['/pricing', 'Pricing'],
 ];

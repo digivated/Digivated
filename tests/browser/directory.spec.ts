@@ -252,7 +252,7 @@ test('workspace navigation and homepage search work on desktop and mobile', asyn
   await expect(rail).toHaveCSS('background-image', 'none');
   const workspace = rail.getByRole('navigation', { name: 'Workspace navigation' });
   await expect(workspace.locator('a')).toHaveText([
-    'New Launch', 'Home', 'Directory', 'Threads', 'News', 'Pricing', 'Tools', 'Feedback Points', 'Dashboard',
+    'New Launch', 'Home', 'Directory', 'Threads', 'People', 'News', 'Pricing', 'Tools', 'Feedback Points', 'Dashboard',
   ]);
   await expect(workspace.getByRole('link', { name: 'News', exact: true })).toBeVisible();
   // Tools, Feedback Points and Dashboard sit under a More pill that starts closed on Home.

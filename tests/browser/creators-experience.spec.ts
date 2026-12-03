@@ -203,3 +203,48 @@ test('opening your own profile before setting it up points to setup', async ({ p
  await page.goto(base + '/creator?id=' + person.id);
  await expect(page.getByRole('link', { name: 'Set up your profile →' })).toHaveAttribute('href', '/dashboard?tab=profile');
 });
+
+for (const width of [390, 1280]) test(`People lists who to follow, filters and searches, and Follow works at ${width}px`, async ({ page }) => {
+ await page.setViewportSize({ width, height: 900 });
+ const me = { id: '99999999-9999-4999-8999-999999999999', name: 'Me Myself', bio: 'That is me', role: 'maker', logoUrl: '' };
+ const crowd = [
+  { ...people[0], headline: 'Founder of ShipPress', role: 'maker' },
+  { ...people[1], role: 'maker' },
+  { id: '44444444-4444-4444-8444-444444444444', name: 'Bea Browser', bio: 'Trying new tools every week', role: 'browser', logoUrl: '' },
+  me,
+ ];
+ await signedInAs(page, me.id);
+ const follows: any[] = [];
+ await page.route('**/api/creator-profile*', async route => {
+  const url = new URL(route.request().url());
+  const action = url.searchParams.get('action');
+  if (action === 'discover') return route.fulfill({ json: { creators: crowd } });
+  if (action === 'follow-status') return route.fulfill({ json: { following: [people[1].id] } });
+  if (action === 'follow') { const body = route.request().postDataJSON(); follows.push(body); return route.fulfill({ json: { following: body.operation === 'follow' } }); }
+  return route.fulfill({ status: 404, json: {} });
+ });
+ await page.goto(base + '/people');
+ await expect(page.getByRole('heading', { level: 1, name: 'People' })).toBeVisible();
+ const cards = page.locator('.people-card');
+ await expect(cards).toHaveCount(4);
+ await expect(page.locator('[data-people-status]')).toHaveText('4 people');
+ await expect(cards.first().locator('.people-about')).toHaveText('Founder of ShipPress');
+ await expect(cards.first().getByRole('link')).toHaveAttribute('href', '/creator?id=' + people[0].id);
+ // Your own card has no Follow button; people you follow say Following.
+ await expect(cards.filter({ hasText: me.name }).locator('.dg-follow')).toBeHidden();
+ await expect(page.getByRole('button', { name: 'Unfollow Noah Builder' })).toBeVisible();
+ await page.getByRole('button', { name: 'Follow Ada Maker' }).click();
+ await expect(page.getByRole('button', { name: 'Unfollow Ada Maker' })).toBeVisible();
+ expect(follows).toEqual([{ id: people[0].id, operation: 'follow' }]);
+ await page.getByRole('button', { name: 'Browsers' }).click();
+ await expect(cards).toHaveCount(1);
+ await expect(cards.first()).toContainText('Bea Browser');
+ await page.getByRole('button', { name: 'Everyone' }).click();
+ await page.getByPlaceholder('Search by name or what they build').fill('shippress');
+ await expect(cards).toHaveCount(1);
+ await expect(cards.first()).toContainText('Ada Maker');
+ await page.getByPlaceholder('Search by name or what they build').fill('zzz');
+ await expect(cards).toHaveCount(0);
+ await expect(page.locator('[data-people-status]')).toContainText('No one matches');
+ expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});

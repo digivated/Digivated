@@ -1,0 +1,68 @@
+/* People (Dec 3): a "who to follow" directory like X, Threads and Product Hunt's makers.
+   Round photos, name with a quiet role label, one line about them, and a Follow pill. */
+@layer clean-first {
+  #digivated-root body #main .people-page { width: min(100%, 860px) !important; margin-inline: auto !important; }
+  #digivated-root body #main .people-head { margin: 4px 0 18px !important; }
+  #digivated-root body #main .people-head h1 { margin: 0 0 6px !important; color: #0b0b0c !important; font-size: clamp(28px, 3.4vw, 36px) !important; font-weight: 700 !important; letter-spacing: -.03em !important; }
+  #digivated-root body #main .people-lede { margin: 0 !important; max-width: 60ch; color: #6b6b74 !important; font-size: 15px !important; line-height: 1.5 !important; }
+
+  #digivated-root body #main .people-tools { display: flex !important; flex-wrap: wrap !important; align-items: center !important; gap: 10px 12px !important; margin: 0 0 14px !important; }
+  #digivated-root body #main .people-search {
+    position: relative !important; display: flex !important; align-items: center !important; flex: 1 1 280px !important; min-width: 0 !important; margin: 0 !important;
+    color: #8a8a93 !important;
+  }
+  #digivated-root body #main .people-search svg { position: absolute !important; left: 14px !important; pointer-events: none !important; }
+  #digivated-root body #main .people-search input {
+    width: 100% !important; min-height: 44px !important; margin: 0 !important; padding: 0 16px 0 40px !important;
+    border: 1px solid #e4e4e9 !important; border-radius: 999px !important; background: #fff !important; box-shadow: none !important;
+    color: #0b0b0c !important; font: 400 15px/1.3 var(--fl-sans, Inter, sans-serif) !important;
+  }
+  #digivated-root body #main .people-search input:focus { border-color: #0b0b0c !important; outline: none !important; }
+  #digivated-root body #main .people-filter { display: inline-flex !important; gap: 2px !important; padding: 3px !important; border-radius: 999px !important; background: #f0f0f3 !important; }
+  #digivated-root body #main .people-filter button {
+    min-height: 36px !important; padding: 0 14px !important; border: 0 !important; border-radius: 999px !important; background: transparent !important; box-shadow: none !important;
+    color: #6b6b74 !important; text-decoration: none !important; font: 600 13.5px/1 var(--fl-sans, Inter, sans-serif) !important; cursor: pointer !important;
+  }
+  #digivated-root body #main .people-filter button[aria-pressed="true"] { text-decoration: none !important; background: #fff !important; color: #0b0b0c !important; box-shadow: 0 1px 2px rgba(15, 15, 20, .1) !important; }
+
+  #digivated-root body #main .people-status { margin: 0 0 10px !important; color: #6b6b74 !important; font-size: 13px !important; }
+  #digivated-root body #main .people-grid {
+    display: grid !important; grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr)) !important; gap: 0 !important;
+    margin: 0 !important; padding: 0 !important; list-style: none !important;
+    border: 1px solid #e6e6eb !important; border-radius: 16px !important; background: #fff !important; overflow: hidden !important;
+  }
+  #digivated-root body #main .people-grid:empty { display: none !important; }
+  #digivated-root body #main .people-card {
+    display: flex !important; align-items: center !important; gap: 12px !important; min-width: 0 !important; margin: 0 !important; padding: 14px 16px !important;
+    border-bottom: 1px solid #f0f0f3 !important; transition: background-color .15s ease !important;
+  }
+  #digivated-root body #main .people-card::before { content: none !important; }
+  #digivated-root body #main .people-card:hover { background: #fafafb !important; }
+  #digivated-root body #main .people-link { display: flex !important; flex: 1 !important; align-items: center !important; gap: 12px !important; min-width: 0 !important; color: inherit !important; text-decoration: none !important; }
+  #digivated-root body #main .people-avatar {
+    position: relative !important; display: grid !important; flex: none !important; place-items: center !important; width: 48px !important; height: 48px !important; overflow: hidden !important;
+    border-radius: 50% !important; background: #ececf0 !important; color: #52525b !important; font: 650 18px/1 var(--fl-sans, Inter, sans-serif) !important;
+  }
+  #digivated-root body #main .people-avatar img { position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important; object-fit: cover !important; background: #fff !important; }
+  #digivated-root body #main .people-copy { display: grid !important; gap: 2px !important; min-width: 0 !important; }
+  #digivated-root body #main .people-name { display: flex !important; align-items: center !important; gap: 7px !important; min-width: 0 !important; }
+  #digivated-root body #main .people-name strong { overflow: hidden !important; color: #0b0b0c !important; font: 700 15px/1.3 var(--fl-sans, Inter, sans-serif) !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
+  #digivated-root body #main .people-link:hover .people-name strong { text-decoration: underline !important; text-underline-offset: 3px !important; text-decoration-color: #c9c9cf !important; }
+  #digivated-root body #main .people-role { flex: none !important; padding: 2px 8px !important; border: 1px solid #ececf0 !important; border-radius: 999px !important; background: #f4f4f6 !important; color: #3f3f46 !important; font: 600 11.5px/1.3 var(--fl-sans, Inter, sans-serif) !important; }
+  #digivated-root body #main .people-about { display: -webkit-box !important; -webkit-line-clamp: 2 !important; -webkit-box-orient: vertical !important; overflow: hidden !important; color: #52525b !important; font: 400 14px/1.4 var(--fl-sans, Inter, sans-serif) !important; }
+  #digivated-root body #main .people-card .dg-follow { flex: none !important; margin: 0 !important; }
+
+  #digivated-root body #main .people-more {
+    display: flex !important; margin: 16px auto 0 !important; min-height: 40px !important; padding: 0 18px !important;
+    border: 1px solid #d4d4da !important; border-radius: 999px !important; background: #fff !important; color: #0b0b0c !important;
+    font: 600 14px/1 var(--fl-sans, Inter, sans-serif) !important; align-items: center !important; cursor: pointer !important;
+  }
+  #digivated-root body #main .people-more[hidden] { display: none !important; }
+  #digivated-root body #main .people-more:hover { border-color: #0b0b0c !important; }
+  @media (max-width: 480px) {
+    #digivated-root body #main .people-filter { width: 100% !important; }
+    #digivated-root body #main .people-filter button { flex: 1 !important; }
+    #digivated-root body #main .people-card { padding: 12px 14px !important; }
+    #digivated-root body #main .people-avatar { width: 44px !important; height: 44px !important; }
+  }
+}
