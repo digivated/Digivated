@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { redisClient } from './submissions.mjs';
 import { validId, storageKey, projectPublic } from './admin-store.mjs';
+import { loadProjectSlugMap } from './slug-index.mjs';
 import { commentIndex, commentKey } from './card-interactions.mjs';
 import { addNotification, notifyUpvoteDigest } from './notifications.mjs';
 import { verifiedAccount } from './project-account.mjs';
@@ -68,7 +69,8 @@ export async function resolveSubject(redis, type, id) {
   if (!validId(id)) return null;
   if (type === 'project') {
     const record = parse(await redis(['GET', storageKey('submission', id)]));
-    const project = record && projectPublic(record);
+    const slugs = record ? await loadProjectSlugMap(redis).then(index => index.map, () => null) : null;
+    const project = record && projectPublic(record, slugs);
     return project ? { type, id, title: project.name, href: project.pageUrl, ownerId: UUID.test(record.accountId || '') ? record.accountId : null, ownerLabel: 'Maker', ownerEmail: typeof record.email === 'string' ? record.email.trim().toLowerCase() : '',
         publishedAt: project.publishedAt || project.date } : null;
   }

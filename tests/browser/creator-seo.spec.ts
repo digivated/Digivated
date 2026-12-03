@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { renderCreatorPage } from '../../server/creator-page.mjs';
+import { creatorPath } from '../../src/lib/public-slug.mjs';
 const id='e89d2693-ace8-4e03-a1a5-b853ecade2ba';
 const template=readFileSync(new URL('../../server/generated/creator.html',import.meta.url),'utf8');
 for(const width of [375,1440])test(`server-rendered creator metadata preserves the profile experience at ${width}px`,async({page})=>{
@@ -15,7 +16,7 @@ for(const width of [375,1440])test(`server-rendered creator metadata preserves t
  const response=await page.goto('http://127.0.0.1:4321/creator?id='+id);
  const source=await response!.text();
  expect(source).toContain('<title>SEO Test Maker · Digivated</title>');
- expect(source).toContain('https://digivated.com/creator?id='+id);
+ expect(source).toContain('https://digivated.com'+creatorPath({id,name:profile.name}));
  await expect(page.locator('#creator-title')).toHaveText(profile.name);
  await expect(page.locator('#creator-bio')).toHaveText(profile.bio);
  await expect(page.locator('#creator-public-status')).toHaveText('No posts yet.');

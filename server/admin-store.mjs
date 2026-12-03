@@ -1,6 +1,6 @@
 import { projectCategory, isAiListing } from '../src/lib/project-taxonomy.mjs';
 import { projectPathFor } from '../src/lib/public-slug.mjs';
-import { loadProjectSlugMap } from './slug-index.mjs';
+import { forgetProjectSlugs, loadProjectSlugMap } from './slug-index.mjs';
 import { projectPricingOptions } from '../src/lib/project-pricing.mjs';
 import { projectDisplayLogo } from './project-display-logo.mjs';
 import { launchFields, pageSlug } from './launch-pages.mjs';
@@ -164,6 +164,7 @@ export async function saveRecord(redis, kind, input) {
   const result = await redis(['EVAL', SAVE_EDIT, 4, storageKey(kind, input.id), indexKey(kind), `digivated:public:${kind}:${input.id}`, `digivated:public:${kind}s`, input.revision, JSON.stringify(record), projection ? JSON.stringify(projection) : '', Date.parse(record.date), kind]);
   if (result === -2) throw new AdminError(409, 'This owner is at their plan’s live project limit (Free 1, Starter 3). Archive one before publishing another.');
   if (result !== 1) throw new AdminError(409, 'This item changed elsewhere. Reload it before saving.');
+  if (kind === 'submission') forgetProjectSlugs(redis);
   return record;
 }
 const ADMIN_LIST_ROW = `

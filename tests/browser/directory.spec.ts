@@ -89,7 +89,7 @@ for (const width of [320, 768, 1440]) {
     expect(layout).toMatchObject({ sideBySide: width === 1440, stacked: width !== 1440, controlsFit: true, creditsBelow: true, groupsAligned: true, wordmarkFits: true, footerVisible: true });
     expect(layout.height, JSON.stringify(layout.dimensions)).toBeLessThan(width === 320 ? 880 : 740); // Contact, Editorial policy, How to launch, and FAQ sit in the footer links
     await expect(footer.getByRole('navigation', { name: 'Footer', exact: true }).getByRole('link')).toHaveText([
-      'Categories', 'Pricing', 'Submit a product', 'How to launch', 'Embed badges', 'Email settings', 'About', 'FAQ', 'Contact', 'Editorial policy', 'Privacy', 'Terms',
+      'Categories', 'All projects', 'Pricing', 'Submit a product', 'How to launch', 'Embed badges', 'Email settings', 'About', 'FAQ', 'Contact', 'Editorial policy', 'Privacy', 'Terms',
     ]);
     await expect(footer).toHaveCSS('background-color', 'rgb(255, 255, 255)');
     await expect(footer.getByRole('link', { name: 'Report a bug' })).toBeVisible();
@@ -527,14 +527,14 @@ test('signed-out launch browsing skips account setup and keeps focused rows duri
   }
 });
 
-test('categories group existing listings and open the filtered directory', async ({ page }) => {
+// Each category has its own crawlable page (/categories/<slug>), served by the category function.
+test('categories group existing listings and link to each category page', async ({ page }) => {
   await page.route('**/api/projects?**', route => route.fulfill({json:{items:projects,next:null}}));
   await page.goto(base+'/categories');
   const education = page.locator('#category-list a').filter({hasText:'Education'});
   await expect(education).toContainText('Directory fixture 0');
-  await education.click();
-  await expect(page).toHaveURL(/\/discover\?category=Education$/);
-  await expect(page.locator('[data-dir-list] h3 a')).toHaveText(['Directory fixture 0']);
+  await expect(education).toHaveAttribute('href', '/categories/education');
+  await expect(page.locator('#category-list > li')).toHaveCount(new Set(projects.map(project => project.category)).size);
 });
 
 test('Top displays feedback boosts separately from actual upvotes', async ({ page }) => {

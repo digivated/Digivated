@@ -4,6 +4,7 @@ import { verifiedAccount } from './project-account.mjs';
 import { commentIndex, commentKey } from './card-interactions.mjs';
 import { notifyUpvoteDigest } from './notifications.mjs';
 import { storageKey, projectPublic } from './admin-store.mjs';
+import { loadProjectSlugMap } from './slug-index.mjs';
 import { DiscussionError, ensureIdentity, guardPost, memberIdentity, readJson, threadKey } from './discussions.mjs';
 import { forumBySlug, forums, threadSlug, THREAD_BODY_MAX, THREAD_TITLE_MAX, THREAD_TITLE_MIN } from '../src/data/forums.mjs';
 import { validNewsId } from '../src/lib/news-story.mjs';
@@ -86,11 +87,12 @@ export async function recentComments(redis, limit = 30) {
   const entries = (await redis(['MGET', ...ids.map(commentKey)])).map(parse)
     .filter(e => e?.status === 'approved' && e.purpose === 'project-feedback' && ['project', 'thread'].includes(e.type) && e.accountId).slice(0, limit * 2);
   const subjects = new Map();
+  let slugs;
   for (const e of entries) {
     const key = `${e.type}:${e.itemId}`;
     if (subjects.has(key)) continue;
     if (e.type === 'thread') { const t = parse(await redis(['GET', threadKey(e.itemId)])); subjects.set(key, t?.status === 'published' ? { title: t.title, href: `/threads/${t.slug}` } : null); }
-    else { const r = parse(await redis(['GET', storageKey('submission', e.itemId)])); const p = r && projectPublic(r); subjects.set(key, p ? { title: p.name, href: p.pageUrl } : null); }
+    else { const r = parse(await redis(['GET', storageKey('submission', e.itemId)])); if (r && slugs === undefined) slugs = await loadProjectSlugMap(redis).then(index => index.map, () => null); const p = r && projectPublic(r, slugs); subjects.set(key, p ? { title: p.name, href: p.pageUrl } : null); }
   }
   return entries.flatMap(e => { const s = subjects.get(`${e.type}:${e.itemId}`); return s ? [{ id: e.id, author: { name: e.name, avatar: e.avatar || '', profileUrl: e.profileUrl || '' }, body: excerpt(e.body), date: e.date, subject: { type: e.type, title: s.title, href: `${s.href}#comment-${e.id}` } }] : []; }).slice(0, limit);
 }

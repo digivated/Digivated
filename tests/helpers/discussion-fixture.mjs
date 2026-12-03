@@ -21,5 +21,7 @@ export const project = { id: 'project-one', name: 'Pocketlog', creator: 'Ana', s
 export async function seed(redis) {
   await redis(['FLUSHDB']);
   await redis(['SET', 'digivated:submission:project-one', JSON.stringify(project)]);
+  // Published projects are in the public index, which is where readable launch URLs come from.
+  await redis(['ZADD', 'digivated:public:submissions', Date.parse('2026-01-01T00:00:00.000Z'), project.id]);
   await redis(['SET', `digivated:creator:profile:${people.maker.id}`, JSON.stringify({ name: 'Ana', bio: '', website: '', social: '', public: true, hasLogo: false, updatedAt: '2026-01-01T00:00:00.000Z' })]);
 }
