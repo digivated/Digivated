@@ -105,7 +105,8 @@ export function makeCreatorProfileHandler(deps={}){
     if(!Number.isInteger(offset)||offset<0||offset>50000)return send(400,{error:'Invalid page.'});
     const ids=await redis(['ZREVRANGE',publicIndex,offset,offset+99]);
     const rows=ids.length?await redis(['MGET',...ids.map(key)]):[];
-    const creators=rows.flatMap((raw,index)=>{try{const p=JSON.parse(raw);return isPublicProfile(p)?[{id:ids[index],name:p.name,bio:p.bio,logoUrl:p.hasLogo?`/api/creator-profile?logo=${ids[index]}`:''}]:[];}catch{return[];}});
+    const roles=ids.length?await readRoles(redis,ids).catch(()=>new Map()):new Map();
+    const creators=rows.flatMap((raw,index)=>{try{const p=JSON.parse(raw);return isPublicProfile(p)?[{id:ids[index],name:p.name,bio:p.bio,headline:String(p.headline||'').slice(0,80),role:roles.get(ids[index])||'maker',logoUrl:p.hasLogo?`/api/creator-profile?logo=${ids[index]}`:''}]:[];}catch{return[];}});
     return send(200,{creators,...(ids.length===100?{next:offset+100}:{})});
    }
    if(req.method==='GET'&&url.searchParams.get('action')==='posts'){

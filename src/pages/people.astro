@@ -1,0 +1,25 @@
+---
+import Platform from '../layouts/Platform.astro';
+import UiIcon from '../components/UiIcon.astro';
+import '../styles/people.css';
+---
+<Platform title="People to follow" description="Find makers and members on Digivated and follow them to see what they launch, post and discuss.">
+  <section class="people-page" aria-labelledby="people-title" data-people>
+    <header class="people-head">
+      <h1 id="people-title">People</h1>
+      <p class="people-lede">Find makers and members to follow. Their launches, posts and replies show up across Digivated.</p>
+    </header>
+    <div class="people-tools">
+      <label class="people-search"><UiIcon name="search" size={16}/><span class="sr-only">Search people</span><input type="search" data-people-search placeholder="Search by name or what they build" autocomplete="off"/></label>
+      <div class="people-filter" role="group" aria-label="Show">
+        <button type="button" data-people-filter="all" aria-pressed="true">Everyone</button>
+        <button type="button" data-people-filter="maker" aria-pressed="false">Makers</button>
+        <button type="button" data-people-filter="browser" aria-pressed="false">Browsers</button>
+      </div>
+    </div>
+    <p class="people-status" data-people-status role="status" aria-live="polite">Loading people…</p>
+    <ul class="people-grid" data-people-list aria-label="People"></ul>
+    <button type="button" class="people-more" data-people-more hidden>Show more people</button>
+  </section>
+  <script>import '../scripts/people.js';</script>
+</Platform>
