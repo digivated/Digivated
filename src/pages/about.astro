@@ -1,13 +1,14 @@
 ---
 import Platform from '../layouts/Platform.astro';
 import UiIcon from '../components/UiIcon.astro';
+import { PLANS } from '../lib/plans.mjs';
 import '../styles/about.css';
 ---
-<Platform title="About Digivated and Free Indie Product Launches" description="Learn how Digivated helps people discover independent products, how to launch free on Mondays, and how the launch board is ranked.">
+<Platform title="About Digivated and Free Indie Product Launches" description="Digivated is a free launch platform for independent builders. Publish a product, get feedback, and launch on Mondays at 9 AM Eastern.">
   <article class="about-page" aria-labelledby="about-title">
     <header class="about-intro">
       <h1 id="about-title">About Digivated</h1>
-      <p>A launch board and directory for products made by independent builders.</p>
+      <p>Digivated is a free launch platform for independent builders. Publish a product, hear from people who try it, and earn Feedback Points that can lift your own listing.</p>
     </header>
 
     <dl data-loading class="about-facts" data-about-totals aria-label="Launch board at a glance">
@@ -17,6 +18,13 @@ import '../styles/about.css';
     </dl>
 
     <div class="about-sections">
+      <section aria-labelledby="about-what">
+        <h2 id="about-what"><span class="about-icon"><UiIcon name="layers" size={16}/></span>What Digivated is</h2>
+        <p>It is a launch board and a product directory. Free includes {PLANS.free.limit} project and goes live on Mondays at 9 AM Eastern after the <a href="/badges">Digivated badge</a> on your site is verified. <a href="/pricing">Starter</a> is ${PLANS.starter.priceUSD} once for up to {PLANS.starter.limit} projects. <a href="/pricing">Pro</a> is ${PLANS.member.priceUSD} once for unlimited projects. Paid plans publish right away and do not need a badge.</p>
+        <p>Visitors browse <a href="/">this week’s launches</a>, search the <a href="/discover">directory</a>, and talk on each product’s launch page. <a href="/threads">Threads</a> is the forum. <a href="/news">News</a> is a separate set of short summaries that link to the original publisher. The plain list of every product is on <a href="/projects">All projects</a>.</p>
+        <p>The <a href="/faq">FAQ</a> answers common questions, including where to get feedback and what a launch includes. <a href="/how-to-launch">How to launch</a> is the step-by-step version.</p>
+      </section>
+
       <section aria-labelledby="about-why">
         <h2 id="about-why"><span class="about-icon"><UiIcon name="sparkle" size={16}/></span>Why Digivated exists</h2>
         <p>Getting a first set of eyes on something you’ve built can be hard. Digivated gives independent makers a place to share their work and hear from the people who try it. <a href="/discover">Browse the directory</a> to find a product worth trying.</p>

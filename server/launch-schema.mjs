@@ -33,8 +33,13 @@ export function launchSchemaGraph({ item, canonical, description, templateSchema
         inLanguage: 'en', isAccessibleForFree: true, ...(published ? { datePublished: published } : {}),
       },
       {
-        '@type': 'CreativeWork', '@id': `${canonical}#project`, name: item.name, description, mainEntityOfPage: { '@id': `${canonical}#webpage` },
-        ...(item.category ? { genre: item.category } : {}), ...(website ? { sameAs: website } : {}),
+        // SoftwareApplication covers the launched product. Product is added only when the
+        // maker marked it Free, because that is the one case with a real price to publish.
+        '@type': item.pricing === 'Free' ? ['SoftwareApplication', 'Product'] : 'SoftwareApplication',
+        '@id': `${canonical}#project`, name: item.name, description, mainEntityOfPage: { '@id': `${canonical}#webpage` },
+        ...(item.category ? { applicationCategory: item.category } : {}),
+        ...(website ? { url: website } : {}),
+        ...(item.pricing === 'Free' ? { offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' } } : {}),
         ...(published ? { datePublished: published } : {}),
       },
       {

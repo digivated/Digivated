@@ -1,0 +1,39 @@
+---
+import Platform from '../layouts/Platform.astro';
+import UiIcon from '../components/UiIcon.astro';
+import { launchSteps, launchStepLinks } from '../data/public-answers.mjs';
+import '../styles/about.css';
+---
+<Platform title="How to launch a product" description="Create a free Digivated account, submit your product, add a badge for a Monday launch, or publish right away with Starter or Pro.">
+  <article class="about-page" aria-labelledby="launch-guide-title">
+    <header class="about-intro">
+      <h1 id="launch-guide-title">How to launch on Digivated</h1>
+      <p>A free place to put a startup, side project, or AI tool in front of other builders. One project is free. Paid plans publish immediately.</p>
+    </header>
+    <div class="about-sections">
+      <section aria-labelledby="launch-guide-steps">
+        <h2 id="launch-guide-steps"><span class="about-icon"><UiIcon name="layers" size={16}/></span>Steps</h2>
+        <ol class="about-steps">
+          {launchSteps.map(step => (
+            <li id={step.id}>
+              <strong>{step.title}</strong>
+              <p>{step.body}</p>
+            </li>
+          ))}
+        </ol>
+      </section>
+      <section aria-labelledby="launch-guide-links">
+        <h2 id="launch-guide-links"><span class="about-icon"><UiIcon name="arrow" size={16}/></span>Pages you will use</h2>
+        <ul class="about-links">
+          {launchStepLinks.map(([href, label]) => <li><a href={href}>{label}</a></li>)}
+        </ul>
+      </section>
+      <section aria-labelledby="launch-guide-after">
+        <h2 id="launch-guide-after"><span class="about-icon"><UiIcon name="sparkle" size={16}/></span>What you get</h2>
+        <p>A public launch page with your description, a discussion, and a link to your site. A spot on the weekly board and in the <a href="/discover">directory</a>. The plain HTML list of every product is on <a href="/projects">All projects</a>.</p>
+        <p>Common questions, including Feedback Points and whether this is a fit if you are looking for an indie launch platform, are on the <a href="/faq">FAQ</a>.</p>
+      </section>
+    </div>
+    <p class="about-more"><a href="/launch">Start a launch</a> or read <a href="/about">what Digivated is</a>.</p>
+  </article>
+</Platform>
