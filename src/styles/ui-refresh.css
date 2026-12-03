@@ -142,18 +142,6 @@
     #digivated-root .dg-consent:not([hidden]) { left: calc(50% + 134px) !important; width: min(760px, calc(100vw - 300px)) !important; }
   }
 
-  /* ---------- Light footer ---------- */
-  #digivated-root .dg-site-footer {
-    --footer-surface: #ffffff !important;
-    --footer-text: #111114 !important;
-    --footer-muted: #5f5f68 !important;
-    --footer-line: #ececf0 !important;
-    box-shadow: inset 0 0 0 1px var(--ui-line) !important;
-  }
-  #digivated-root .dg-site-footer .dg-footer-signup-fields { border-color: #dedee4 !important; background: var(--ui-wash) !important; }
-  #digivated-root .dg-site-footer .dg-footer-signup .button { background: var(--ui-ink) !important; color: #fff !important; }
-  #digivated-root .dg-site-footer .dg-footer-signup .button:hover:enabled { background: #26262c !important; }
-  #digivated-root .dg-site-footer :is(.dg-footer-badges a, .dg-footer-feature) { box-shadow: inset 0 0 0 1px #e4e4e9 !important; border-radius: 8px !important; }
 
   /* ---------- Loading placeholders instead of "—" ---------- */
   #digivated-root :is([data-about-totals][data-loading] dd, [data-home-metric][data-loading]) {

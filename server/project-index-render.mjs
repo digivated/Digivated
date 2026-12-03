@@ -30,7 +30,8 @@ export function renderProjectIndexBody(projects) {
   const groups = groupProjects(projects);
   const total = groups.reduce((sum, [, list]) => sum + list.length, 0);
   if (!total) return '<section class="project-index"><h1>All projects</h1><p>No projects have been published yet.</p><p><a href="/discover">Open the directory</a></p></section>';
-  const nav = groups.map(([name, list]) => `<li><a href="${esc(categoryPath(name))}">${esc(name)}</a> (${list.length})</li>`).join('');
+  // Category chips: the name and its count sit inside one link, like the homepage filters.
+  const nav = groups.map(([name, list]) => `<li><a href="${esc(categoryPath(name))}">${esc(name)} <span class="project-index-count">${list.length}</span></a></li>`).join('');
   const sections = groups.map(([name, list]) => `<section id="${esc(slug(name))}" aria-labelledby="${esc(slug(name))}-title"><h2 id="${esc(slug(name))}-title">${esc(name)}</h2><ul>${list.map(p => `<li><a href="${esc(p.pageUrl)}">${esc(p.name)}</a>${p.creator ? ` <span>by ${esc(p.creator)}</span>` : ''}${p.description ? `<p>${esc(snippet(p.description))}</p>` : ''}</li>`).join('')}</ul></section>`).join('');
   return `<section class="project-index"><h1>All projects</h1><p>${total} independent ${total === 1 ? 'product' : 'products'} from makers, listed by category. Each links to its launch page. <a href="/discover">Search and filter in the directory</a>.</p><nav aria-label="Categories"><ul class="project-index-nav">${nav}</ul></nav>${sections}</section>`;
 }
