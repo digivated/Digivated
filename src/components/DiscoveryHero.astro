@@ -1,22 +1,11 @@
 ---
 import UiIcon from './UiIcon.astro';
 import RiseField from './RiseField.astro';
-// The maker's path, shown as a small flow above the headline: build it, launch it, hear back.
-const steps = [
-  ['tool', 'Build'],
-  ['upload', 'Launch'],
-  ['comment', 'Feedback'],
-];
 ---
 
 <section class="dg-home-hero" aria-labelledby="dg-home-title" data-discovery-hero>
   <div class="launch-welcome">
     <RiseField/>
-    <ol class="dg-hero-flow" aria-label="How it works">
-      {steps.map(([icon, label], index) => (
-        <li style={`--i:${index}`}><UiIcon name={icon} size={14}/>{label}</li>
-      ))}
-    </ol>
     <h1 id="dg-home-title"><span class="sr-only" style="position:absolute!important;width:1px!important;height:1px!important;margin:-1px!important;padding:0!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important">Digivated: </span>Launch it. Get <span class="dg-title-accent">seen</span>.</h1>
     <p class="board-introduction dg-hero-line">The weekly launch board for indie makers.</p>
     <div class="dg-hero-actions is-single">
@@ -55,32 +44,6 @@ const steps = [
       justify-content: center; min-width: 168px; padding-inline: 22px !important;
     }
 
-    /* Build → Launch → Feedback: three quiet pills joined by a thin line. */
-    :global(#digivated-root .dg-home-hero .dg-hero-flow) {
-      display: flex !important; align-items: center !important; justify-content: center !important; gap: 22px !important;
-      margin: 4px 0 2px !important; padding: 0 !important; list-style: none !important;
-    }
-    :global(#digivated-root .dg-home-hero .dg-hero-flow li) {
-      position: relative !important; display: inline-flex !important; align-items: center !important; gap: 6px !important; margin: 0 !important;
-      padding: 5px 11px 5px 9px !important; border: 1px solid #e4e4e9 !important; border-radius: 999px !important; background: #fff !important;
-      color: #3f3f46 !important; font: 600 12.5px/1.2 var(--fl-sans, Inter, sans-serif) !important; letter-spacing: 0 !important; white-space: nowrap !important;
-    }
-    :global(#digivated-root .dg-home-hero .dg-hero-flow li::before) { content: none !important; }
-    :global(#digivated-root .dg-home-hero .dg-hero-flow li + li::after) {
-      content: '' !important; position: absolute !important; top: 50% !important; right: calc(100% + 4px) !important; width: 14px !important; height: 1px !important;
-      background: #cfcfd6 !important; transform-origin: left center;
-    }
-    :global(#digivated-root .dg-home-hero .dg-hero-flow li:last-child) { border-color: #0b0b0c !important; background: #0b0b0c !important; color: #fff !important; }
-    :global(#digivated-root .dg-home-hero .dg-hero-flow .dg-icon) { flex: none; color: inherit !important; }
-    :global(#digivated-root .dg-home-hero .dg-hero-flow .dg-icon *) { fill: currentColor !important; }
-
-    @media (max-width: 360px) {
-      :global(#digivated-root .dg-home-hero .dg-hero-flow) { gap: 14px !important; }
-      :global(#digivated-root .dg-home-hero .dg-hero-flow li) { padding: 4px 10px !important; font-size: 12px !important; }
-      :global(#digivated-root .dg-home-hero .dg-hero-flow li + li::after) { width: 8px !important; right: calc(100% + 3px) !important; }
-      :global(#digivated-root .dg-home-hero .dg-hero-flow .dg-icon) { display: none !important; }
-    }
-
     /* Floating sketches beside the headline, wide screens only. */
     :global(#digivated-root .dg-home-hero) { position: relative !important; }
     :global(#digivated-root .dg-home-hero .dg-hero-props) { display: none !important; }
@@ -93,11 +56,11 @@ const steps = [
       color: #0b0b0c !important; font: 600 12.5px/1.2 var(--fl-sans, Inter, sans-serif) !important; text-align: left !important;
       rotate: var(--tilt, 0deg);
     }
-    :global(#digivated-root .dg-home-hero .dg-prop-card) { --tilt: -3deg; top: 38% !important; left: -6px !important; width: 214px !important; padding: 10px !important; border-radius: 14px !important; }
-    :global(#digivated-root .dg-home-hero .dg-prop-reply) { --tilt: 2.5deg; top: 41% !important; right: -6px !important; width: 196px !important; padding: 10px 12px !important; border-radius: 14px 14px 14px 4px !important; }
+    :global(#digivated-root .dg-home-hero .dg-prop-card) { --tilt: -3deg; top: 50% !important; left: -6px !important; width: 214px !important; padding: 10px !important; border-radius: 14px !important; }
+    :global(#digivated-root .dg-home-hero .dg-prop-reply) { --tilt: 2.5deg; top: 52% !important; right: -6px !important; width: 196px !important; padding: 10px 12px !important; border-radius: 14px 14px 14px 4px !important; }
     :global(#digivated-root .dg-home-hero .dg-prop-chip) { padding: 6px 11px !important; border-radius: 999px !important; gap: 6px !important; white-space: nowrap !important; }
-    :global(#digivated-root .dg-home-hero .dg-prop-chip.is-shipped) { --tilt: 2deg; top: 74% !important; left: 46px !important; }
-    :global(#digivated-root .dg-home-hero .dg-prop-chip.is-live) { --tilt: -2deg; top: 76% !important; right: 30px !important; }
+    :global(#digivated-root .dg-home-hero .dg-prop-chip.is-shipped) { --tilt: 2deg; top: 80% !important; left: 46px !important; }
+    :global(#digivated-root .dg-home-hero .dg-prop-chip.is-live) { --tilt: -2deg; top: 82% !important; right: 30px !important; }
     :global(#digivated-root .dg-home-hero .dg-prop-logo) {
       display: grid !important; flex: none !important; place-items: center !important; width: 38px !important; height: 38px !important; border-radius: 10px !important;
       background: #0b0b0c !important; color: #fff !important; font: 750 17px/1 var(--fl-sans, Inter, sans-serif) !important;
@@ -120,19 +83,15 @@ const steps = [
     :global(#digivated-root .dg-home-hero .is-shipped svg) { color: #16a34a !important; }
   }
 
-  /* Gentle movement: the flow steps and sketches settle in after the headline, then drift slowly.
+  /* Gentle movement: the sketches settle in after the headline, then drift slowly.
      The upvote ticks once. Nothing moves when the visitor prefers reduced motion. */
   @media (prefers-reduced-motion: no-preference) {
-    :global(html[data-motion-ready] .dg-home-hero .dg-hero-flow li) { animation: dg-flow-in .5s cubic-bezier(.2, .7, .2, 1) calc(80ms + var(--i) * 110ms) both; }
-    :global(html[data-motion-ready] .dg-home-hero .dg-hero-flow li + li::after) { animation: dg-flow-line .4s ease-out calc(40ms + var(--i) * 110ms) both; }
     :global(html[data-motion-ready] .dg-home-hero .dg-prop) {
       animation: dg-prop-in .7s cubic-bezier(.2, .7, .2, 1) calc(420ms + var(--i) * 140ms) both, dg-prop-drift 7s ease-in-out calc(1.2s + var(--i) * .9s) infinite;
     }
     :global(html[data-motion-ready] .dg-home-hero .dg-prop-count span) { animation: dg-vote-tick .45s cubic-bezier(.2, .7, .2, 1) 1.6s both; }
     :global(html[data-motion-ready] .dg-home-hero h1 .dg-title-accent) { animation: dg-accent-in .9s ease-out .5s both; }
     @keyframes dg-accent-in { from { text-decoration-color: transparent; } to { text-decoration-color: #c9c9cf; } }
-    @keyframes dg-flow-in { from { opacity: 0; translate: 0 6px; } to { opacity: 1; translate: 0 0; } }
-    @keyframes dg-flow-line { from { scale: 0 1; } to { scale: 1 1; } }
     @keyframes dg-prop-in { from { opacity: 0; translate: 0 12px; } to { opacity: 1; translate: 0 0; } }
     @keyframes dg-prop-drift { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
     @keyframes dg-vote-tick { from { translate: 0 0; } to { translate: 0 -12px; } }

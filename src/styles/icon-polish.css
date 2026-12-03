@@ -35,7 +35,7 @@
 
   /* Object icons: enamel tone + a hairline lift, like the reputation marks. */
   svg.dg-icon:is([data-icon="profile"],[data-icon="user"],[data-icon="calendar"],[data-icon="bell"],[data-icon="mail"],[data-icon="lock"],[data-icon="shield"],[data-icon="sliders"],[data-icon="clock"],[data-icon="eye"],[data-icon="book"],[data-icon="cpu"],[data-icon="chart"],[data-icon="tool"],[data-icon="layers"],[data-icon="sparkle"],[data-icon="save"],[data-icon="bookmark"],[data-icon="comment"],[data-icon="message"],[data-icon="share"],[data-icon="upload"],[data-icon="grid"],[data-icon="more"],[data-icon="info"],[data-icon="flame"],[data-icon="people"]):not(:is(
-      .navigation-launch, .dg-hero-flow, .card-icon, [aria-pressed="true"], .is-saved, .lq-button,
+      .navigation-launch, .card-icon, [aria-pressed="true"], .is-saved, .lq-button,
       [class*="primary"], [class*="cta"], .button-dark, .news-filters,
       [data-news-cat], .dg-forum-nav [aria-current="page"], .site-footer, footer
     ) svg) {
