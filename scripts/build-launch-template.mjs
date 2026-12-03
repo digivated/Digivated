@@ -18,6 +18,7 @@ if (process.env.VERCEL === '1') { await rm('dist/creator',{recursive:true}); awa
 if (process.env.VERCEL === '1') {
   // Preview HTML responses get a toolbar script appended. These paths are served
   // by functions that return the exact plain-text body instead.
+  // BingSiteAuth.xml stays in dist. Bing fetches that exact root file, and it is not HTML.
   await rm('dist/sitemap.xml', { force: true });
   await rm('dist/googlef8b001e22ee0d4b9.html', { force: true });
 }
