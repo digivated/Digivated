@@ -645,3 +645,11 @@
   #digivated-root .dg-workspace .dg-shell .dg-shell-icon .dg-shell-badge { position: absolute !important; top: 5px !important; right: 5px !important; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 999px; background: #e5484d !important; color: #fff !important; font: 700 10px/16px var(--fl-sans, system-ui) !important; text-align: center; box-shadow: 0 0 0 2px #f3f3f6 !important; }
 }
 }
+
+/* Text cursor (Dec 2): an older dark theme painted the caret white on every field,
+   so it vanished in the white inputs. It now follows each field's own text color. */
+@layer clean-first {
+  #digivated-root :is(input:not([type=checkbox],[type=radio],[type=range],[type=file],[type=hidden],[type=color]), textarea, [contenteditable]:not([contenteditable=false])) {
+    caret-color: currentColor !important;
+  }
+}
