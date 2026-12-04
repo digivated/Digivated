@@ -1,0 +1,17 @@
+---
+import { siteLanguages } from '../data/languages.mjs';
+import '../styles/language-picker.css';
+---
+<div class="dg-lang notranslate" translate="no" data-lang-picker>
+  <button type="button" class="dg-lang-trigger" aria-haspopup="listbox" aria-expanded="false" aria-controls="dg-lang-list" aria-label="Language: English. Change language">
+    <svg class="dg-lang-globe" width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.7"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+    <span data-lang-current>English</span>
+    <svg class="dg-lang-caret" width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m6 9 6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </button>
+  <ul class="dg-lang-list" id="dg-lang-list" role="listbox" aria-label="Choose a language" hidden>
+    {siteLanguages.map(([code, name]) => <li role="option" tabindex="-1" data-lang={code} lang={code} aria-selected={code === 'en' ? 'true' : 'false'}>{name}</li>)}
+  </ul>
+</div>
+<script>
+import '../scripts/language-picker.js';
+</script>

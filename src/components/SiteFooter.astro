@@ -2,6 +2,7 @@
 import { footerGroups, footerSocial } from '../data/site-navigation.mjs';
 import { brandSvg } from '../lib/social-brands.mjs';
 import BugReport from './BugReport.astro';
+import LanguagePicker from './LanguagePicker.astro';
 import '../styles/site-footer.css';
 
 const bugHref = 'mailto:digivatedbiz@gmail.com?subject=Digivated%20bug%20report';
@@ -51,12 +52,13 @@ const bugHref = 'mailto:digivatedbiz@gmail.com?subject=Digivated%20bug%20report'
         </div>
       </div>
       <div class="dg-footer-meta">
-        <small><a class="dg-footer-brand" href="/">© {new Date().getFullYear()} Digivated</a></small>
+        <small><a class="dg-footer-brand notranslate" translate="no" href="/">© {new Date().getFullYear()} Digivated</a></small>
         <a class="dg-footer-help" href={bugHref} data-bug-open>Report a bug</a>
         <a class="dg-footer-help" href="/privacy#privacy-analytics" data-cookie-settings>Cookie settings</a>
+        <LanguagePicker/>
       </div>
     </div>
-    <div class="dg-footer-wordmark" aria-hidden="true">{'Digivated'.split('').map(letter => <span>{letter}</span>)}</div>
+    <div class="dg-footer-wordmark notranslate" translate="no" aria-hidden="true">{'Digivated'.split('').map(letter => <span>{letter}</span>)}</div>
   </div>
 </footer>
 <BugReport/>
