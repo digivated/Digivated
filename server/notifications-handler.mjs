@@ -1,5 +1,6 @@
 import { redisClient } from './submissions.mjs';
 import { ownedSubmissions, verifiedAccount } from './project-account.mjs';
+import { quietAutoFollow } from './auto-follow.mjs';
 import {
   notificationSummary, listNotifications, saveNotificationPreferences, reconcileProjectApprovals,
   markNotificationRead, markAllNotificationsRead, clearNotifications,
@@ -20,6 +21,8 @@ export function makeNotificationsHandler(deps = {}) {
       if (!account) return send(401, {error:'Sign in to view notifications.'});
       const redis = deps.redis || redisClient(env);
       const action = new URL(req.url, 'https://digivated.com').searchParams.get('action') || 'list';
+      // New accounts follow Digivated the first time the bell loads (once per account, never blocks).
+      if (!deps.redis && req.method === 'GET' && action === 'summary') await quietAutoFollow(redis, account.id);
       if (req.method === 'GET') {
         if (action === 'summary') return send(200, await notificationSummary(redis, account.id));
         if (action === 'list') {
