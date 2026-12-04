@@ -3,6 +3,7 @@
 // where that cookie asks for a translation, Google's page translator is loaded on demand
 // and translates the page in place (same domain, so sign-in and live data keep working).
 const COOKIE = 'googtrans';
+const PARAM = 'dg_lang';
 const SCRIPT = 'https://translate.google.com/translate_a/element.js?cb=dgTranslateInit';
 
 function chosenLanguage() {
@@ -25,12 +26,34 @@ function setLanguage(code) {
   }
   if (code !== 'en') document.cookie = `${COOKIE}=/en/${code}; path=/; max-age=31536000; SameSite=Lax`;
   try { localStorage.setItem('dg-language', code); } catch {}
-  location.reload();
+  if (code === 'en') location.reload();
+  else location.replace(withParam(code));
 }
 
-function loadTranslator(languages) {
+// A page the browser already has in its cache comes back with the policy it was first served
+// with, which blocks the translator. Asking for the address with an extra parameter always
+// fetches a fresh copy with the translator's policy; the parameter is removed once it loads.
+function withParam(code) {
+  const url = new URL(location.href);
+  url.searchParams.set(PARAM, code);
+  return url.toString();
+}
+
+function stripParam() {
+  const url = new URL(location.href);
+  if (!url.searchParams.has(PARAM)) return false;
+  url.searchParams.delete(PARAM);
+  history.replaceState(history.state, '', url.pathname + url.search + url.hash);
+  return true;
+}
+
+function loadTranslator(languages, code, fresh) {
   if (window.__dgTranslateLoading) return;
   window.__dgTranslateLoading = true;
+  document.addEventListener('securitypolicyviolation', event => {
+    if (fresh || !String(event.blockedURI).startsWith('https://translate.google.com')) return;
+    location.replace(withParam(code));
+  });
   const host = document.createElement('div');
   host.id = 'dg-translate-host';
   host.hidden = true;
@@ -60,7 +83,8 @@ function init(picker) {
   label.textContent = active.textContent;
   trigger.setAttribute('aria-label', `Language: ${active.textContent}. Change language`);
   options.forEach(o => o.setAttribute('aria-selected', String(o === active)));
-  if (current !== 'en') loadTranslator(codes.filter(c => c !== 'en'));
+  const fresh = stripParam();
+  if (current !== 'en') loadTranslator(codes.filter(c => c !== 'en'), current, fresh);
 
   const open = () => {
     // open toward whichever side has room, so the menu never runs off a narrow screen
