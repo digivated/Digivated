@@ -1,0 +1,259 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Indie boom</title>
+<style>
+html,body{margin:0;background:#0A0912;overflow:hidden}
+svg{display:block;width:1600px;height:900px;font-family:Inter,'Helvetica Neue',Arial,sans-serif}
+</style></head><body>
+<svg id="s" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900"></svg>
+<script>
+const C={bg:'#0A0912',tx:'#F4F2FF',mut:'#9A96B5',vio:'#8B6CFF',cy:'#27E0F0',amb:'#FFD24A',mint:'#5FE3B2',pink:'#FF6FB5'};
+const DMARK="M0,0 H84 A100,100 0 0 1 84,200 H0 Z M46,46 V154 H84 A54,54 0 0 0 84,46 Z";
+const SWOOSH="M-30.0,214.5L-17.1,217.6L-4.5,218.9L7.8,218.9L19.7,217.8L31.3,215.5L42.6,212.1L53.4,207.6L63.8,202.1L73.8,195.6L83.2,188.2L92.2,180.1L100.8,171.2L108.9,161.6L116.7,151.4L124.0,140.7L131.0,129.6L137.8,117.9L144.2,105.9L150.5,93.5L156.6,80.9L185.1,94.2L171.0,1.5L90.9,50.2L119.4,63.5L118.0,66.6L113.7,75.8L108.0,87.7L102.3,99.2L96.7,110.2L91.0,120.8L85.3,130.9L79.5,140.5L73.6,149.5L67.5,158.0L61.2,165.9L54.7,173.3L47.8,180.1L40.5,186.4L32.8,192.1L24.4,197.2L15.2,201.8L5.3,205.7L-5.4,208.8L-17.2,211.3L-30.0,213.5Z";
+
+// ---------- timeline ----------
+const T={s1:[0,3.4],s2:[3.4,10.6],s3:[10.6,17.4],s4:[17.4,23.8],s5:[23.8,29.4],s6:[29.4,33.0]};
+const DUR=33.0;
+
+const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
+const seg=(t,a,b)=>clamp((t-a)/(b-a));
+const eo=x=>1-Math.pow(1-x,3);
+const eio=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;
+const eob=x=>{const c1=1.3,c3=c1+1;return 1+c3*Math.pow(x-1,3)+c1*Math.pow(x-1,2)};
+const fmt=n=>Math.round(n).toLocaleString('en-US');
+const lerp=(a,b,x)=>a+(b-a)*x;
+
+function T_(x,y,s,size,w,fill,o={}){
+  const a=o.anchor||'start',op=o.op==null?1:o.op,ls=o.ls||0;
+  return `<text x="${x}" y="${y}" font-size="${size}" font-weight="${w}" fill="${fill}" text-anchor="${a}" opacity="${op}" letter-spacing="${ls}" style="font-variant-numeric:tabular-nums">${s}</text>`;
+}
+function R(x,y,w,h,r,fill,o={}){
+  return `<rect x="${x}" y="${y}" width="${Math.max(0,w)}" height="${Math.max(0,h)}" rx="${r}" fill="${fill}"${o.stroke?` stroke="${o.stroke}" stroke-width="${o.sw||1}"`:''}${o.op!=null?` opacity="${o.op}"`:''}${o.f?` filter="url(#${o.f})"`:''}/>`;
+}
+function logo(x,y,h,fg,bgc){const s=h/221;
+  return `<g transform="translate(${x} ${y}) scale(${s.toFixed(4)}) translate(31 1)"><path d="${DMARK}" fill="${fg}" fill-rule="evenodd"/><path d="${SWOOSH}" fill="${bgc}" stroke="${bgc}" stroke-width="22" stroke-linejoin="round"/><path d="${SWOOSH}" fill="${fg}"/></g>`}
+function grp(op,dy,inner){return `<g opacity="${op.toFixed(3)}" transform="translate(0 ${dy.toFixed(2)})">${inner}</g>`}
+function sceneFade(t,[a,b],i=.4,o=.4){
+  const fi=eo(seg(t,a,a+i)), fo=1-eio(seg(t,b-o,b));
+  return {op:Math.min(fi,fo), dy:(1-fi)*14-(1-fo)*10, vis:t>=a&&t<b};
+}
+function chip(x,y,label,col,op=1){
+  const w=label.length*15.4+70;
+  return `<g opacity="${op}"><rect x="${x}" y="${y}" width="${w}" height="46" rx="23" fill="${col}" fill-opacity="0.10" stroke="${col}" stroke-width="2"/><circle cx="${x+26}" cy="${y+23}" r="6" fill="${col}"/>${T_(x+44,y+30,label,19,800,C.tx,{ls:3})}</g>`;
+}
+function glass(x,y,w,h,r=26,hi){
+  return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="url(#glassf)" stroke="${hi||'url(#glasss)'}" stroke-width="2"/>`;
+}
+function dots(x,y,n,pitch,r,col,progress){
+  let o='';const lit=Math.round(n*progress);
+  for(let i=0;i<100;i++){
+    const cx=x+(i%10)*pitch+r, cy=y+Math.floor(i/10)*pitch+r;
+    const on=i<lit;
+    o+=`<circle cx="${cx}" cy="${cy}" r="${r}" fill="${on?col:'#fff'}" fill-opacity="${on?1:.1}"/>`;
+  }
+  return o;
+}
+
+const defs=`<defs>
+<linearGradient id="glassf" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".07"/><stop offset="1" stop-color="#fff" stop-opacity=".02"/></linearGradient>
+<linearGradient id="glasss" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8B6CFF" stop-opacity=".9"/><stop offset="1" stop-color="#27E0F0" stop-opacity=".9"/></linearGradient>
+<linearGradient id="gtx" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8B6CFF"/><stop offset="1" stop-color="#27E0F0"/></linearGradient>
+<linearGradient id="bar" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#6A4DFF"/><stop offset="1" stop-color="#8B6CFF"/></linearGradient>
+<linearGradient id="barhi" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#27A9F0"/><stop offset="1" stop-color="#27E0F0"/></linearGradient>
+<linearGradient id="baramb" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#FF9A3D"/><stop offset="1" stop-color="#FFD24A"/></linearGradient>
+<radialGradient id="g1"><stop offset="0" stop-color="#6A4DFF" stop-opacity=".45"/><stop offset="1" stop-color="#6A4DFF" stop-opacity="0"/></radialGradient>
+<radialGradient id="g2"><stop offset="0" stop-color="#27E0F0" stop-opacity=".28"/><stop offset="1" stop-color="#27E0F0" stop-opacity="0"/></radialGradient>
+<filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="9"/></filter>
+<pattern id="grid" width="80" height="80" patternUnits="userSpaceOnUse"><path d="M80 0H0V80" fill="none" stroke="#fff" stroke-opacity=".035" stroke-width="1"/></pattern>
+</defs>`;
+
+function bg(t){
+  const a=t*0.18;
+  return `<rect width="1600" height="900" fill="${C.bg}"/><rect width="1600" height="900" fill="url(#grid)"/>
+  <circle cx="${240+Math.sin(a)*70}" cy="${160+Math.cos(a*1.3)*40}" r="560" fill="url(#g1)"/>
+  <circle cx="${1380+Math.cos(a*.9)*70}" cy="${760+Math.sin(a)*40}" r="560" fill="url(#g2)"/>`;
+}
+const SRC=[
+ [T.s2,'Sources: Carta Solo Founders Report 2025 · Stripe Atlas (May 28, 2026)'],
+ [T.s3,'Sources: Sensor Tower via The Atlantic (Oct 28, 2026) · Apple Transparency Reports'],
+ [T.s4,'Source: Stripe Atlas, solo-founder data (May 28, 2026)'],
+ [T.s5,'Sources: RevenueCat State of Subscription Apps 2026 · Apple (May 2026)'],
+];
+function footer(t){
+  const op=eo(seg(t,.2,.9))*(1-eio(seg(t,T.s6[0]-.1,T.s6[0]+.3)));
+  let src='@digivatedx';
+  for(const [r,s] of SRC){ if(t>=r[0]-.2&&t<r[1]) src=s+' · @digivatedx'; }
+  return `<g opacity="${op}">${logo(96,826,34,'#F4F2FF',C.bg)}${T_(148,849,src,18,500,C.mut)}</g>`;
+}
+function progress(t){return `<rect x="0" y="896" width="${1600*clamp(t/DUR)}" height="4" fill="url(#gtx)"/>`}
+
+// ---------- Scene 1: title ----------
+function s1(t){
+  const f=sceneFade(t,T.s1,.5,.45); if(!f.vis) return '';
+  const lt=t-T.s1[0];
+  let o=chip(96,208,'INDIE BUILDING · 2026',C.cy,eo(seg(lt,.1,.6)));
+  const l1=eo(seg(lt,.25,.85)), l2=eo(seg(lt,.45,1.05));
+  o+=`<g opacity="${l1}" transform="translate(0 ${(1-l1)*28})">${T_(96,420,'The indie boom,',124,800,C.tx,{ls:-3})}</g>`;
+  o+=`<g opacity="${l2}" transform="translate(0 ${(1-l2)*28})"><text x="96" y="552" font-size="124" font-weight="800" fill="url(#gtx)" letter-spacing="-3">in numbers.</text></g>`;
+  // four keyword pills
+  const kw=[['PEOPLE',C.cy],['APPS',C.vio],['MONEY',C.amb],['NOISE',C.pink]];
+  let x=96;
+  kw.forEach((k,i)=>{
+    const p=eob(seg(lt,1.1+i*.22,1.6+i*.22)), w=k[0].length*17+62;
+    o+=`<g opacity="${clamp(p)}" transform="translate(${x} ${660+(1-p)*18})"><rect width="${w}" height="58" rx="29" fill="${k[1]}" fill-opacity=".12" stroke="${k[1]}" stroke-width="2"/>${T_(w/2,38,k[0],22,800,C.tx,{anchor:'middle',ls:3})}</g>`;
+    x+=w+16;
+  });
+  return grp(f.op,f.dy,o);
+}
+
+// ---------- Scene 2: builders (solo share) ----------
+function s2(t){
+  const f=sceneFade(t,T.s2,.45,.45); if(!f.vis) return '';
+  const lt=t-T.s2[0];
+  let o='';
+  o+=`<g opacity="${eo(seg(lt,.1,.6))}">${T_(96,120,'More people are building solo',46,800,C.tx)}${T_(96,160,'Share of new startups founded by one person',24,500,C.mut)}</g>`;
+  const P=[
+   {x:96, tag:'CARTA · 2019', pct:23.7, col:C.vio, cap:'of new startups were solo-founded', note:'Carta Solo Founders Report 2025'},
+   {x:576,tag:'CARTA · FIRST HALF 2025', pct:36.3, col:C.cy, cap:'of new startups were solo-founded', note:'Carta Solo Founders Report 2025'},
+   {x:1056,tag:'STRIPE ATLAS · Q2 2026 SO FAR', pct:63, col:C.amb, cap:'of C corps formed were solo-founded', note:'All-time high for Atlas (data to May 20)'},
+  ];
+  P.forEach((p,i)=>{
+    const st=.5+i*.7, q=eob(seg(lt,st,st+.6)), fill=eio(seg(lt,st+.3,st+1.7));
+    const y=210,h=560,cw=448;
+    o+=`<g opacity="${clamp(q)}" transform="translate(0 ${(1-q)*28})">${glass(p.x,y,cw,h,26,i===2?C.amb:null)}
+     ${T_(p.x+36,y+54,p.tag,16,800,i===2?C.amb:C.mut,{ls:2.5})}
+     ${dots(p.x+(cw-292)/2,y+88,Math.round(p.pct),30,11,p.col,fill)}
+     ${T_(p.x+cw/2,y+470,(p.pct*fill).toFixed(p.pct%1?1:0)+'%',92,800,p.col===C.vio?C.tx:p.col,{anchor:'middle'})}
+     ${T_(p.x+cw/2,y+508,p.cap,22,600,C.tx,{anchor:'middle'})}
+     ${T_(p.x+cw/2,y+538,p.note,17,500,C.mut,{anchor:'middle'})}</g>`;
+  });
+  o+=`<g opacity="${eo(seg(lt,3.6,4.2))}">${T_(96,800,'Each dot is 1 in 100 new startups. Carta and Stripe measure different samples, so they are not one series.',19,500,C.mut)}</g>`;
+  return grp(f.op,f.dy,o);
+}
+
+// ---------- Scene 3: supply (apps) ----------
+function s3(t){
+  const f=sceneFade(t,T.s3,.45,.45); if(!f.vis) return '';
+  const lt=t-T.s3[0];
+  let o=chip(96,118,'SUPPLY',C.vio,eo(seg(lt,.1,.6)));
+  const np=eio(seg(lt,.5,2.2));
+  const big=eo(seg(lt,.4,.9));
+  o+=`<g opacity="${big}" transform="translate(0 ${(1-big)*24})"><text x="96" y="340" font-size="170" font-weight="800" fill="url(#gtx)" letter-spacing="-4" style="font-variant-numeric:tabular-nums">${(1.3*np).toFixed(1)}M</text></g>`;
+  o+=`<g opacity="${eo(seg(lt,.8,1.4))}">${T_(100,398,'new iOS and Google Play apps',32,700,C.tx)}${T_(100,438,'released in the first half of 2026',32,700,C.tx)}</g>`;
+  const l3=eo(seg(lt,2.2,2.9));
+  o+=`<g opacity="${l3}" transform="translate(0 ${(1-l3)*14})"><rect x="96" y="490" width="640" height="120" rx="24" fill="${C.amb}" fill-opacity=".09" stroke="${C.amb}" stroke-opacity=".55" stroke-width="2"/>
+    ${T_(124,540,'Double the first half of 2024 or 2025',30,800,C.tx)}
+    ${T_(124,580,'Sensor Tower estimate, via The Atlantic (Oct 28, 2026)',21,500,C.mut)}</g>`;
+  // card
+  const cx=860,cy=92,cw=644,chh=700;
+  o+=`<g opacity="${eo(seg(lt,.2,.8))}">${glass(cx,cy,cw,chh)}${T_(cx+36,cy+58,'APP STORE SUBMISSIONS REVIEWED BY APPLE',18,800,C.mut,{ls:2.5})}</g>`;
+  const data=[['2022',6.10],['2023',6.89],['2024',7.77],['2025',9.10]];
+  const base=cy+chh-124, topv=10, chart=410;
+  const bw=104,gap=(cw-72-4*bw)/3;
+  o+=`<line x1="${cx+28}" x2="${cx+cw-28}" y1="${base}" y2="${base}" stroke="#fff" stroke-opacity=".25" stroke-width="2"/>`;
+  data.forEach((d,i)=>{
+    const st=1.0+i*.45, p=eob(seg(lt,st,st+.8)), x=cx+36+i*(bw+gap), h=d[1]/topv*chart*p, last=i===3;
+    if(last&&p>.05) o+=R(x,base-h,bw,h,10,C.amb,{f:'glow',op:.35});
+    o+=R(x,base-h,bw,h,10,last?'url(#baramb)':'url(#bar)');
+    if(p>.4) o+=T_(x+bw/2,base-h-14,(d[1]*clamp(p)).toFixed(2)+'M',26,800,last?C.amb:C.tx,{anchor:'middle'});
+    o+=T_(x+bw/2,base+34,d[0],20,600,C.mut,{anchor:'middle'});
+  });
+  const pill=eob(seg(lt,3.2,3.9));
+  if(pill>0){o+=`<g opacity="${clamp(pill)}" transform="translate(${cx+cw-170} ${cy+120}) scale(${clamp(pill,0,1.05)})"><rect x="-96" y="-24" width="192" height="48" rx="24" fill="${C.amb}"/>${T_(0,8,'+17% vs 2024',21,900,C.bg,{anchor:'middle'})}</g>`}
+  const nt=eo(seg(lt,4.2,4.9));
+  o+=`<g opacity="${nt}">${T_(cx+36,cy+chh-34,'Over 2 million of the 9.1M were rejected in 2025.',21,600,C.tx)}</g>`;
+  return grp(f.op,f.dy,o);
+}
+
+// ---------- Scene 4: money ----------
+function s4(t){
+  const f=sceneFade(t,T.s4,.45,.45); if(!f.vis) return '';
+  const lt=t-T.s4[0];
+  let o=chip(96,118,'MONEY',C.amb,eo(seg(lt,.1,.6)));
+  const hl=eo(seg(lt,.3,.9));
+  o+=`<g opacity="${hl}" transform="translate(0 ${(1-hl)*24})">${T_(96,282,'The money is real,',74,800,C.tx,{ls:-2})}</g>`;
+  const h2=eo(seg(lt,.5,1.1));
+  o+=`<g opacity="${h2}" transform="translate(0 ${(1-h2)*24})"><text x="96" y="364" font-size="74" font-weight="800" fill="url(#gtx)" letter-spacing="-2">and lopsided.</text></g>`;
+  const st=eo(seg(lt,1.2,1.9));
+  o+=`<g opacity="${st}" transform="translate(0 ${(1-st)*16})"><rect x="96" y="430" width="640" height="190" rx="24" fill="${C.cy}" fill-opacity=".08" stroke="${C.cy}" stroke-opacity=".55" stroke-width="2"/>
+    ${T_(124,520,'A third more',72,800,C.cy)}
+    ${T_(124,566,'solopreneurs earn over $100K a year',26,700,C.tx)}
+    ${T_(124,600,'than in 2022, per Stripe',22,500,C.mut)}</g>`;
+  // card
+  const cx=860,cy=92,cw=644,chh=700;
+  o+=`<g opacity="${eo(seg(lt,.2,.8))}">${glass(cx,cy,cw,chh)}${T_(cx+36,cy+58,'SOLO-FOUNDED ATLAS STARTUPS',18,800,C.mut,{ls:2.5})}
+   ${T_(cx+36,cy+92,'First-six-month revenue, 2025 vs 2024',20,500,C.mut)}</g>`;
+  const zero=cy+290, sc=5.2;
+  o+=`<line x1="${cx+36}" x2="${cx+cw-36}" y1="${zero}" y2="${zero}" stroke="#fff" stroke-opacity=".3" stroke-width="2"/>`;
+  const bars=[['TOP 10%',19,C.cy,0],['MEDIAN',-23,C.pink,1]];
+  bars.forEach((b,i)=>{
+    const p=eob(seg(lt,1.4+i*.5,2.3+i*.5)), x=cx+110+i*250, bw=140, hh=Math.abs(b[1])*sc*p;
+    const y=b[1]>0?zero-hh:zero;
+    o+=R(x,y,bw,hh,10,b[2],{op:.95});
+    if(p>.4){const ty=b[1]>0?zero-hh-14:zero+hh+36;
+      o+=T_(x+bw/2,ty,(b[1]>0?'+':'−')+Math.round(Math.abs(b[1])*clamp(p))+'%',40,800,b[2],{anchor:'middle'});}
+    o+=T_(x+bw/2,b[1]>0?zero+30:zero-14,b[0],18,800,C.mut,{anchor:'middle',ls:2});
+  });
+  // gap bars
+  const gy=cy+510;
+  const gp=eo(seg(lt,3.0,3.6));
+  o+=`<g opacity="${gp}">${T_(cx+36,gy-30,'Top decile earns this many times the median',20,600,C.tx)}</g>`;
+  const wmax=cw-72-250;
+  [[ 'Four years ago',34,C.vio,3.1],['In 2025',61,C.amb,3.5]].forEach((g,i)=>{
+    const p=eio(seg(lt,g[3],g[3]+1.0)), y=gy+i*64;
+    o+=`<g opacity="${gp}">${T_(cx+36,y+31,g[0],19,600,C.mut)}</g>`;
+    o+=R(cx+200,y+4,wmax*(g[1]/61)*p,36,10,g[2]);
+    if(p>.3) o+=T_(cx+200+wmax*(g[1]/61)*p+14,y+34,'~'+Math.round(g[1]*p)+'x',32,800,g[2]);
+  });
+  return grp(f.op,f.dy,o);
+}
+
+// ---------- Scene 5: saturation ----------
+function s5(t){
+  const f=sceneFade(t,T.s5,.45,.45); if(!f.vis) return '';
+  const lt=t-T.s5[0];
+  let o=chip(96,118,'SATURATION',C.pink,eo(seg(lt,.1,.6)));
+  const hl=eo(seg(lt,.3,.9));
+  o+=`<g opacity="${hl}" transform="translate(0 ${(1-hl)*24})">${T_(96,282,'Most new apps',80,800,C.tx,{ls:-2})}</g>`;
+  const h2=eo(seg(lt,.5,1.1));
+  o+=`<g opacity="${h2}" transform="translate(0 ${(1-h2)*24})"><text x="96" y="366" font-size="80" font-weight="800" fill="url(#gtx)" letter-spacing="-2">miss $1K a month.</text></g>`;
+  o+=`<g opacity="${eo(seg(lt,.9,1.5))}">${T_(100,420,'Newly launched apps, first two years',30,600,C.mut)}</g>`;
+  const st=eo(seg(lt,3.2,3.9));
+  o+=`<g opacity="${st}" transform="translate(0 ${(1-st)*16})"><rect x="96" y="470" width="640" height="150" rx="24" fill="${C.pink}" fill-opacity=".09" stroke="${C.pink}" stroke-opacity=".55" stroke-width="2"/>
+    ${T_(124,520,'About 75% drop off',34,800,C.tx)}
+    ${T_(124,562,'between $1K and $10K a month, per RevenueCat',24,500,C.mut)}
+    ${T_(124,596,'115,000+ apps, $16B+ in revenue analysed',22,500,C.mut)}</g>`;
+  const cx=860,cy=92,cw=644,chh=700;
+  o+=`<g opacity="${eo(seg(lt,.2,.8))}">${glass(cx,cy,cw,chh)}${T_(cx+36,cy+58,'SHARE THAT HIT MONTHLY REVENUE',18,800,C.mut,{ls:2.5})}</g>`;
+  const G=[{tag:'$1,000 / MONTH',pct:17.3,col:C.cy,x:cx+54},{tag:'$10,000 / MONTH',pct:4.6,col:C.amb,x:cx+54+253+46}];
+  G.forEach((g,i)=>{
+    const s0=.9+i*.9, q=eob(seg(lt,s0,s0+.6)), fill=eio(seg(lt,s0+.3,s0+1.8));
+    o+=`<g opacity="${clamp(q)}" transform="translate(0 ${(1-q)*24})">
+      ${T_(g.x,cy+140,g.tag,18,800,g.col,{ls:2})}
+      ${dots(g.x,cy+170,Math.round(g.pct),26,9.5,g.col,fill)}
+      ${T_(g.x,cy+520,(g.pct*fill).toFixed(1)+'%',80,800,g.col)}
+      ${T_(g.x,cy+560,'of new apps',22,600,C.tx)}</g>`;
+  });
+  o+=`<g opacity="${eo(seg(lt,3.6,4.2))}">${T_(cx+36,cy+chh-60,'Each dot is 1 in 100 new apps.',20,500,C.mut)}${T_(cx+36,cy+chh-30,'Apps on RevenueCat, so subscription apps only.',20,500,C.mut)}</g>`;
+  return grp(f.op,f.dy,o);
+}
+
+// ---------- Scene 6: outro ----------
+function s6(t){
+  const f=sceneFade(t,T.s6,.5,.1); if(!f.vis) return '';
+  const lt=t-T.s6[0];
+  const a=eo(seg(lt,.1,.8)),b=eo(seg(lt,.4,1.1)),b2=eo(seg(lt,.7,1.4)),c=eo(seg(lt,1.1,1.8));
+  let o=`<g opacity="${a}" transform="translate(800 120) scale(${.95+.05*a})">${logo(-45,0,110,'#F4F2FF',C.bg)}</g>`;
+  o+=`<g opacity="${b}" transform="translate(0 ${(1-b)*20})">${T_(800,370,'Building got easier.',100,800,C.tx,{anchor:'middle',ls:-2})}</g>`;
+  o+=`<g opacity="${b2}" transform="translate(0 ${(1-b2)*20})"><text x="800" y="490" font-size="100" font-weight="800" fill="url(#gtx)" text-anchor="middle" letter-spacing="-2">Standing out didn't.</text></g>`;
+  o+=`<g opacity="${c}">${T_(800,580,'@digivatedx',36,700,C.tx,{anchor:'middle'})}
+   ${T_(800,690,'Carta Solo Founders Report 2025 · Stripe Atlas, May 28, 2026 · RevenueCat State of Subscription Apps 2026',19,500,C.mut,{anchor:'middle'})}
+   ${T_(800,720,'Sensor Tower via The Atlantic, Oct 28, 2026 · Apple App Store Transparency Reports, 2022 to 2025',19,500,C.mut,{anchor:'middle'})}</g>`;
+  return grp(f.op,f.dy,o);
+}
+
+function render(t){
+  document.getElementById('s').innerHTML=defs+bg(t)+s1(t)+s2(t)+s3(t)+s4(t)+s5(t)+s6(t)+footer(t)+progress(t);
+}
+window.render=render; window.DUR=DUR;
+render(0);
+</script></body></html>
