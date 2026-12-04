@@ -3,6 +3,7 @@ import { timingSafeEqual } from 'node:crypto';
 import { projectPublic, SAVE_EDIT, validId } from './admin-store.mjs';
 import { AdminError } from './admin-auth.mjs';
 import { redisClient } from './submissions.mjs';
+import { syncAutoFollows } from './auto-follow.mjs';
 import { readProjectSite, hasProjectBadge, badgeProblem } from './project-site.mjs';
 import { finalizeLastWeek } from './launch-score.mjs';
 import { sendProjectUpdate, sendBadgeEmail } from './account-mail.mjs';
@@ -229,6 +230,8 @@ export function makeBadgeCheckHandler(deps={}){
   try{
    const result=await checkPendingBadges(deps.redis||redisClient(env),{now:(deps.now||Date.now)(),...(deps.readSite?{readSite:deps.readSite}:{}),...(deps.mail?{mail:deps.mail}:{}),...(silent?{silent:true,maxChecks:80,budgetMs:100_000,mail:async()=>'skipped'}:{})});
    console.info('Badge check run',{waiting:result.waiting,verified:result.verified,reminded:result.reminded,errors:result.errors,silent});
+   // Every account follows Digivated. Runs after the badge work and can never fail it.
+   if(!deps.redis)await syncAutoFollows(env,redisClient(env)).then(r=>r.followed&&console.info('Auto-follow',r)).catch(()=>{});
    return send(200,result);
   }catch{return send(503,{error:'Badge check could not finish. Nothing was changed.'});}
  };
