@@ -27,6 +27,7 @@ for (const width of [390, 1440]) {
     await page.locator('.dg-lang-trigger').evaluate(el => el.scrollIntoView({ block: 'center' }));
     const cookie = (await context.cookies()).find(c => c.name === 'googtrans');
     expect(cookie?.value).toBe('/en/es');
+    await expect.poll(() => new URL(page.url()).search).toBe('');
     await expect(page.locator('.dg-lang-trigger')).toContainText('Español');
     await expect.poll(() => translatorRequested).toBe(true);
     await page.locator('.dg-lang-trigger').evaluate(el => el.scrollIntoView({ block: 'center' }));
