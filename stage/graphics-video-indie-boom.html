@@ -73,10 +73,10 @@ function bg(t){
   <circle cx="${1380+Math.cos(a*.9)*70}" cy="${760+Math.sin(a)*40}" r="560" fill="url(#g2)"/>`;
 }
 const SRC=[
- [T.s2,'Sources: Carta Solo Founders Report 2025 · Stripe Atlas (May 28, 2026)'],
- [T.s3,'Sources: Sensor Tower via The Atlantic (Oct 28, 2026) · Apple Transparency Reports'],
- [T.s4,'Source: Stripe Atlas, solo-founder data (May 28, 2026)'],
- [T.s5,'Sources: RevenueCat State of Subscription Apps 2026 · Apple (May 2026)'],
+ [T.s2,'Source: GitHub Octoverse 2026 (Oct 28, 2026)'],
+ [T.s3,'Source: Sensor Tower via The Atlantic (Oct 28, 2026)'],
+ [T.s4,'Source: Lovable, Two years of Lovable (Nov 18, 2026)'],
+ [T.s5,'Sources: Nicheloom (Nov 28) · The Startup Project (Nov 6)'],
 ];
 function footer(t){
   const op=eo(seg(t,.2,.9))*(1-eio(seg(t,T.s6[0]-.1,T.s6[0]+.3)));
@@ -90,7 +90,7 @@ function progress(t){return `<rect x="0" y="896" width="${1600*clamp(t/DUR)}" he
 function s1(t){
   const f=sceneFade(t,T.s1,.5,.45); if(!f.vis) return '';
   const lt=t-T.s1[0];
-  let o=chip(96,208,'INDIE BUILDING · 2026',C.cy,eo(seg(lt,.1,.6)));
+  let o=chip(96,208,'INDIE BUILDING · OCT-NOV 2026 DATA',C.cy,eo(seg(lt,.1,.6)));
   const l1=eo(seg(lt,.25,.85)), l2=eo(seg(lt,.45,1.05));
   o+=`<g opacity="${l1}" transform="translate(0 ${(1-l1)*28})">${T_(96,420,'The indie boom,',124,800,C.tx,{ls:-3})}</g>`;
   o+=`<g opacity="${l2}" transform="translate(0 ${(1-l2)*28})"><text x="96" y="552" font-size="124" font-weight="800" fill="url(#gtx)" letter-spacing="-3">in numbers.</text></g>`;
@@ -105,28 +105,36 @@ function s1(t){
   return grp(f.op,f.dy,o);
 }
 
-// ---------- Scene 2: builders (solo share) ----------
+// ---------- Scene 2: build (GitHub Octoverse) ----------
 function s2(t){
   const f=sceneFade(t,T.s2,.45,.45); if(!f.vis) return '';
   const lt=t-T.s2[0];
-  let o='';
-  o+=`<g opacity="${eo(seg(lt,.1,.6))}">${T_(96,120,'More people are building solo',46,800,C.tx)}${T_(96,160,'Share of new startups founded by one person',24,500,C.mut)}</g>`;
-  const P=[
-   {x:96, tag:'CARTA · 2019', pct:23.7, col:C.vio, cap:'of new startups were solo-founded', note:'Carta Solo Founders Report 2025'},
-   {x:576,tag:'CARTA · FIRST HALF 2025', pct:36.3, col:C.cy, cap:'of new startups were solo-founded', note:'Carta Solo Founders Report 2025'},
-   {x:1056,tag:'STRIPE ATLAS · Q2 2026 SO FAR', pct:63, col:C.amb, cap:'of C corps formed were solo-founded', note:'All-time high for Atlas (data to May 20)'},
-  ];
-  P.forEach((p,i)=>{
-    const st=.5+i*.7, q=eob(seg(lt,st,st+.6)), fill=eio(seg(lt,st+.3,st+1.7));
-    const y=210,h=560,cw=448;
-    o+=`<g opacity="${clamp(q)}" transform="translate(0 ${(1-q)*28})">${glass(p.x,y,cw,h,26,i===2?C.amb:null)}
-     ${T_(p.x+36,y+54,p.tag,16,800,i===2?C.amb:C.mut,{ls:2.5})}
-     ${dots(p.x+(cw-292)/2,y+88,Math.round(p.pct),30,11,p.col,fill)}
-     ${T_(p.x+cw/2,y+470,(p.pct*fill).toFixed(p.pct%1?1:0)+'%',92,800,p.col===C.vio?C.tx:p.col,{anchor:'middle'})}
-     ${T_(p.x+cw/2,y+508,p.cap,22,600,C.tx,{anchor:'middle'})}
-     ${T_(p.x+cw/2,y+538,p.note,17,500,C.mut,{anchor:'middle'})}</g>`;
+  let o=chip(96,118,'BUILD',C.cy,eo(seg(lt,.1,.6)));
+  const np=eio(seg(lt,.5,2.4)), big=eo(seg(lt,.4,.9));
+  o+=`<g opacity="${big}" transform="translate(0 ${(1-big)*24})"><text x="96" y="340" font-size="170" font-weight="800" fill="url(#gtx)" letter-spacing="-4" style="font-variant-numeric:tabular-nums">${(34.3*np).toFixed(1)}B</text></g>`;
+  o+=`<g opacity="${eo(seg(lt,.8,1.4))}">${T_(100,398,'commits pushed to GitHub in the',32,700,C.tx)}${T_(100,438,'12 months to Sep 30, 2026',32,700,C.tx)}</g>`;
+  const l3=eo(seg(lt,2.4,3.1));
+  o+=`<g opacity="${l3}" transform="translate(0 ${(1-l3)*14})"><rect x="96" y="490" width="640" height="120" rx="24" fill="${C.amb}" fill-opacity=".09" stroke="${C.amb}" stroke-opacity=".55" stroke-width="2"/>
+    ${T_(124,540,'More than 3x two years ago',30,800,C.tx)}
+    ${T_(124,580,'GitHub Octoverse 2026 (Oct 28), public and private repos',21,500,C.mut)}</g>`;
+  const cx=860,cy=92,cw=644,chh=700;
+  o+=`<g opacity="${eo(seg(lt,.2,.8))}">${glass(cx,cy,cw,chh)}${T_(cx+36,cy+58,'COMMITS ON GITHUB, PER YEAR',18,800,C.mut,{ls:2.5})}</g>`;
+  const data=[['2024',10.0],['2025',12.9],['2026',34.3]];
+  const base=cy+chh-210, topv=36, chart=340, bw=140, gap=(cw-72-3*bw)/2;
+  o+=`<line x1="${cx+28}" x2="${cx+cw-28}" y1="${base}" y2="${base}" stroke="#fff" stroke-opacity=".25" stroke-width="2"/>`;
+  data.forEach((d,i)=>{
+    const st=1.0+i*.5, p=eob(seg(lt,st,st+.9)), x=cx+36+i*(bw+gap), h=d[1]/topv*chart*p, last=i===2;
+    if(last&&p>.05) o+=R(x,base-h,bw,h,10,C.amb,{f:'glow',op:.35});
+    o+=R(x,base-h,bw,h,10,last?'url(#baramb)':'url(#bar)');
+    if(p>.4) o+=T_(x+bw/2,base-h-14,(d[1]*clamp(p)).toFixed(1)+'B',30,800,last?C.amb:C.tx,{anchor:'middle'});
+    o+=T_(x+bw/2,base+34,d[0],20,600,C.mut,{anchor:'middle'});
   });
-  o+=`<g opacity="${eo(seg(lt,3.6,4.2))}">${T_(96,800,'Each dot is 1 in 100 new startups. Carta and Stripe measure different samples, so they are not one series.',19,500,C.mut)}</g>`;
+  const tp=eob(seg(lt,3.4,4.1));
+  [['17.9B','pushes: more than 2024','and 2025 combined'],['1.3B','merged pull requests:','3.5M a day']].forEach((tl,i)=>{
+    const x=cx+36+i*((cw-72-16)/2+16), w=(cw-72-16)/2;
+    o+=`<g opacity="${clamp(tp)}" transform="translate(0 ${(1-tp)*14})"><rect x="${x}" y="${base+62}" width="${w}" height="112" rx="18" fill="#fff" fill-opacity=".05" stroke="#fff" stroke-opacity=".16" stroke-width="2"/>
+    ${T_(x+20,base+112,tl[0],44,800,C.cy)}${T_(x+20,base+142,tl[1],17,500,C.mut)}${T_(x+20,base+164,tl[2],17,500,C.mut)}</g>`;
+  });
   return grp(f.op,f.dy,o);
 }
 
@@ -135,74 +143,61 @@ function s3(t){
   const f=sceneFade(t,T.s3,.45,.45); if(!f.vis) return '';
   const lt=t-T.s3[0];
   let o=chip(96,118,'SUPPLY',C.vio,eo(seg(lt,.1,.6)));
-  const np=eio(seg(lt,.5,2.2));
-  const big=eo(seg(lt,.4,.9));
+  const np=eio(seg(lt,.5,2.2)), big=eo(seg(lt,.4,.9));
   o+=`<g opacity="${big}" transform="translate(0 ${(1-big)*24})"><text x="96" y="340" font-size="170" font-weight="800" fill="url(#gtx)" letter-spacing="-4" style="font-variant-numeric:tabular-nums">${(1.3*np).toFixed(1)}M</text></g>`;
   o+=`<g opacity="${eo(seg(lt,.8,1.4))}">${T_(100,398,'new iOS and Google Play apps',32,700,C.tx)}${T_(100,438,'released in the first half of 2026',32,700,C.tx)}</g>`;
   const l3=eo(seg(lt,2.2,2.9));
   o+=`<g opacity="${l3}" transform="translate(0 ${(1-l3)*14})"><rect x="96" y="490" width="640" height="120" rx="24" fill="${C.amb}" fill-opacity=".09" stroke="${C.amb}" stroke-opacity=".55" stroke-width="2"/>
     ${T_(124,540,'Double the first half of 2024 or 2025',30,800,C.tx)}
     ${T_(124,580,'Sensor Tower estimate, via The Atlantic (Oct 28, 2026)',21,500,C.mut)}</g>`;
-  // card
   const cx=860,cy=92,cw=644,chh=700;
-  o+=`<g opacity="${eo(seg(lt,.2,.8))}">${glass(cx,cy,cw,chh)}${T_(cx+36,cy+58,'APP STORE SUBMISSIONS REVIEWED BY APPLE',18,800,C.mut,{ls:2.5})}</g>`;
-  const data=[['2022',6.10],['2023',6.89],['2024',7.77],['2025',9.10]];
-  const base=cy+chh-124, topv=10, chart=410;
-  const bw=104,gap=(cw-72-4*bw)/3;
+  o+=`<g opacity="${eo(seg(lt,.2,.8))}">${glass(cx,cy,cw,chh)}${T_(cx+36,cy+58,'NEW APPS, FIRST HALF OF EACH YEAR',18,800,C.mut,{ls:2.5})}</g>`;
+  const data=[['H1 2024',0.65,1],['H1 2025',0.65,1],['H1 2026',1.3,0]];
+  const base=cy+chh-150, topv=1.5, chart=440, bw=148, gap=(cw-72-3*bw)/2;
   o+=`<line x1="${cx+28}" x2="${cx+cw-28}" y1="${base}" y2="${base}" stroke="#fff" stroke-opacity=".25" stroke-width="2"/>`;
   data.forEach((d,i)=>{
-    const st=1.0+i*.45, p=eob(seg(lt,st,st+.8)), x=cx+36+i*(bw+gap), h=d[1]/topv*chart*p, last=i===3;
+    const st=1.0+i*.5, p=eob(seg(lt,st,st+.9)), x=cx+36+i*(bw+gap), h=d[1]/topv*chart*p, last=i===2;
     if(last&&p>.05) o+=R(x,base-h,bw,h,10,C.amb,{f:'glow',op:.35});
-    o+=R(x,base-h,bw,h,10,last?'url(#baramb)':'url(#bar)');
-    if(p>.4) o+=T_(x+bw/2,base-h-14,(d[1]*clamp(p)).toFixed(2)+'M',26,800,last?C.amb:C.tx,{anchor:'middle'});
+    if(d[2]) o+=`<rect x="${x}" y="${base-h}" width="${bw}" height="${Math.max(0,h)}" rx="10" fill="#8B6CFF" fill-opacity=".18" stroke="#8B6CFF" stroke-width="2" stroke-dasharray="8 6"/>`;
+    else o+=R(x,base-h,bw,h,10,'url(#baramb)');
+    if(p>.4) o+=T_(x+bw/2,base-h-14,d[2]?'about half':(d[1]*clamp(p)).toFixed(1)+'M',d[2]?22:34,800,last?C.amb:C.mut,{anchor:'middle'});
     o+=T_(x+bw/2,base+34,d[0],20,600,C.mut,{anchor:'middle'});
   });
-  const pill=eob(seg(lt,3.2,3.9));
-  if(pill>0){o+=`<g opacity="${clamp(pill)}" transform="translate(${cx+cw-170} ${cy+120}) scale(${clamp(pill,0,1.05)})"><rect x="-96" y="-24" width="192" height="48" rx="24" fill="${C.amb}"/>${T_(0,8,'+17% vs 2024',21,900,C.bg,{anchor:'middle'})}</g>`}
-  const nt=eo(seg(lt,4.2,4.9));
-  o+=`<g opacity="${nt}">${T_(cx+36,cy+chh-34,'Over 2 million of the 9.1M were rejected in 2025.',21,600,C.tx)}</g>`;
+  o+=`<g opacity="${eo(seg(lt,3.2,3.9))}">${T_(cx+36,cy+chh-62,'Dashed bars are drawn at half of 2026, since Sensor Tower',19,500,C.mut)}${T_(cx+36,cy+chh-36,'says 2026 is double each. Exact earlier counts not published.',19,500,C.mut)}</g>`;
   return grp(f.op,f.dy,o);
 }
 
-// ---------- Scene 4: money ----------
+// ---------- Scene 4: money (Lovable) ----------
 function s4(t){
   const f=sceneFade(t,T.s4,.45,.45); if(!f.vis) return '';
   const lt=t-T.s4[0];
   let o=chip(96,118,'MONEY',C.amb,eo(seg(lt,.1,.6)));
   const hl=eo(seg(lt,.3,.9));
-  o+=`<g opacity="${hl}" transform="translate(0 ${(1-hl)*24})">${T_(96,282,'The money is real,',74,800,C.tx,{ls:-2})}</g>`;
+  o+=`<g opacity="${hl}" transform="translate(0 ${(1-hl)*24})">${T_(96,282,'Builders are',84,800,C.tx,{ls:-2})}</g>`;
   const h2=eo(seg(lt,.5,1.1));
-  o+=`<g opacity="${h2}" transform="translate(0 ${(1-h2)*24})"><text x="96" y="364" font-size="74" font-weight="800" fill="url(#gtx)" letter-spacing="-2">and lopsided.</text></g>`;
-  const st=eo(seg(lt,1.2,1.9));
-  o+=`<g opacity="${st}" transform="translate(0 ${(1-st)*16})"><rect x="96" y="430" width="640" height="190" rx="24" fill="${C.cy}" fill-opacity=".08" stroke="${C.cy}" stroke-opacity=".55" stroke-width="2"/>
-    ${T_(124,520,'A third more',72,800,C.cy)}
-    ${T_(124,566,'solopreneurs earn over $100K a year',26,700,C.tx)}
-    ${T_(124,600,'than in 2022, per Stripe',22,500,C.mut)}</g>`;
-  // card
+  o+=`<g opacity="${h2}" transform="translate(0 ${(1-h2)*24})"><text x="96" y="372" font-size="84" font-weight="800" fill="url(#gtx)" letter-spacing="-2">getting paid.</text></g>`;
+  const st=eo(seg(lt,1.4,2.1));
+  o+=`<g opacity="${st}" transform="translate(0 ${(1-st)*16})"><rect x="96" y="440" width="640" height="170" rx="24" fill="${C.amb}" fill-opacity=".09" stroke="${C.amb}" stroke-opacity=".55" stroke-width="2"/>
+    ${T_(124,492,'Lovable, two years in (Nov 18, 2026)',28,800,C.tx)}
+    ${T_(124,534,'Company-reported numbers, not audited.',22,500,C.mut)}
+    ${T_(124,568,'Payments counted only through Lovable Payments.',22,500,C.mut)}</g>`;
   const cx=860,cy=92,cw=644,chh=700;
-  o+=`<g opacity="${eo(seg(lt,.2,.8))}">${glass(cx,cy,cw,chh)}${T_(cx+36,cy+58,'SOLO-FOUNDED ATLAS STARTUPS',18,800,C.mut,{ls:2.5})}
-   ${T_(cx+36,cy+92,'First-six-month revenue, 2025 vs 2024',20,500,C.mut)}</g>`;
-  const zero=cy+290, sc=5.2;
-  o+=`<line x1="${cx+36}" x2="${cx+cw-36}" y1="${zero}" y2="${zero}" stroke="#fff" stroke-opacity=".3" stroke-width="2"/>`;
-  const bars=[['TOP 10%',19,C.cy,0],['MEDIAN',-23,C.pink,1]];
-  bars.forEach((b,i)=>{
-    const p=eob(seg(lt,1.4+i*.5,2.3+i*.5)), x=cx+110+i*250, bw=140, hh=Math.abs(b[1])*sc*p;
-    const y=b[1]>0?zero-hh:zero;
-    o+=R(x,y,bw,hh,10,b[2],{op:.95});
-    if(p>.4){const ty=b[1]>0?zero-hh-14:zero+hh+36;
-      o+=T_(x+bw/2,ty,(b[1]>0?'+':'−')+Math.round(Math.abs(b[1])*clamp(p))+'%',40,800,b[2],{anchor:'middle'});}
-    o+=T_(x+bw/2,b[1]>0?zero+30:zero-14,b[0],18,800,C.mut,{anchor:'middle',ls:2});
-  });
-  // gap bars
-  const gy=cy+510;
-  const gp=eo(seg(lt,3.0,3.6));
-  o+=`<g opacity="${gp}">${T_(cx+36,gy-30,'Top decile earns this many times the median',20,600,C.tx)}</g>`;
-  const wmax=cw-72-250;
-  [[ 'Four years ago',34,C.vio,3.1],['In 2025',61,C.amb,3.5]].forEach((g,i)=>{
-    const p=eio(seg(lt,g[3],g[3]+1.0)), y=gy+i*64;
-    o+=`<g opacity="${gp}">${T_(cx+36,y+31,g[0],19,600,C.mut)}</g>`;
-    o+=R(cx+200,y+4,wmax*(g[1]/61)*p,36,10,g[2]);
-    if(p>.3) o+=T_(cx+200+wmax*(g[1]/61)*p+14,y+34,'~'+Math.round(g[1]*p)+'x',32,800,g[2]);
+  o+=`<g opacity="${eo(seg(lt,.2,.8))}">${glass(cx,cy,cw,chh)}${T_(cx+36,cy+58,'BUILT ON LOVABLE',18,800,C.mut,{ls:2.5})}</g>`;
+  const tiles=[
+    {big:70,suf:'M',unit:'',lab:'projects built in two years',col:C.cy,dec:0},
+    {big:1.2,suf:'M',unit:'',lab:'new projects every week',col:C.vio,dec:1},
+    {big:1,pre:'>',suf:'B',unit:'',lab:'visits a month to Lovable-built apps',col:C.pink,dec:0},
+    {big:20,pre:'>$',suf:'M',unit:'',lab:'paid to builders by their customers since April',col:C.amb,dec:0},
+  ];
+  const tw=(cw-72-20)/2, th=292;
+  tiles.forEach((tl,i)=>{
+    const col=i%2, row=Math.floor(i/2), x=cx+36+col*(tw+20), y=cy+96+row*(th+16);
+    const q=eob(seg(lt,.9+i*.35,1.6+i*.35)), v=eio(seg(lt,1.0+i*.35,2.2+i*.35));
+    o+=`<g opacity="${clamp(q)}" transform="translate(0 ${(1-q)*22})"><rect x="${x}" y="${y}" width="${tw}" height="${th}" rx="22" fill="#fff" fill-opacity=".05" stroke="${tl.col}" stroke-opacity=".6" stroke-width="2"/>
+      ${T_(x+28,y+130,(tl.pre||'')+(tl.big*v).toFixed(tl.dec)+tl.suf,(tl.pre&&tl.pre.length>1)?62:78,800,tl.col)}
+      ${T_(x+28,y+186,tl.lab.split(' ').slice(0,3).join(' '),22,600,C.tx)}
+      ${T_(x+28,y+216,tl.lab.split(' ').slice(3,6).join(' '),22,600,C.tx)}
+      ${T_(x+28,y+246,tl.lab.split(' ').slice(6).join(' '),22,600,C.tx)}</g>`;
   });
   return grp(f.op,f.dy,o);
 }
@@ -213,27 +208,26 @@ function s5(t){
   const lt=t-T.s5[0];
   let o=chip(96,118,'SATURATION',C.pink,eo(seg(lt,.1,.6)));
   const hl=eo(seg(lt,.3,.9));
-  o+=`<g opacity="${hl}" transform="translate(0 ${(1-hl)*24})">${T_(96,282,'Most new apps',80,800,C.tx,{ls:-2})}</g>`;
+  o+=`<g opacity="${hl}" transform="translate(0 ${(1-hl)*24})">${T_(96,282,'Most launches',80,800,C.tx,{ls:-2})}</g>`;
   const h2=eo(seg(lt,.5,1.1));
-  o+=`<g opacity="${h2}" transform="translate(0 ${(1-h2)*24})"><text x="96" y="366" font-size="80" font-weight="800" fill="url(#gtx)" letter-spacing="-2">miss $1K a month.</text></g>`;
-  o+=`<g opacity="${eo(seg(lt,.9,1.5))}">${T_(100,420,'Newly launched apps, first two years',30,600,C.mut)}</g>`;
-  const st=eo(seg(lt,3.2,3.9));
-  o+=`<g opacity="${st}" transform="translate(0 ${(1-st)*16})"><rect x="96" y="470" width="640" height="150" rx="24" fill="${C.pink}" fill-opacity=".09" stroke="${C.pink}" stroke-opacity=".55" stroke-width="2"/>
-    ${T_(124,520,'About 75% drop off',34,800,C.tx)}
-    ${T_(124,562,'between $1K and $10K a month, per RevenueCat',24,500,C.mut)}
-    ${T_(124,596,'115,000+ apps, $16B+ in revenue analysed',22,500,C.mut)}</g>`;
+  o+=`<g opacity="${h2}" transform="translate(0 ${(1-h2)*24})"><text x="96" y="366" font-size="80" font-weight="800" fill="url(#gtx)" letter-spacing="-2">go unnoticed.</text></g>`;
+  const st=eo(seg(lt,1.2,1.9));
+  o+=`<g opacity="${st}" transform="translate(0 ${(1-st)*16})"><rect x="96" y="420" width="640" height="210" rx="24" fill="${C.pink}" fill-opacity=".09" stroke="${C.pink}" stroke-opacity=".55" stroke-width="2"/>
+    ${T_(124,478,'The median commercial launch on',26,700,C.tx)}${T_(124,512,'Product Hunt gets 1 upvote.',26,700,C.tx)}
+    ${T_(124,558,'Only 3.6% reach 10 upvotes.',30,800,C.pink)}
+    ${T_(124,600,'Nicheloom, 62,613 launches tracked Oct 10 to Nov 26',20,500,C.mut)}</g>`;
   const cx=860,cy=92,cw=644,chh=700;
-  o+=`<g opacity="${eo(seg(lt,.2,.8))}">${glass(cx,cy,cw,chh)}${T_(cx+36,cy+58,'SHARE THAT HIT MONTHLY REVENUE',18,800,C.mut,{ls:2.5})}</g>`;
-  const G=[{tag:'$1,000 / MONTH',pct:17.3,col:C.cy,x:cx+54},{tag:'$10,000 / MONTH',pct:4.6,col:C.amb,x:cx+54+253+46}];
+  o+=`<g opacity="${eo(seg(lt,.2,.8))}">${glass(cx,cy,cw,chh)}${T_(cx+36,cy+58,'REACHING $1K A MONTH',18,800,C.mut,{ls:2.5})}${T_(cx+36,cy+88,'Startup Project directory, May to Oct 2026',20,500,C.mut)}</g>`;
+  const G=[{tag:'SOLO FOUNDERS',pct:2.5,n:3,col:C.pink,x:cx+54,sub:'15 of 592'},{tag:'TEAMS',pct:30,n:30,col:C.cy,x:cx+54+253+46,sub:'of 374 teams'}];
   G.forEach((g,i)=>{
-    const s0=.9+i*.9, q=eob(seg(lt,s0,s0+.6)), fill=eio(seg(lt,s0+.3,s0+1.8));
+    const s0=1.0+i*.9, q=eob(seg(lt,s0,s0+.6)), fill=eio(seg(lt,s0+.3,s0+1.8));
     o+=`<g opacity="${clamp(q)}" transform="translate(0 ${(1-q)*24})">
-      ${T_(g.x,cy+140,g.tag,18,800,g.col,{ls:2})}
-      ${dots(g.x,cy+170,Math.round(g.pct),26,9.5,g.col,fill)}
-      ${T_(g.x,cy+520,(g.pct*fill).toFixed(1)+'%',80,800,g.col)}
-      ${T_(g.x,cy+560,'of new apps',22,600,C.tx)}</g>`;
+      ${T_(g.x,cy+146,g.tag,18,800,g.col,{ls:2})}
+      ${dots(g.x,cy+176,g.n,26,9.5,g.col,fill)}
+      ${T_(g.x,cy+520,(g.pct*fill).toFixed(g.pct%1?1:0)+'%',80,800,g.col)}
+      ${T_(g.x,cy+560,g.sub,22,600,C.tx)}</g>`;
   });
-  o+=`<g opacity="${eo(seg(lt,3.6,4.2))}">${T_(cx+36,cy+chh-60,'Each dot is 1 in 100 new apps.',20,500,C.mut)}${T_(cx+36,cy+chh-30,'Apps on RevenueCat, so subscription apps only.',20,500,C.mut)}</g>`;
+  o+=`<g opacity="${eo(seg(lt,3.6,4.2))}">${T_(cx+36,cy+chh-62,'970 startups, self-reported, not a random sample.',19,500,C.mut)}${T_(cx+36,cy+chh-36,'82% of solo founders reported no revenue. Each dot is 1 in 100.',19,500,C.mut)}</g>`;
   return grp(f.op,f.dy,o);
 }
 
@@ -246,8 +240,8 @@ function s6(t){
   o+=`<g opacity="${b}" transform="translate(0 ${(1-b)*20})">${T_(800,370,'Building got easier.',100,800,C.tx,{anchor:'middle',ls:-2})}</g>`;
   o+=`<g opacity="${b2}" transform="translate(0 ${(1-b2)*20})"><text x="800" y="490" font-size="100" font-weight="800" fill="url(#gtx)" text-anchor="middle" letter-spacing="-2">Standing out didn't.</text></g>`;
   o+=`<g opacity="${c}">${T_(800,580,'@digivatedx',36,700,C.tx,{anchor:'middle'})}
-   ${T_(800,690,'Carta Solo Founders Report 2025 · Stripe Atlas, May 28, 2026 · RevenueCat State of Subscription Apps 2026',19,500,C.mut,{anchor:'middle'})}
-   ${T_(800,720,'Sensor Tower via The Atlantic, Oct 28, 2026 · Apple App Store Transparency Reports, 2022 to 2025',19,500,C.mut,{anchor:'middle'})}</g>`;
+   ${T_(800,690,'GitHub Octoverse 2026, Oct 28 · Sensor Tower via The Atlantic, Oct 28 · Lovable, Nov 18',19,500,C.mut,{anchor:'middle'})}
+   ${T_(800,720,'The Startup Project, Nov 6 · Nicheloom, Nov 28',19,500,C.mut,{anchor:'middle'})}</g>`;
   return grp(f.op,f.dy,o);
 }
 
