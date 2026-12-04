@@ -33,3 +33,10 @@ test('the picker lists English first and each language in its own name', async (
   const footer = await readFile(new URL('../src/components/SiteFooter.astro', import.meta.url), 'utf8');
   assert.match(footer, /<LanguagePicker\/>/);
 });
+
+test('the header carries a compact icon-only picker with its own list id', async () => {
+  const header = await readFile(new URL('../src/components/SiteHeader.astro', import.meta.url), 'utf8');
+  assert.match(header, /<LanguagePicker variant="icon"\/>/);
+  const picker = await readFile(new URL('../src/components/LanguagePicker.astro', import.meta.url), 'utf8');
+  assert.match(picker, /dg-lang-list-header/);
+});

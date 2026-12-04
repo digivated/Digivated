@@ -2,6 +2,7 @@
 import { isNavigationCurrent } from '../data/site-navigation.mjs';
 import NavigationTree from './NavigationTree.astro';
 import UiIcon from './UiIcon.astro';
+import LanguagePicker from './LanguagePicker.astro';
 import '../styles/site-header.css';
 
 const path = Astro.url.pathname.replace(/\/$/, '') || '/';
@@ -12,6 +13,7 @@ const active = (href: string) => isNavigationCurrent(path, href);
     <div class="dg-shell-material" aria-hidden="true"></div>
     <a class="dg-shell-brand" href="/" aria-label="Digivated home"><img class="daylight-brand-mark" src="/digivated-new-mark.svg" width="32" height="32" alt=""/><span class="notranslate" translate="no">Digivated</span></a>
     <div class="dg-shell-tools">
+      <LanguagePicker variant="icon"/>
       <a class="dg-shell-icon dg-shell-notifications" id="header-notifications-link" href="/notifications" aria-label="Notifications" aria-current={active('/notifications')?'page':undefined}><UiIcon name="bell" size={20}/><span id="header-notifications-badge" class="dg-shell-badge" hidden></span></a>
       <a class="dg-shell-login" id="header-account-link" href="/login" aria-current={active('/login')?'page':undefined}>Log In</a>
       <div class="dg-shell-account" id="header-account-menu" hidden>

@@ -89,7 +89,10 @@ function init(picker) {
   const open = () => {
     // open toward whichever side has room, so the menu never runs off a narrow screen
     const rect = trigger.getBoundingClientRect();
-    picker.dataset.align = rect.left + 208 > document.documentElement.clientWidth ? 'end' : 'start';
+    const iconOnly = picker.classList.contains('dg-lang--icon');
+    picker.dataset.align = (iconOnly ? rect.right - 208 >= 0 : rect.left + 208 > document.documentElement.clientWidth) ? 'end' : 'start';
+    const below = window.innerHeight - rect.bottom;
+    picker.dataset.flip = iconOnly && below < 340 && rect.top > below ? 'up' : 'down';
     list.hidden = false;
     trigger.setAttribute('aria-expanded', 'true');
     (active || options[0]).focus();

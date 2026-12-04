@@ -70,6 +70,27 @@
     border-width: 0 0 2px 2px;
     transform: translateY(-2px) rotate(-45deg);
   }
+
+  /* Header version: just a small globe, no label. Same size and colour as the other header
+     icons; the menu drops down under it and lines up with its right edge. */
+  #digivated-root .dg-lang--icon .dg-lang-trigger {
+    width: 38px;
+    min-height: 38px !important;
+    height: 38px !important;
+    justify-content: center;
+    border-radius: 12px !important;
+    color: #71717a !important;
+    transition: color .18s ease, background-color .18s ease;
+  }
+  #digivated-root .dg-lang--icon .dg-lang-trigger:hover,
+  #digivated-root .dg-lang--icon .dg-lang-trigger[aria-expanded="true"] { color: #111114 !important; background: rgb(0 0 0 / .05) !important; }
+  #digivated-root .dg-lang--icon .dg-lang-trigger:focus-visible { outline-color: #111114 !important; outline-offset: 0 !important; border-radius: 12px; }
+  #digivated-root .dg-lang--icon .dg-lang-list { bottom: auto; top: calc(100% + 8px); left: auto; right: 0; }
+  #digivated-root .dg-lang--icon[data-align="start"] .dg-lang-list { left: 0; right: auto; }
+  #digivated-root .dg-lang--icon[data-flip="up"] .dg-lang-list { top: auto; bottom: calc(100% + 8px); }
+  @media (max-width: 550px) {
+    #digivated-root .dg-lang--icon .dg-lang-trigger { width: 34px; }
+  }
 }
 
 /* Google's translator UI: the top bar, its iframe, hover tooltips and highlight. */
