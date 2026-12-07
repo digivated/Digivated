@@ -202,6 +202,11 @@
   #digivated-root .dg-site-footer .dg-footer-badges a { opacity: .92; transition: opacity .2s ease, transform .2s ease; }
   #digivated-root .dg-site-footer .dg-footer-badges a:hover { opacity: 1; transform: translateY(-2px); }
   #digivated-root .dg-site-footer .dg-footer-badges img { display: block; }
+  /* Keep the Software Index embed untouched; size the seal to the footer row. */
+  #digivated-root .dg-site-footer .dg-footer-badges > a[href="https://softwareindex.org/software/digivated"] > img {
+    width: 44px !important;
+    height: 44px !important;
+  }
   #digivated-root .dg-site-footer .dg-footer-product-hunt { max-width: 100%; height: 32px; overflow: hidden; border-radius: 8px !important; color: transparent !important; font-size: 0 !important; }
   #digivated-root .dg-site-footer .dg-footer-product-hunt img { width: auto; height: 32px; max-width: 100%; }
 
