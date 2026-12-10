@@ -1,7 +1,7 @@
 ---
 // Footer "Report a bug": a small form that opens the visitor's email app with the
 // report filled in, or copies it. Same flow as invstr.app. Nothing is stored.
-const to = 'digivatedbiz@gmail.com';
+import { contactEmail as to } from '../lib/contact.mjs';
 ---
 <dialog id="dg-bug" class="dg-bug" aria-labelledby="dg-bug-title">
   <form id="dg-bug-form" method="dialog">
@@ -18,10 +18,10 @@ const to = 'digivatedbiz@gmail.com';
   </form>
 </dialog>
 <script>
+  import { contactEmail as to } from '../lib/contact.mjs';
   const dialog = document.getElementById('dg-bug') as HTMLDialogElement | null;
   const form = document.getElementById('dg-bug-form') as HTMLFormElement | null;
   if (dialog && form && typeof dialog.showModal === 'function') {
-    const to = 'digivatedbiz@gmail.com';
     const status = dialog.querySelector('[data-bug-status]') as HTMLElement;
     const fallback = dialog.querySelector('[data-bug-fallback]') as HTMLTextAreaElement;
     const field = (id: string) => (document.getElementById(id) as HTMLTextAreaElement).value.trim();

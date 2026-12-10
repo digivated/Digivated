@@ -1,3 +1,4 @@
+import { contactEmail } from './contact.mjs';
 export const SITE = 'https://digivated.com';
 const ORG_ID = `${SITE}/#organization`;
 const SITE_ID = `${SITE}/#website`;
@@ -73,12 +74,12 @@ export function siteSchema({
       url: `${SITE}/`,
       logo: brandImage,
       description: 'Digivated is a launch site and directory for products from independent makers, with free launches every Monday at 9 AM Eastern.',
-      email: 'digivatedbiz@gmail.com',
+      email: contactEmail,
       sameAs: [...socialProfiles, 'https://www.producthunt.com/products/digivated'],
       contactPoint: [{
         '@type': 'ContactPoint',
         contactType: 'customer support',
-        email: 'digivatedbiz@gmail.com',
+        email: contactEmail,
         url: `${SITE}/about#about-contact`,
       }],
     },
